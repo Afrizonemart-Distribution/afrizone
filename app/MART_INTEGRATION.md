@@ -1,5 +1,15 @@
 # AfriZoneMart ↔ PartTime integration
 
+> **2026-12-02: partner stores and deliveries were removed from Part Time.**
+> `store.applied` and `order.confirmed` are now refused as unknown types; the
+> store list, delivery routes, courier offers, the customer OTP check, the
+> outbound delivery reports and the daily customer-data purge are gone. Delivery
+> is handled in the AfriZoneMart storefront instead. What still runs:
+> `stock.low` and `listing.needs_media` intake, the event ledger, and payouts
+> through Mart (services/martPayout.ts). The tables (Organization, Delivery,
+> StoreAudit, CourierProfile, CourierPresence) are kept, unused. The rest of
+> this document describes the design as it was built, for the record.
+
 **Status: both halves are built on the PartTime side and neither has been
 exercised against a real Mart. Everything Mart has to do is still proposal.**
 

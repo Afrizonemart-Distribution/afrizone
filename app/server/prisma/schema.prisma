@@ -926,6 +926,9 @@ model Credential {
 /// an org member. That is a real cost, taken deliberately: the alternative is a
 /// one-person "organization" wrapped around every rider, which is a fiction the
 /// payout and approval flows would then have to keep up.
+/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
+/// Time; no code reads or writes this. The table is kept so nothing is lost and
+/// a revert of that change works. Drop it in its own migration if it stays dead.
 model Organization {
   id   String @id @default(cuid())
   /// STORE | COURIER. What kind of business this is.
@@ -1009,6 +1012,9 @@ model Organization {
 /// The unique pair is what makes the row-level guard cheap: "is this user a
 /// member of THIS organization" is one indexed lookup, which is the question
 /// every org-scoped endpoint has to ask (see util/organization.ts).
+/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
+/// Time; no code reads or writes this. The table is kept so nothing is lost and
+/// a revert of that change works. Drop it in its own migration if it stays dead.
 model OrganizationMember {
   id             String @id @default(cuid())
   organizationId String
@@ -1102,6 +1108,9 @@ model Commitment {
 /// The audit is itself a Task - it is paid work that has to be claimed by
 /// somebody carrying an auditor credential - so this row records the OUTCOME and
 /// the Task records the work.
+/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
+/// Time; no code reads or writes this. The table is kept so nothing is lost and
+/// a revert of that change works. Drop it in its own migration if it stays dead.
 model StoreAudit {
   id             String  @id @default(cuid())
   organizationId String
@@ -1190,6 +1199,9 @@ model MartEvent {
 /// with one plate. Hanging this off the business would leave independents - the
 /// majority - with nowhere to record it, and make a company's fleet a list
 /// nobody can attribute to whoever is carrying the parcel.
+/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
+/// Time; no code reads or writes this. The table is kept so nothing is lost and
+/// a revert of that change works. Drop it in its own migration if it stays dead.
 model CourierProfile {
   id     String @id @default(cuid())
   userId String @unique
@@ -1336,6 +1348,9 @@ model Signature {
 ///
 /// Not shown to staff, stores or other couriers. It is read for one purpose:
 /// deciding who gets an order first.
+/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
+/// Time; no code reads or writes this. The table is kept so nothing is lost and
+/// a revert of that change works. Drop it in its own migration if it stays dead.
 model CourierPresence {
   userId String @id
 
@@ -1366,6 +1381,9 @@ model CourierPresence {
 /// does and can end the order without one. Overloading a courier's work
 /// lifecycle with a shop's decision would make "did the rider fail, or did the
 /// store refuse?" unanswerable, and those need different people to act on them.
+/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
+/// Time; no code reads or writes this. The table is kept so nothing is lost and
+/// a revert of that change works. Drop it in its own migration if it stays dead.
 model Delivery {
   id String @id @default(cuid())
 

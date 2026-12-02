@@ -19,7 +19,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { apiGet } from "./http";
 import { createUserWithToken, testPrisma } from "./helpers";
-import { reliabilityScore } from "../src/services/ranking";
+import { reliabilityScore } from "../src/services/workerHistory";
 import {
   fitScore,
   orderApplicants,

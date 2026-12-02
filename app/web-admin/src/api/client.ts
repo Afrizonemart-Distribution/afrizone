@@ -21,8 +21,6 @@ import type {
   WithdrawalCheck,
   DashboardStats,
   Dispute,
-  AuditOutcome,
-  AuditResults,
   DisputeStatus,
   Funding,
   HealthConfig,
@@ -39,10 +37,6 @@ import type {
   Stage,
   Tier,
   Task,
-  Organization,
-  OrgKind,
-  OrgStatus,
-  CreateOrgBody,
   CreateTaskBody,
   QualifyingCount,
   TaxRate,
@@ -62,15 +56,8 @@ import type {
   RejectionReasonCode,
   CredentialCorrections,
   MartEventsResponse,
-  OrgMap,
-  CacStatus,
   MartEventStatus,
   MartRules,
-  Delivery,
-  DeliveryDetail,
-  DeliveryStatus,
-  DeliveriesResponse,
-  PurgeStatus,
   TierRow,
   CountryRow,
   Places,
@@ -277,28 +264,6 @@ export const api = {
   task: (id: string, signal?: AbortSignal) =>
     request<Task & { applications: Application[] }>(`/tasks/${id}`, { signal }),
 
-  // Organizations (stores and courier companies)
-  //
-  // Admin-only endpoints. The member-facing /api/organizations is the mobile
-  // app's, and deliberately returns only what the caller belongs to.
-  organizations: (
-    filter: { kind?: OrgKind; status?: OrgStatus; cacStatus?: CacStatus } = {},
-    signal?: AbortSignal,
-  ) => {
-    const q = new URLSearchParams()
-    if (filter.kind) q.set('kind', filter.kind)
-    if (filter.status) q.set('status', filter.status)
-    if (filter.cacStatus) q.set('cacStatus', filter.cacStatus)
-    const qs = q.toString()
-    return request<Organization[]>(`/admin/organizations${qs ? `?${qs}` : ''}`, { signal })
-  },
-  organization: (id: string, signal?: AbortSignal) =>
-    request<Organization>(`/admin/organizations/${id}`, { signal }),
-  createOrganization: (body: CreateOrgBody) =>
-    request<Organization>('/admin/organizations', { method: 'POST', body }),
-  updateOrganization: (id: string, body: Partial<CreateOrgBody> & { status?: OrgStatus }) =>
-    request<Organization>(`/admin/organizations/${id}`, { method: 'PATCH', body }),
-
   // Applications
   applications: (status?: AppStatus, signal?: AbortSignal) =>
     request<Application[]>(
@@ -439,10 +404,6 @@ export const api = {
   removeTalentPoolMember: (id: string, userId: string) =>
     request<void>(`/talent-pools/${id}/members/${userId}`, { method: 'DELETE' }),
 
-  // Store audit findings (admin)
-  audits: (outcome?: AuditOutcome | 'ALL', signal?: AbortSignal) =>
-    request<AuditResults>(`/admin/audits${outcome && outcome !== 'ALL' ? `?outcome=${outcome}` : ''}`, { signal }),
-
   // Disputes (admin)
   disputes: (status?: DisputeStatus | 'ALL', signal?: AbortSignal) =>
     request<Dispute[]>(
@@ -545,77 +506,6 @@ export const api = {
   },
   martRules: (signal?: AbortSignal) => request<MartRules>('/admin/mart/rules', { signal }),
 
-  // ===== Deliveries =====
-  /**
-   * `stuck` narrows to orders that are live and waiting on somebody.
-   * `escalated` narrows further, to unclaimed postings that have waited past
-   * the threshold in `rules.DELIVERY.escalateAfterMinutes` - MART_INTEGRATION.md
-   * §6 D4, the point at which the widening circle has done all it can and a
-   * person has to.
-   */
-  deliveries: (
-    filter: {
-      status?: DeliveryStatus | 'ALL'
-      storeId?: string
-      stuck?: boolean
-      escalated?: boolean
-    },
-    signal?: AbortSignal,
-  ) => {
-    const q = new URLSearchParams()
-    if (filter.status && filter.status !== 'ALL') q.set('status', filter.status)
-    if (filter.storeId) q.set('storeId', filter.storeId)
-    if (filter.stuck) q.set('stuck', '1')
-    if (filter.escalated) q.set('escalated', '1')
-    const qs = q.toString()
-    return request<DeliveriesResponse>(`/admin/deliveries${qs ? `?${qs}` : ''}`, { signal })
-  },
-  delivery: (id: string, signal?: AbortSignal) =>
-    request<DeliveryDetail>(`/admin/deliveries/${id}`, { signal }),
-  /** Terminal, and a reason is required. Mart is not told - see §4. */
-  cancelDelivery: (id: string, reason: string) =>
-    request<Delivery>(`/admin/deliveries/${id}/cancel`, { method: 'POST', body: { reason } }),
-  /** The courier vanished: put the posting back on the board. */
-  reopenDelivery: (id: string, reason: string) =>
-    request<Delivery>(`/admin/deliveries/${id}/reopen`, { method: 'POST', body: { reason } }),
-
-  /** Is the seven-day customer-data deletion being kept? */
-  purgeStatus: (signal?: AbortSignal) =>
-    request<PurgeStatus>('/admin/deliveries/purge', { signal }),
-  /** Run the sweep now. SUPER_ADMIN only, server-side. */
-  runPurge: () =>
-    request<{ purged: number; remaining: number; retentionDays: number }>(
-      '/admin/deliveries/purge',
-      { method: 'POST' },
-    ),
-
-  // ===== CAC registration (stores) =====
-  cacDecision: (id: string, decision: 'VERIFIED' | 'REJECTED', note?: string) =>
-    request<Organization>(`/admin/organizations/${id}/cac-decision`, {
-      method: 'POST',
-      body: { decision, note },
-    }),
-  // Whether a registry provider is wired up. The review screen needs it to say
-  // "no registry configured, this is a manual check" rather than leaving a
-  // reviewer to read a missing registered name as a red flag.
-  cacConfig: (signal?: AbortSignal) =>
-    request<{ configured: boolean }>('/admin/organizations/cac/config', { signal }),
-
-  // ===== Store network map =====
-  // The endpoint is open to any signed-in user by design - a courier needs it -
-  // so this is the same call the mobile app makes, not an admin-only one.
-  orgMap: (
-    kind: OrgKind,
-    from: { lat: number; lng: number } | null,
-    signal?: AbortSignal,
-  ) => {
-    const q = new URLSearchParams({ kind })
-    if (from) {
-      q.set('lat', String(from.lat))
-      q.set('lng', String(from.lng))
-    }
-    return request<OrgMap>(`/organizations/map?${q.toString()}`, { signal })
-  },
   // Generation rules are Settings rows, so they are written through the same
   // endpoint every other setting uses rather than a second write path.
   // ===== Referrals (server services/referrals.ts) =====

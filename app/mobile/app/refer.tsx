@@ -28,7 +28,7 @@ export default function ReferScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const s = summary.data;
-  const paying = !!s && (s.rewards.taskerReward > 0 || s.rewards.storeReward > 0);
+  const paying = !!s && s.rewards.taskerReward > 0;
 
   async function share() {
     if (!s) return;
@@ -85,11 +85,6 @@ export default function ReferScreen() {
                       {formatNaira(s.rewards.taskerReward)} when someone you bring in is paid for their first job
                     </Text>
                   ) : null}
-                  {s.rewards.storeReward > 0 ? (
-                    <Text style={styles.line}>
-                      {formatNaira(s.rewards.storeReward)} when a store you bring in is approved
-                    </Text>
-                  ) : null}
                   <Text style={styles.hint}>Paid into your wallet, less 5% tax. They enter your code when they join.</Text>
                 </>
               ) : (
@@ -107,7 +102,7 @@ export default function ReferScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowName}>{r.name}</Text>
                       <Text style={styles.hint}>
-                        {r.kind === 'STORE' ? 'Store' : 'Partimer'} · since {formatDate(r.createdAt)}
+                        Partimer · since {formatDate(r.createdAt)}
                       </Text>
                     </View>
                     <Text style={[styles.rowStatus, r.status === 'EARNED' && { color: obColors.mgreen }]}>
@@ -115,8 +110,6 @@ export default function ReferScreen() {
                         ? `+${formatNaira(r.net)}`
                         : r.status === 'VOID'
                         ? 'Cancelled'
-                        : r.kind === 'STORE'
-                        ? 'Awaiting approval'
                         : 'Awaiting first job'}
                     </Text>
                   </View>

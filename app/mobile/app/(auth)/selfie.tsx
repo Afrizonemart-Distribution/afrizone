@@ -32,15 +32,6 @@ export default function SelfieScreen() {
     if (!selfieDocId || busy) return;
     update({ selfieDocId });
 
-    if (state.accountType === 'COURIER') {
-      router.push('/(auth)/courier-setup');
-      return;
-    }
-    if (state.accountType === 'STORE') {
-      router.push('/(auth)/store-details');
-      return;
-    }
-
     setBusy(true);
     setError(null);
     try {

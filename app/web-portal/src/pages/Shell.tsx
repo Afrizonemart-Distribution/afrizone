@@ -6,8 +6,6 @@ import './Shell.css'
 
 /** What kind of account is signed in, in the words the portal uses elsewhere. */
 const ACCOUNT_LABEL: Record<string, string> = {
-  STORE: 'Store',
-  COURIER: 'Courier',
   INDIVIDUAL: 'Individual',
 }
 

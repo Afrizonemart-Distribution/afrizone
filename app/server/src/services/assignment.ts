@@ -10,27 +10,22 @@
  * claiming an order and an admin approving an application now run the same
  * code, and the sentence stays true.
  *
- * Assigning is six things that must all happen or none of them usefully do:
+ * Assigning is five things that must all happen or none of them usefully do:
  * the eligibility re-check, the APPROVED application with its frozen snapshot,
- * the slot, the contract, the ring-fenced pay, and - for a delivery - the order
- * moving to COURIER_ASSIGNED so the store and AfriZoneMart both stop waiting.
+ * the slot, the contract, and the ring-fenced pay.
  *
  * WHAT IS DELIBERATELY NOT ATOMIC. These are separate writes against D1, not one
  * transaction, and the ordering is chosen so that every partial failure leaves a
  * state a person can finish rather than one they must unpick. The application is
  * APPROVED first because it is what requireAssignedTask() reads, so a worker
  * whose contract write failed can still be given one by hand and everything
- * downstream works. The delivery move is last and never fatal, because a courier
- * holding a signed contract for an order the board says nobody took is
- * recoverable, and refusing the whole assignment over a status field is not.
+ * downstream works.
  */
 import { emailPartimer, partimerEmails, sendWelcomeIfDue } from "./partimerEmail";
 import { prisma } from "../prisma";
 import { notifyWorker } from "./push";
 import { writeAudit, type AuditActor } from "../util/audit";
-import { transitionDelivery } from "./delivery";
 import { commitForContract, committableAmount } from "./commitments";
-import { lockSurge } from "./surge";
 import {
   blockingBlockers,
   decide,
@@ -228,45 +223,14 @@ export async function assignWorker(input: AssignInput): Promise<AssignResult> {
         data: { taskId: task.id, workerId, status: "CLAIMED", share: input.share ?? null },
       }));
 
-    // A delivery that waited pays its surge, and this is where the figure is
-    // fixed: before the commitment, so the ring-fenced amount and the eventual
-    // payment both read it. Only for a new contract - one that already existed
-    // has had its pay committed. See services/surge.ts.
-    const payable =
-      task.kind === "DELIVERY" && !existing
-        ? { ...task, budget: await lockSurge(task, actor, now) }
-        : input.share != null
-          ? { ...task, budget: input.share }
-          : task;
+    const payable = input.share != null ? { ...task, budget: input.share } : task;
 
     // The contract going live ring-fences the pay (Blueprint §10). A FIXED task
     // commits its budget; an HOURLY one commits no figure at all, because it is
     // not knowable until hours are submitted.
     await commitForContract(contract.id, workerId, committableAmount(payable), actor);
 
-    // A delivery posting has an order behind it, on its own status axis that the
-    // store and AfriZoneMart both watch. This is the moment it stops waiting.
-    if (task.kind === "DELIVERY") {
-      const delivery = await prisma.delivery.findUnique({
-        where: { taskId: task.id },
-        select: { id: true },
-      });
-      if (delivery) {
-        const moved = await transitionDelivery(delivery.id, "COURIER_ASSIGNED", actor, {
-          meta: { contractId: contract.id, workerId, source },
-        });
-        // Never fatal - see the note at the top of this file.
-        if (!moved.ok) {
-          console.error(`delivery ${delivery.id} could not be marked assigned: ${moved.error}`);
-        } else {
-          // The posting has left the board. Clearing this keeps "how long has
-          // this been waiting for a rider?" honest on the operations board.
-          await prisma.delivery.update({ where: { id: delivery.id }, data: { offeredAt: null } });
-        }
-      }
-    }
-
-    // Only on approval. A courier who has just tapped Claim and is looking at
+    // Only on approval. Somebody who has just tapped Claim and is looking at
     // the job does not need to be told they got it.
     if (source === "ADMIN_APPROVAL") {
       await notifyWorker(

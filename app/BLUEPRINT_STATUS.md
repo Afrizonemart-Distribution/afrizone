@@ -542,6 +542,18 @@ as IGNORED. The portal, admin and mobile hide their screens. The code and
 tables stay; production had no store or courier data when this went in. The
 storefront's "Send to Part Time" panel was removed with it.
 
+### Removed: partner stores and couriers (2 December 2026)
+
+The hold became a removal. The code is gone from the server, admin, portal and
+mobile app: organizations, store audits, CAC checks, deliveries, ranked offers,
+surge, presence, courier onboarding, store referrals, the delivery and audit
+photo steps, and the daily delivery purge. `util/held.ts` went with them.
+Accounts are INDIVIDUAL only, and Mart's `store.applied` and `order.confirmed`
+are refused as unknown types. The tables stay, marked UNUSED in
+`schema.prisma`, so a revert of the PR restores everything; dropping them is a
+separate decision. The mobile app no longer asks for background location
+(next EAS build).
+
 ### Launch to-dos (owner: Magnus)
 
 - [ ] **`ANTHROPIC_API_KEY` Worker secret**, once credits are bought. Until then

@@ -12,10 +12,8 @@ import { toE164, isValidNgNumber } from '../../src/lib/format';
 const COUNTRY_PREFIX = '+234'; // Nigeria default, matches login.tsx
 
 /**
- * Onboarding screen 03. Sign-up's phone-entry step (Individual only -
- * Store/Courier sign up with email+password on register.tsx). account-type.tsx
- * used to route straight to /(auth)/otp with no phone collected at all;
- * login.tsx already had this exact block (collapsed inside the sign-in
+ * Onboarding screen 03. Sign-up's phone-entry step. Sign-up used to route
+ * straight to /(auth)/otp with no phone collected at all; login.tsx already had this exact block (collapsed inside the sign-in
  * screen) but sign-up never did.
  */
 export default function PhoneScreen() {

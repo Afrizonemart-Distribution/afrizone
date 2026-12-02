@@ -99,8 +99,7 @@ function TaskCard({ task, delay }: { task: Task; delay: string }) {
         <span>
           {filled} of {task.slots} filled
         </span>
-        {/* Store audits have no screen of their own yet, so this is where
-            their photos are reviewed - along with every other job's. */}
+        {/* Every job's proof photos are reviewed from here. */}
         {filled > 0 && <EvidenceButton taskId={task.id} />}
         <StatusPill variant={pill.variant} label={pill.label} />
       </div>

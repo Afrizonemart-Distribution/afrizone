@@ -43,7 +43,7 @@ import {
   ratingScore,
   reliabilityScore,
   type ContractHistory,
-} from "./ranking";
+} from "./workerHistory";
 
 // ── The score ────────────────────────────────────────────────────────────────
 

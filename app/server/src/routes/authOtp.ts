@@ -15,7 +15,6 @@ import crypto from "crypto";
 import { prisma } from "../prisma";
 import { signToken, publicUser, hashPassword } from "../auth";
 import { AccountType, Role } from "../types";
-import { openAccountTypes } from "../util/held";
 import { sms } from "../services/sms";
 import { devAuthShortcutsEnabled } from "../env";
 
@@ -128,31 +127,23 @@ function normalisePhone(raw: string): string {
  * POST /api/auth/register: email/password self-serve signup. Creates a WORKER
  * (kycStatus PENDING) and returns a normal token. 409 if the email is taken.
  *
- * `accountType` is the one place a person declares which of the three kinds of
- * account they are opening. It is validated against ACCOUNT_TYPES rather than
- * written through, because it is a client-supplied string that route guards
- * will later trust - an unrecognised value would sit in the column and quietly
- * fail every requireAccountType check with no way to tell why.
+ * Every account is INDIVIDUAL: store and courier accounts went with those
+ * features (2026-12-02), and a client-sent accountType is ignored.
  *
- * `role` stays WORKER for all three. That is not an oversight: role is about
- * Afrizone staff, accountType is about what kind of outside party this is, and
- * self-serve signup can never mint anything but an outside party. Letting the
+ * `role` is always WORKER. Self-serve signup can never mint anything but an
+ * outside party. Letting the
  * client influence `role` here is exactly the privilege-escalation shape this
  * codebase has already been bitten by elsewhere.
  *
  * Note the asymmetry with phone OTP, which is deliberate. Phone OTP is the
  * individual worker's path and its auto-created accounts stay INDIVIDUAL by
- * column default; stores and couriers sign up with an email and a password.
- * That mirrors the split the platform already had - workers passwordless,
- * everyone else credentialed - rather than inventing a second one.
+ * column default.
  */
 router.post("/register", async (req, res) => {
   const { name, email, password } = req.body || {};
-  // Only the types that are open (util/held.ts). An old app build that still
-  // offers Store or Courier gets an ordinary Partimer account rather than an error.
-  const accountType: AccountType = openAccountTypes().includes(req.body?.accountType)
-    ? req.body.accountType
-    : "INDIVIDUAL";
+  // Every account is a Partimer now; stores and couriers are gone (2026-12-02).
+  // An old app build that still sends accountType gets an ordinary account.
+  const accountType: AccountType = "INDIVIDUAL";
   if (!name || !email || !password) {
     return res.status(400).json({ error: "name, email and password are required" });
   }

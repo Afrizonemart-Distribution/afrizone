@@ -44,7 +44,7 @@ async function auditTask() {
       locationType: "REMOTE",
       slots: 1,
       status: "FILLED",
-      kind: "STORE_AUDIT",
+      kind: "MEDIA",
       deadline: new Date(Date.now() + 7 * 864e5),
       createdById: admin.user.id,
     },
@@ -57,7 +57,7 @@ async function auditTask() {
 async function send(token: string, taskId: string, bytes: Uint8Array) {
   const form = new FormData();
   form.set("taskId", taskId);
-  form.set("stage", "AUDIT");
+  form.set("stage", "WORK");
   form.set("capturedAt", new Date().toISOString());
   form.set("file", new File([bytes], "p.png", { type: "image/png" }));
   const res = await SELF.fetch("http://local.test/api/me/evidence", {
@@ -83,7 +83,7 @@ describe("checks on proof photos", () => {
     const many = proofFlags({ shows_the_work: "yes", concerns: [" Photo of a screen ", "", "a", "b", "c"] });
     expect(many).toEqual({ verdict: "DOUBT", flags: ["AI: Photo of a screen", "AI: a", "AI: b"] });
 
-    const brief = proofBrief({ title: "Shelf audit", description: "Drinks", criteria: ["Whole shelf"], stageLabel: "The store audit" });
+    const brief = proofBrief({ title: "Shelf audit", description: "Drinks", criteria: ["Whole shelf"], stageLabel: "The finished work" });
     expect(brief).toContain("- Whole shelf");
   });
 
@@ -101,7 +101,7 @@ describe("checks on proof photos", () => {
 });
 
 describe("the AI sweep", () => {
-  it("looks at new work and audit photos once each, and adds what it finds to the flags", async () => {
+  it("looks at new work photos once each, and adds what it finds to the flags", async () => {
     // Only the rows made here are due.
     await prisma().evidence.updateMany({ where: { aiCheckedAt: null }, data: { aiCheckedAt: new Date() } });
     const { worker, task } = await auditTask();
@@ -118,8 +118,8 @@ describe("the AI sweep", () => {
           ...over,
         },
       });
-    const audit = await row("AUDIT");
-    const door = await row("DROPOFF");
+    const audit = await row("WORK");
+    const door = await row("CLOCK_IN");
     const old = await row("WORK", { createdAt: new Date(Date.now() - 3 * 864e5) });
 
     const seen: string[] = [];
@@ -139,7 +139,7 @@ describe("the AI sweep", () => {
     const after = await prisma().evidence.findUnique({ where: { id: audit.id } });
     expect(after.aiVerdict).toBe("DOUBT");
     expect(JSON.parse(after.flags)).toEqual(["No location with the photo", "AI: Photo of a screen, not the shelf"]);
-    // A door photo is customer data and never sent; an old one is left alone.
+    // A clock-in photo is not a picture of the work; an old one is left alone.
     expect((await prisma().evidence.findUnique({ where: { id: door.id } })).aiCheckedAt).toBeNull();
     expect((await prisma().evidence.findUnique({ where: { id: old.id } })).aiCheckedAt).toBeNull();
   });

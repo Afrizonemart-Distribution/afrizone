@@ -61,7 +61,7 @@ export async function findRepeat(
 
 /* ── The AI look ──────────────────────────────────────────────────────── */
 
-export const AI_PROOF_STAGES: EvidenceStage[] = ["WORK", "AUDIT"];
+export const AI_PROOF_STAGES: EvidenceStage[] = ["WORK"];
 export const PROOF_CHECK_KEY = "ai.proofCheck";
 /** Photos looked at per cron run (once a minute). */
 export const PROOF_PER_RUN = 5;

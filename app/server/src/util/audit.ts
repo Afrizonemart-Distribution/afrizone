@@ -27,13 +27,9 @@ export type AuditActor =
 export const SYSTEM_ACTORS = {
   paystackWebhook: { type: "WEBHOOK", ref: "paystack" },
   smileWebhook: { type: "WEBHOOK", ref: "smile-identity" },
-  /// The scheduled sweep that deletes delivery customer data (§5). A JOB rather
-  /// than a SYSTEM actor because it is a thing that runs on a clock and can
-  /// fail to run, which is exactly what its audit rows are read to check.
-  deliveryPurge: { type: "JOB", ref: "delivery-purge" },
-  /// A referral bonus earned as a side effect of a payment release or a store
-  /// approval (services/referrals.ts). The human who pressed the button is on
-  /// that action's own audit row.
+  /// A referral bonus earned as a side effect of a payment release
+  /// (services/referrals.ts). The human who pressed the button is on that
+  /// action's own audit row.
   referrals: { type: "SYSTEM", ref: "referrals" },
 } as const satisfies Record<string, AuditActor>;
 

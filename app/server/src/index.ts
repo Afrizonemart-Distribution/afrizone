@@ -31,9 +31,7 @@ import clockRouter from "./routes/clock";
 import walletRouter from "./routes/wallet";
 import contractsRouter from "./routes/contracts";
 import disputesRouter, { adminRouter as adminDisputesRouter } from "./routes/disputes";
-import organizationsRouter, { adminRouter as adminOrganizationsRouter } from "./routes/organizations";
 import martRouter, { adminRouter as adminMartRouter } from "./routes/martIntegration";
-import deliveriesRouter, { adminRouter as adminDeliveriesRouter } from "./routes/deliveries";
 import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
 import kycDocumentsRouter, { handleKycUpload, handleKycFileGet } from "./routes/kycDocuments";
@@ -44,25 +42,19 @@ import credentialsRouter from "./routes/credentials";
 import searchRouter from "./routes/search";
 import healthRouter from "./routes/health";
 import fundingRouter from "./routes/funding";
-import { purgeCustomerData } from "./services/deliveryPurge";
-import { advanceRankedOffers } from "./services/ranking";
 import { sendDueJobAlerts } from "./services/jobAlerts";
 import { checkDueProofPhotos } from "./services/proofCheck";
 import { prisma as cronPrisma } from "./prisma";
-import presenceRouter from "./routes/presence";
 import evidenceRouter, {
   adminRouter as adminEvidenceRouter,
   handleEvidenceUpload,
   handleEvidenceFileGet,
 } from "./routes/evidence";
-import adminAuditsRouter from "./routes/audits";
-import { heldRoute } from "./util/held";
 import { reconcileMartPayouts } from "./services/payout";
 import adminReferralsRouter from "./routes/referrals";
 
 /** Must match wrangler.jsonc's triggers.crons entry character for character. */
 const EVERY_MINUTE = "* * * * *";
-import { SYSTEM_ACTORS } from "./util/audit";
 
 const app = express();
 
@@ -247,18 +239,10 @@ app.use("/api/reference", referenceRouter);
 
 // v3: worker-facing (mobile app)
 app.use("/api/credentials", credentialsRouter);
-// Going online for ranked delivery offers (services/ranking.ts).
-// Stores and couriers are on hold (util/held.ts). These guards sit in front of
-// every route that only exists for them, so none of it runs.
-app.use(["/api/me/presence", "/api/me/courier", "/api/me/delivery-offers", "/api/me/deliveries", "/api/deliveries", "/api/admin/deliveries"], heldRoute("couriers"));
-app.use(["/api/organizations", "/api/admin/organizations", "/api/admin/audits"], heldRoute("stores"));
-app.use("/api/me/presence", presenceRouter);
 // Proof-of-work photos. Upload and file reads are intercepted before Express,
 // like KYC documents - see the fetch handler below.
 app.use("/api/me/evidence", evidenceRouter);
 app.use("/api/admin/evidence", adminEvidenceRouter);
-// Every store audit finding, for the admin screen.
-app.use("/api/admin/audits", adminAuditsRouter);
 app.use("/api/admin/referrals", adminReferralsRouter);
 app.use("/api/me", meRouter);
 // Skills + credentials, also under /api/me (see routes/meTalent.ts).
@@ -271,27 +255,11 @@ app.use("/api/me/kyc/documents", kycDocumentsRouter);
 app.use("/api/clock", clockRouter);
 app.use("/api/wallet", walletRouter);
 app.use("/api/contracts", contractsRouter);
-// Organizations - stores and courier companies. Two mounts, because they are
-// two different audiences: /api/organizations is a business's own people
-// (gated on membership, see routes/organizations.ts), while
-// /api/admin/organizations is Afrizone staff and is the only path that can
-// approve or suspend one.
 // AfriZoneMart tells us what happened; we decide what work it creates.
 // The inbound route is signature-authenticated rather than session
 // authenticated - Mart is a system, not a user.
 app.use("/api/integrations/mart", martRouter);
 app.use("/api/admin/mart", adminMartRouter);
-// Delivery spans three audiences - the store, the assigned courier and staff -
-// so its router owns paths under /api/organizations, /api/me and /api/deliveries
-// rather than being split across three files that would each re-implement the
-// same "may this caller touch this order?" check.
-//
-// MOUNTED BEFORE organizationsRouter deliberately. Express matches routers in
-// order, and /api/organizations/:id/deliveries has to reach this one.
-app.use("/api", deliveriesRouter);
-app.use("/api/admin/deliveries", adminDeliveriesRouter);
-app.use("/api/organizations", organizationsRouter);
-app.use("/api/admin/organizations", adminOrganizationsRouter);
 app.use("/api/disputes", adminDisputesRouter);
 app.use("/api/me/disputes", disputesRouter);
 app.use("/api/workers", ratingsRouter);
@@ -358,40 +326,15 @@ export default {
   },
 
   /**
-   * Scheduled work. The daily run below exists because
-   * MART_INTEGRATION.md §5 makes a deletion promise that nothing else can keep.
+   * Scheduled work, once a minute: job alerts, proof-photo checks and payout
+   * reconciliation. Each is safe to miss; the next run picks up where it left.
    *
-   * Everything else that could have been a job is derived at read time instead -
-   * an expired posting, an expired credential - precisely so that a job failing
-   * to run cannot leave a stale record looking live (see
-   * services/contractState.ts). Retention is the case where that trick does not
-   * work: you cannot derive the absence of data, and a customer's address is not
-   * deleted by nobody looking at it.
-   *
-   * It is safe to miss a run. The sweep is idempotent, works from a cutoff
-   * rather than from "since last time", and drains a backlog over consecutive
-   * runs - so a Worker that was not invoked on Tuesday deletes Tuesday's rows on
-   * Wednesday rather than skipping them.
+   * The daily delivery-data purge and the ranked courier offers went with
+   * deliveries (2026-12-02). Production never held a delivery, so there was no
+   * customer data left for the purge to keep its promise about.
    */
   async scheduled(controller, _env, ctx) {
-    // Two schedules, one handler. The per-minute one moves ranked delivery
-    // offers on to their next courier and forgets couriers whose app went
-    // quiet (services/ranking.ts) - it is a notification, not a state change,
-    // because whose turn it is is already derived at read time. Missing a run
-    // delays one "it's your turn" push by a minute and nothing else.
     if (controller.cron === EVERY_MINUTE) {
-      ctx.waitUntil(
-        advanceRankedOffers()
-          .then(async (r) => {
-            await Promise.all(r.pushes);
-            if (r.notified > 0 || r.swept > 0) {
-              console.log(`[ranked-offers] told ${r.notified} courier(s), swept ${r.swept} stale presence row(s)`);
-            }
-          })
-          .catch((e) => {
-            console.error(`[ranked-offers] FAILED: ${e instanceof Error ? e.message : String(e)}`);
-          })
-      );
       // Job alerts queued by HR go out a batch a minute (services/jobAlerts.ts).
       ctx.waitUntil(
         sendDueJobAlerts(cronPrisma)
@@ -423,24 +366,6 @@ export default {
             .catch((e) => console.error(`[payouts] FAILED: ${e instanceof Error ? e.message : String(e)}`))
         );
       }
-      return;
     }
-
-    ctx.waitUntil(
-      purgeCustomerData(SYSTEM_ACTORS.deliveryPurge)
-        .then((r) => {
-          console.log(
-            `[delivery-purge] cleared ${r.purged} order(s), ${r.remaining} still due`
-          );
-        })
-        // Never rethrown: a failed purge must be visible in the logs and in the
-        // absence of an audit row, not by the Worker reporting an unhandled
-        // rejection that says nothing about what it was doing.
-        .catch((e) => {
-          console.error(
-            `[delivery-purge] FAILED: ${e instanceof Error ? e.message : String(e)}`
-          );
-        })
-    );
   },
 } satisfies ExportedHandler<Env>;

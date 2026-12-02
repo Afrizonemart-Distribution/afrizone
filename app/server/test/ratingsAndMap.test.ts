@@ -1,14 +1,10 @@
-// Two-way ratings (Blueprint §9) and the store network map (§8).
+// Two-way ratings (Blueprint §9).
 //
 // The rating tests spend most of their effort on one thing: `Rating.workerId` is
 // the worker in the engagement in BOTH directions, so a query that averages
 // "ratings where workerId = X" now silently includes ratings X WROTE. That
 // number is shown on a profile and used to rank people for work, and it going
 // quietly wrong is much worse than it failing loudly.
-//
-// The map tests are about what is deliberately NOT in the payload, and about
-// which nodes are excluded - an unapproved store on a courier's map is a wasted
-// journey to a shop that cannot hand anything over.
 import { describe, it, expect } from "vitest";
 import { apiGet, apiPost } from "./http";
 import { createUserWithToken, testPrisma } from "./helpers";
@@ -197,145 +193,5 @@ describe("two-way ratings", () => {
       const res = await apiPost("/api/me/ratings", { taskId: task.id, score: bad }, worker.token);
       expect(res.status).toBe(400);
     }
-  });
-});
-
-describe("the store network map", () => {
-  async function makeOrg(
-    status = "ACTIVE",
-    lat: number | null = 6.6018,
-    lng: number | null = 3.3515,
-    kind = "STORE"
-  ) {
-    seq += 1;
-    return prisma().organization.create({
-      data: { kind, name: `Node ${seq}`, slug: `node-${seq}-${Date.now()}`, status, lat, lng },
-    });
-  }
-
-  it("shows approved stores to any signed-in worker", async () => {
-    const shop = await makeOrg("ACTIVE");
-    const { token } = await createUserWithToken("WORKER");
-
-    const res = await apiGet("/api/organizations/map", token);
-    expect(res.status).toBe(200);
-    // Not gated on membership: a network map only a store's own staff could see
-    // would be useless to the couriers it exists for.
-    expect(res.body.nodes.some((n: any) => n.id === shop.id)).toBe(true);
-  });
-
-  it("keeps unapproved and suspended stores off it", async () => {
-    const pending = await makeOrg("PENDING");
-    const suspended = await makeOrg("SUSPENDED");
-    const { token } = await createUserWithToken("WORKER");
-
-    const res = await apiGet("/api/organizations/map", token);
-    const ids = res.body.nodes.map((n: any) => n.id);
-    // Either would send a courier to a shop that cannot hand anything over.
-    expect(ids).not.toContain(pending.id);
-    expect(ids).not.toContain(suspended.id);
-  });
-
-  it("leaves out anything with no usable coordinates, and counts it", async () => {
-    const placed = await makeOrg("ACTIVE", 6.6, 3.35);
-    const noCoords = await makeOrg("ACTIVE", null, null);
-    // 0,0 is in the Gulf of Guinea and is almost always a coerced empty value.
-    const nullIsland = await makeOrg("ACTIVE", 0, 0);
-    const { token } = await createUserWithToken("WORKER");
-
-    const res = await apiGet("/api/organizations/map", token);
-    const ids = res.body.nodes.map((n: any) => n.id);
-    expect(ids).toContain(placed.id);
-    expect(ids).not.toContain(noCoords.id);
-    expect(ids).not.toContain(nullIsland.id);
-    // Reported rather than silently dropped, so an admin can tell "not approved"
-    // from "nobody set the address".
-    expect(res.body.unplaced).toBeGreaterThanOrEqual(2);
-  });
-
-  it("never leaks payout details or members", async () => {
-    await prisma().organization.create({
-      data: {
-        kind: "STORE",
-        name: "Rich Node",
-        slug: `rich-${Date.now()}`,
-        status: "ACTIVE",
-        lat: 6.6,
-        lng: 3.35,
-        bankAccountNumber: "0123456789",
-        bankMasked: "****6789",
-        phone: "+2348030000999",
-      },
-    });
-    const { token } = await createUserWithToken("WORKER");
-    const res = await apiGet("/api/organizations/map", token);
-    const node = res.body.nodes.find((n: any) => n.name === "Rich Node");
-
-    // The payload is exactly what somebody needs to travel to a place.
-    expect(node.bankAccountNumber).toBeUndefined();
-    expect(node.bankMasked).toBeUndefined();
-    expect(node.phone).toBeUndefined();
-    expect(node.members).toBeUndefined();
-    expect(node.name).toBe("Rich Node");
-    expect(node.lat).toBe(6.6);
-  });
-
-  it("sorts by distance and says how far, when given a point", async () => {
-    const near = await makeOrg("ACTIVE", 6.6018, 3.3515);
-    const far = await makeOrg("ACTIVE", 6.4531, 3.3958); // ~17km south
-    const { token } = await createUserWithToken("WORKER");
-
-    const res = await apiGet("/api/organizations/map?lat=6.6018&lng=3.3515", token);
-    const ids = res.body.nodes.map((n: any) => n.id);
-    expect(ids.indexOf(near.id)).toBeLessThan(ids.indexOf(far.id));
-
-    const nearNode = res.body.nodes.find((n: any) => n.id === near.id);
-    expect(nearNode.distanceMetres).toBeLessThan(100);
-    expect(nearNode.distance).toMatch(/m$/);
-  });
-
-  it("honours a radius", async () => {
-    const near = await makeOrg("ACTIVE", 6.6018, 3.3515);
-    const far = await makeOrg("ACTIVE", 6.4531, 3.3958);
-    const { token } = await createUserWithToken("WORKER");
-
-    const res = await apiGet("/api/organizations/map?lat=6.6018&lng=3.3515&radius=5000", token);
-    const ids = res.body.nodes.map((n: any) => n.id);
-    expect(ids).toContain(near.id);
-    expect(ids).not.toContain(far.id);
-  });
-
-  it("reports no distance at all when given nowhere to measure from", async () => {
-    await makeOrg("ACTIVE");
-    const { token } = await createUserWithToken("WORKER");
-    const res = await apiGet("/api/organizations/map", token);
-    // "Nearest to nowhere" is not an order, so the list stays alphabetical and
-    // distance is null rather than zero - zero would read as "you are here".
-    expect(res.body.nodes[0].distanceMetres).toBeNull();
-    expect(res.body.nodes[0].distance).toBeNull();
-  });
-
-  it("can show courier companies instead of stores", async () => {
-    const courierCo = await makeOrg("ACTIVE", 6.6, 3.34, "COURIER");
-    const { token } = await createUserWithToken("WORKER");
-
-    const stores = await apiGet("/api/organizations/map?kind=STORE", token);
-    expect(stores.body.nodes.some((n: any) => n.id === courierCo.id)).toBe(false);
-    const couriers = await apiGet("/api/organizations/map?kind=COURIER", token);
-    expect(couriers.body.nodes.some((n: any) => n.id === courierCo.id)).toBe(true);
-  });
-
-  it("needs a signed-in user", async () => {
-    expect((await apiGet("/api/organizations/map")).status).toBe(401);
-  });
-
-  it("is not swallowed by the /:id route", async () => {
-    // Express matches in declaration order. With /map declared after /:id this
-    // request reads as an organization whose id is "map" and 404s, and the
-    // symptom is "the map endpoint does not exist".
-    const { token } = await createUserWithToken("WORKER");
-    const res = await apiGet("/api/organizations/map", token);
-    expect(res.status).toBe(200);
-    expect(res.body.nodes).toBeDefined();
   });
 });

@@ -10,14 +10,11 @@
  * system, not a user, and giving it a session token would mean a credential that
  * can do everything a person can.
  */
-import { heldRoute } from "../util/held";
 import { Router, Request, Response } from "express";
 import { prisma } from "../prisma";
 import { requireAuth, requireRole, AuthedRequest } from "../auth";
 import { intakeMartEvent, verifyMartSignature } from "../services/martEvents";
 import { allRules } from "../services/taskRules";
-import { offerRule } from "../services/deliveryOffer";
-import { formatSurgeSteps, surgeRule } from "../services/surge";
 
 const router = Router();
 export const adminRouter = Router();
@@ -63,35 +60,6 @@ router.post("/events", async (req: Request, res: Response) => {
     // 500 because it is our fault, and MART_INTEGRATION.md §2 tells Mart to
     // retry a 5xx with backoff - which is safe, because intake is idempotent.
     return res.status(500).json({ error: message });
-  }
-});
-
-/**
- * GET /api/integrations/mart/stores
- *
- * The partner AZM Stores Mart may send an order to: ACTIVE stores only. Mart's
- * admin shows these when ops hand an order to Part Time, so the slug in
- * order.confirmed is always one we know. Signed like the events endpoint, over
- * an empty body ("{timestamp}.").
- */
-router.get("/stores", heldRoute("stores"), async (req: Request, res: Response) => {
-  const verified = verifyMartSignature(
-    "",
-    req.header("x-afz-timestamp"),
-    req.header("x-afz-signature"),
-    process.env.MART_INBOUND_SECRET
-  );
-  if (!verified.ok) return res.status(401).json({ error: verified.error });
-  try {
-    const stores = await prisma.organization.findMany({
-      where: { kind: "STORE", status: "ACTIVE" },
-      orderBy: { name: "asc" },
-      select: { slug: true, name: true, address: true, lat: true, lng: true },
-    });
-    return res.json({ stores });
-  } catch (e) {
-    console.error("mart store list failed:", e instanceof Error ? e.message : e);
-    return res.status(500).json({ error: "Could not list stores" });
   }
 });
 
@@ -154,25 +122,13 @@ adminRouter.get(
  * Blueprint §5 asks that these stay Admin-editable. They are Settings, written
  * through the existing PUT /api/settings/templates/:key, so this is the read
  * side that makes them discoverable rather than folklore.
- *
- * TWO SHAPES, NOT ONE FLAT OBJECT. `kinds` is per task kind and every kind has
- * an answer for every field. `offer` is delivery only - a claim radius means
- * nothing for a remote media task - and folding it in would put dead fields on
- * four cards. It is the same split as services/deliveryOffer.ts keeping its
- * parameters out of TaskRule while sharing the rules.DELIVERY.* prefix.
  */
 adminRouter.get(
   "/rules",
   requireAuth,
   requireRole("SUPER_ADMIN", "TASK_MANAGER"),
   async (_req: AuthedRequest, res: Response) => {
-    const surge = await surgeRule(prisma);
-    res.json({
-      kinds: await allRules(),
-      offer: await offerRule(prisma),
-      // Steps as the setting stores them, so the admin edits what is saved.
-      surge: { ...surge, stepsText: formatSurgeSteps(surge.steps) },
-    });
+    res.json({ kinds: await allRules() });
   }
 );
 

@@ -192,114 +192,6 @@ export interface Task {
   eligibility?: Eligibility | null
 }
 
-/**
- * STORE fulfils AfriZoneMart orders, COURIER delivers them. One model, because
- * both need the same membership, approval and payout structure - what differs
- * is the work they receive.
- *
- * An individual courier has NO organization: they are a plain worker with
- * accountType COURIER. Do not assume every courier appears on this screen.
- */
-export type OrgKind = 'STORE' | 'COURIER'
-export type OrgRole = 'OWNER' | 'STAFF'
-export type OrgStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED'
-
-export interface Organization {
-  id: string
-  kind: OrgKind
-  name: string
-  slug: string
-  phone?: string | null
-  email?: string | null
-  address?: string | null
-  lat?: number | null
-  lng?: number | null
-  /** Full number is returned to admins; bankMasked is what screens display. */
-  bankAccountNumber?: string | null
-  bankMasked?: string | null
-  bankCode?: string | null
-  bankName?: string | null
-  tin?: string | null
-  /**
-   * CAC registration - Nigeria's company registry.
-   *
-   * `cacStatus` gates nothing today. It is a verification recorded against the
-   * business, not a condition of trading, and stores are live in the pilot
-   * without a number.
-   */
-  cacNumber?: string | null
-  cacStatus?: CacStatus
-  /** The name the registry returned, when one was consulted. */
-  cacName?: string | null
-  cacCheckedAt?: string | null
-  cacNote?: string | null
-  status: OrgStatus
-  createdAt?: string
-  /** Added by the admin list endpoint. */
-  memberCount?: number
-  /** Added by the admin detail endpoint. */
-  members?: OrgMember[]
-  /** Added by the admin detail endpoint: the finding an approval is made on. */
-  latestAudit?: {
-    id: string
-    score: number
-    outcome: AuditOutcome
-    notes: string | null
-    createdAt: string
-    auditorName: string | null
-  } | null
-}
-
-export type AuditOutcome = 'PASS' | 'FAIL'
-
-/** One store audit finding, as the admin audit screen lists it. */
-export interface AuditResult {
-  id: string
-  score: number
-  outcome: AuditOutcome
-  notes: string | null
-  createdAt: string
-  taskId: string | null
-  organization: { id: string; name: string; status: OrgStatus; address: string | null }
-  auditor: { id: string; name: string | null } | null
-  /** What the auditor left behind, counted: open the proof dialog for the rest. */
-  proof: { photos: number; signed: boolean; flagged: number }
-}
-
-export interface AuditResults {
-  counts: { ALL: number; PASS: number; FAIL: number }
-  audits: AuditResult[]
-}
-
-export interface OrgMember {
-  id: string
-  userId: string
-  role: OrgRole
-  createdAt?: string
-  name?: string | null
-  email?: string | null
-  phone?: string | null
-}
-
-export type CacStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED'
-
-export interface CreateOrgBody {
-  name: string
-  kind: OrgKind
-  slug?: string
-  phone?: string
-  email?: string
-  address?: string
-  bankAccountNumber?: string
-  bankCode?: string
-  bankName?: string
-  tin?: string
-  /** Optional: seeds the first OWNER. An org with no owner is unmanageable. */
-  ownerEmail?: string
-  /** Optional: the referral code of whoever brought this store in. */
-  referralCode?: string
-}
-
 export interface TaskRequirements {
   requiresIdentityVerified: boolean
   skills: { id: string; name: string }[]
@@ -469,12 +361,6 @@ export interface Worker {
 
 export interface WorkerDetail extends Worker {
   applications?: Application[]
-  /**
-   * Set for couriers. Present so a reviewer looking at a vehicle registration
-   * can see which vehicle it is claimed for - the document and the plate on it
-   * are otherwise two facts nobody can put side by side.
-   */
-  courier?: { vehicleType: string; label: string; plateNumber: string | null } | null
 }
 
 export type KycDocType = 'ID' | 'SELFIE' | 'DOCS'
@@ -825,13 +711,6 @@ export interface CredentialDetail extends Credential {
    * reviewer to weigh, never an automatic refusal.
    */
   duplicateOf: { workerId: string; workerName: string } | null
-  /**
-   * The vehicle this courier declared, on the three credential types that are
-   * about one. Present so the plate on the paper can be compared with the plate
-   * on the account without leaving the screen - a reviewer sent elsewhere to
-   * find it will not go.
-   */
-  courier?: { vehicleType: string; label: string; plateNumber: string | null } | null
 }
 
 export type CredentialFilter = 'pending' | 'verified' | 'rejected' | 'revoked' | 'expiring'
@@ -884,25 +763,6 @@ export interface TaskRule {
 }
 
 export type TaskRules = Record<string, TaskRule>
-
-/**
- * The delivery offer knobs (MART_INTEGRATION.md §6 D4).
- *
- * Its own block rather than fields on TaskRule: a claim radius means nothing
- * for a remote media task, and folding it in would put dead fields on four
- * cards. Same `rules.DELIVERY.*` prefix, separate concern.
- */
-export interface DeliveryOfferRule {
-  selfClaim: boolean
-  baseRadiusMetres: number
-  stepMinutes: number
-  maxRadiusMetres: number
-  escalateAfterMinutes: number
-  /** How many of the best-placed online couriers get it to themselves first. 0 = off. */
-  rankedCandidates: number
-  /** How long each of them has it. */
-  rankedWindowMinutes: number
-}
 
 /* ===== Proof of work (server: services/evidence.ts) ===== */
 export interface EvidenceItem {
@@ -957,194 +817,12 @@ export interface EvidenceReview {
 
 export interface MartRules {
   kinds: TaskRules
-  offer: DeliveryOfferRule
-  surge: SurgeRule
-}
-
-/** Server: services/surge.ts. No steps means surge is off. */
-export interface SurgeRule {
-  steps: { afterMinutes: number; percent: number }[]
-  /** Ceiling on the extra, in naira. 0 = none. */
-  maxNaira: number
-  /** The steps as stored, e.g. "10:10,20:25". */
-  stepsText: string
-}
-
-/* ===== Deliveries ===== */
-
-/**
- * Where one AfriZoneMart order has got to.
- *
- * A THIRD status axis, and not interchangeable with the other two. `TaskStatus`
- * is the posting and a contract's status is one courier's engagement with it;
- * this one belongs to the ORDER, starts before any courier exists and can end
- * without one - which is exactly what "the store cannot fulfil" is.
- */
-export type DeliveryStatus =
-  | 'RECEIVED'
-  | 'STORE_ACCEPTED'
-  | 'STORE_REJECTED'
-  | 'COURIER_ASSIGNED'
-  | 'PICKED_UP'
-  | 'DELIVERED'
-  | 'FAILED'
-  | 'CANCELLED'
-
-export interface DeliveryItem {
-  ref?: string
-  name?: string
-  qty?: number
-}
-
-export interface Delivery {
-  id: string
-  martOrderId: string
-  organizationId: string
-  storeName: string | null
-  taskId: string | null
-  /** CONSIGNMENT owes the store nothing extra; OWN_STOCK is a settlement line. */
-  stockSource: 'CONSIGNMENT' | 'OWN_STOCK'
-  items: DeliveryItem[]
-  pickupAddress: string | null
-  pickupLat: number | null
-  pickupLng: number | null
-  goodsTotal: number
-  /** What MART charged the customer. NOT what the courier is paid. */
-  deliveryFee: number
-  expectedBy: string | null
-  status: DeliveryStatus
-  /** Written by the server. No client composes this phrase. */
-  statusLabel: string
-  preparedAt: string | null
-  storeDecidedAt: string | null
-  storeNote: string | null
-  assignedAt: string | null
-  pickedUpAt: string | null
-  deliveredAt: string | null
-  failedAt: string | null
-  failureReason: string | null
-  createdAt: string
-
-  dropoffAddress: string | null
-  dropoffLat: number | null
-  dropoffLng: number | null
-  dropoffInstructions: string | null
-  customerName: string | null
-  customerPhone: string | null
-  /** True once the seven-day purge has run - not the same as never having had one. */
-  customerPurged: boolean
-  /**
-   * Where this order stands in the offer to couriers (MART_INTEGRATION.md §6
-   * D4), or null when it is not on the board - already taken, not yet accepted,
-   * or finished. Derived by the server from how long the posting has waited, so
-   * it is current at the moment it was read rather than as of some sweep.
-   */
-  offer: OfferState | null
-  /**
-   * Surge pay (services/surge.ts). On the board: what it would pay extra if
-   * taken now. Taken: the extra locked in at the claim. Absent from older APIs.
-   */
-  surge?: {
-    baseFee: number
-    percent: number | null
-    amount: number
-    next: { afterMinutes: number; percent: number; inMinutes: number } | null
-    locked: boolean
-  }
-}
-
-export type OfferStage = 'RANKED' | 'OFFERED' | 'WIDENED' | 'ESCALATED'
-
-export interface OfferState {
-  stage: OfferStage
-  /** The circle the posting is currently open in, in metres. */
-  radiusMetres: number
-  waitingMinutes: number
-  widenings: number
-  atMaxRadius: boolean
-  escalated: boolean
-  /** The server writes this. No screen composes it. */
-  label: string
-}
-
-export interface DeliveriesResponse {
-  /**
-   * Whether MART_BASE_URL and MART_OUTBOUND_SECRET are set. An operator looking
-   * at an order that will not complete needs to tell an unconfigured verifier
-   * apart from a courier problem.
-   */
-  martConfigured: boolean
-  /**
-   * False when an admin has switched self-claim off. Every delivery is then
-   * waiting on an approval, which is worth knowing before chasing couriers who
-   * are not being offered anything.
-   */
-  selfClaim: boolean
-  /**
-   * Unclaimed orders past the escalation threshold, across the WHOLE board
-   * rather than the current filter - so a filtered view cannot report nothing
-   * is escalated because the escalated ones are on another page.
-   */
-  escalatedCount: number
-  deliveries: Delivery[]
-}
-
-export interface DeliveryCourier {
-  contractId: string
-  status: string
-  workerId: string
-  name: string | null
-  phone: string | null
-}
-
-export interface DeliveryDetail extends Delivery {
-  task: { id: string; title: string; status: string } | null
-  couriers: DeliveryCourier[]
-  trail: { id: string; action: string; createdAt: string; meta: string | null }[]
-}
-
-/** Whether the seven-day customer-data deletion is actually being kept. */
-export interface PurgeStatus {
-  due: number
-  purgedTotal: number
-  oldestDue: string | null
-  /** Null means it has never run - which is a different problem from a backlog. */
-  lastRunAt: string | null
-  cutoff: string
-  retentionDays: number
-}
-
-/* ===== Store network map (Blueprint §8) ===== */
-
-/** One approved business, as something to travel to. */
-export interface MapNode {
-  id: string
-  kind: OrgKind
-  name: string
-  slug: string
-  address: string | null
-  lat: number
-  lng: number
-  /** Null unless the request carried a reference point. */
-  distanceMetres: number | null
-  distance: string | null
-}
-
-export interface OrgMap {
-  count: number
-  /**
-   * Approved businesses the map cannot show, because nobody set their
-   * coordinates. Counted separately so "not approved yet" stays distinguishable
-   * from "approved but unplaceable" - they need different people to fix them.
-   */
-  unplaced: number
-  nodes: MapNode[]
 }
 
 /* ===== Referrals (server: services/referrals.ts) ===== */
 export interface AdminReferral {
   id: string
-  kind: 'TASKER' | 'STORE'
+  kind: 'TASKER'
   status: 'PENDING' | 'EARNED' | 'VOID'
   gross: number
   net: number
@@ -1155,8 +833,8 @@ export interface AdminReferral {
 }
 
 export interface AdminReferrals {
-  /** Reward per kind, in naira. 0 = off. */
-  rewards: { taskerReward: number; storeReward: number }
+  /** Reward in naira. 0 = off. */
+  rewards: { taskerReward: number }
   paidOut: number
   referrals: AdminReferral[]
 }

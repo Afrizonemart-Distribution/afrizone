@@ -18,7 +18,7 @@ const emailValid = (e: string) => /^\S+@\S+\.\S+$/.test(e.trim());
  *
  * Not one of the 12 screens in afrizone-onboarding-screens.html (it has no
  * password step - only the phone+OTP path is shown), but restyled to match
- * everything around it since Store/Courier both pass through here.
+ * everything around it.
  */
 export default function RegisterScreen() {
   const router = useRouter();

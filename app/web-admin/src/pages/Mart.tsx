@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useTiers } from '../lib/tiers'
-import { HELD } from '../lib/held'
 import { api, ApiError } from '../api/client'
 import { useApi } from '../lib/useApi'
 import { useAuth } from '../auth/AuthContext'
 import { formatDateTime, formatNaira, martEventPill } from '../lib/format'
-import type { DeliveryOfferRule, MartEventStatus, SurgeRule, TaskRule } from '../api/types'
+import type { MartEventStatus, TaskRule } from '../api/types'
 import PageHeader from '../components/PageHeader'
 import Glass from '../components/ui/Glass'
 import Button from '../components/ui/Button'
@@ -35,10 +34,9 @@ import './Mart.css'
  * the outside: Mart never sent it, we de-duplicated it, or we could not place
  * it.
  *
- * "Held for replay" is no longer produced by anything. It is the status every
- * order.confirmed carried before delivery was built, and those rows are real
- * orders that can still be replayed - so the filter stays. An empty count there
- * is the expected reading, not a broken one.
+ * "Held for replay" is no longer produced by anything. Old order.confirmed rows
+ * carry it, from before Part Time stopped doing deliveries (2026-12-02); the
+ * filter stays so they can still be found.
  */
 
 type StatusFilter = MartEventStatus | 'ALL'
@@ -54,16 +52,14 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
 /** Plain English for each status, shown under its count. */
 const STATUS_MEANING: Record<MartEventStatus, string> = {
   PROCESSED: 'A task was created',
-  DEFERRED: 'Understood and kept before delivery was built — still replayable',
+  DEFERRED: 'Old delivery orders, from before Part Time stopped doing deliveries',
   IGNORED: 'A duplicate, or no rule matched',
   FAILED: 'Could not be processed — these need a person',
 }
 
 const EVENT_TYPES: { key: string; label: string; makes: string }[] = [
   { key: 'ALL', label: 'All events', makes: '' },
-  { key: 'order.confirmed', label: 'order.confirmed', makes: 'Delivery' },
   { key: 'stock.low', label: 'stock.low', makes: 'Sourcing' },
-  { key: 'store.applied', label: 'store.applied', makes: 'Store audit' },
   { key: 'listing.needs_media', label: 'listing.needs_media', makes: 'Photography' },
 ]
 
@@ -72,18 +68,11 @@ const EVENT_TYPES: { key: string; label: string; makes: string }[] = [
  * triggers each one. GENERAL is last because nothing from Mart uses it — it is
  * the fallback for a kind of work with no rule of its own.
  */
-const ALL_RULE_KINDS: { kind: string; label: string; from: string }[] = [
+const RULE_KINDS: { kind: string; label: string; from: string }[] = [
   { kind: 'SOURCING', label: 'Sourcing', from: 'stock.low' },
-  { kind: 'STORE_AUDIT', label: 'Store audit', from: 'store.applied' },
   { kind: 'MEDIA', label: 'Photography', from: 'listing.needs_media' },
-  { kind: 'DELIVERY', label: 'Delivery', from: 'order.confirmed — once the store accepts' },
   { kind: 'GENERAL', label: 'General', from: 'fallback' },
 ]
-
-// Store audits and deliveries are on hold (lib/held.ts).
-const RULE_KINDS = ALL_RULE_KINDS.filter(
-  (k) => !(HELD.stores && k.kind === 'STORE_AUDIT') && !(HELD.couriers && k.kind === 'DELIVERY'),
-)
 
 export default function Mart() {
   const { user } = useAuth()
@@ -269,17 +258,6 @@ export default function Mart() {
                 onSaved={rules.reload}
               />
             ))}
-            {!HELD.couriers && (
-              <>
-                <OfferCard rule={rules.data!.offer} canEdit={canEdit} onSaved={rules.reload} />
-                <SurgeCard
-                  rule={rules.data!.surge}
-                  baseFee={rules.data!.kinds.DELIVERY?.fee ?? 0}
-                  canEdit={canEdit}
-                  onSaved={rules.reload}
-                />
-              </>
-            )}
           </div>
         )}
       </div>
@@ -441,368 +419,6 @@ function RuleCard({
       ) : (
         <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 14 }}>
           Only a super admin can change these.
-        </div>
-      )}
-    </Glass>
-  )
-}
-
-/**
- * How a delivery is offered to couriers, and when it stops being their problem
- * (MART_INTEGRATION.md §6 D4).
- *
- * These sit beside the generation rules because they are the same kind of thing
- * — Blueprint §5 asks that what the platform does with an event stays editable
- * by an admin rather than needing a deploy — but they are their own card,
- * because they apply to delivery alone. A claim radius means nothing for a
- * remote media task.
- *
- * THE RIGHT NUMBERS ARE NOT KNOWABLE YET. They are sized for a city motorcycle
- * courier, and nobody will know what they should be until a week of real orders
- * has been through. That is the whole reason they are on a screen.
- */
-function OfferCard({
-  rule,
-  canEdit,
-  onSaved,
-}: {
-  rule: DeliveryOfferRule
-  canEdit: boolean
-  onSaved: () => void
-}) {
-  const [draft, setDraft] = useState<DeliveryOfferRule | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  const value = draft ?? rule
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(rule)
-
-  function set<K extends keyof DeliveryOfferRule>(key: K, v: DeliveryOfferRule[K]) {
-    setDraft({ ...value, [key]: v })
-  }
-
-  async function save() {
-    if (!draft) return
-    setBusy(true)
-    setErr(null)
-    try {
-      // Only what changed, so a field left alone keeps falling back to its code
-      // default rather than being frozen into a Setting row by the act of
-      // saving a neighbouring one.
-      const writes: Promise<unknown>[] = []
-      if (draft.baseRadiusMetres !== rule.baseRadiusMetres)
-        writes.push(api.putRule('DELIVERY', 'baseRadiusMetres', String(draft.baseRadiusMetres)))
-      if (draft.stepMinutes !== rule.stepMinutes)
-        writes.push(api.putRule('DELIVERY', 'radiusStepMinutes', String(draft.stepMinutes)))
-      if (draft.maxRadiusMetres !== rule.maxRadiusMetres)
-        writes.push(api.putRule('DELIVERY', 'maxRadiusMetres', String(draft.maxRadiusMetres)))
-      if (draft.escalateAfterMinutes !== rule.escalateAfterMinutes)
-        writes.push(
-          api.putRule('DELIVERY', 'escalateAfterMinutes', String(draft.escalateAfterMinutes)),
-        )
-      if (draft.rankedCandidates !== rule.rankedCandidates)
-        writes.push(api.putRule('DELIVERY', 'rankedCandidates', String(draft.rankedCandidates)))
-      if (draft.rankedWindowMinutes !== rule.rankedWindowMinutes)
-        writes.push(
-          api.putRule('DELIVERY', 'rankedWindowMinutes', String(draft.rankedWindowMinutes)),
-        )
-      await Promise.all(writes)
-      setDraft(null)
-      onSaved()
-    } catch (e) {
-      setErr(e instanceof ApiError ? e.message : 'Could not save')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // The two numbers together rather than separately: neither the step nor the
-  // ceiling means much on its own, and "reaches 15 km after 15 min" is the
-  // sentence somebody is actually trying to tune.
-  const doublings = Math.max(
-    0,
-    Math.ceil(Math.log2(value.maxRadiusMetres / Math.max(1, value.baseRadiusMetres))),
-  )
-  const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`)
-
-  return (
-    <Glass reveal className="mart-rule">
-      <div
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}
-      >
-        <h3 style={{ fontSize: 15, margin: 0 }}>Delivery offer</h3>
-        <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>
-          order.confirmed
-        </span>
-      </div>
-
-      {!rule.selfClaim && (
-        <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 10 }}>
-          Self-claim is switched off, so none of this is in force and every delivery waits for an
-          approval. The switch is on Settings &rarr; Requirements.
-        </p>
-      )}
-
-      <div style={{ display: 'grid', gap: 12, marginTop: 14 }}>
-        {/* First, because it happens first: before the circle opens, the order
-            goes to the best-placed online couriers one at a time. */}
-        <div>
-          <Label htmlFor="offer-ranked">Offer first to</Label>
-          <Input
-            id="offer-ranked"
-            type="number"
-            min={0}
-            value={String(value.rankedCandidates)}
-            disabled={!canEdit}
-            onChange={(ev) => set('rankedCandidates', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {value.rankedCandidates > 0
-              ? `The ${value.rankedCandidates} best-placed online couriers, one at a time, before anyone else`
-              : 'Off: every order goes straight to the open circle'}
-          </div>
-        </div>
-
-        {value.rankedCandidates > 0 && (
-          <div>
-            <Label htmlFor="offer-window">Each has it for</Label>
-            <Input
-              id="offer-window"
-              type="number"
-              min={1}
-              value={String(value.rankedWindowMinutes)}
-              disabled={!canEdit}
-              onChange={(ev) => set('rankedWindowMinutes', Number(ev.target.value))}
-            />
-            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-              {value.rankedWindowMinutes} min each &mdash; at most{' '}
-              {value.rankedCandidates * value.rankedWindowMinutes} min before the circle below opens.
-              Fewer online means fewer turns.
-            </div>
-          </div>
-        )}
-
-        <div>
-          <Label htmlFor="offer-base">Opening radius</Label>
-          <Input
-            id="offer-base"
-            type="number"
-            min={1}
-            value={String(value.baseRadiusMetres)}
-            disabled={!canEdit}
-            onChange={(ev) => set('baseRadiusMetres', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {km(value.baseRadiusMetres)} around the shop, at first
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="offer-step">Widens every</Label>
-          <Input
-            id="offer-step"
-            type="number"
-            min={1}
-            value={String(value.stepMinutes)}
-            disabled={!canEdit}
-            onChange={(ev) => set('stepMinutes', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            Doubles every {value.stepMinutes} min &mdash; reaches {km(value.maxRadiusMetres)}{' '}
-            {doublings * value.stepMinutes} min after it opens
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="offer-max">Widest it gets</Label>
-          <Input
-            id="offer-max"
-            type="number"
-            min={1}
-            value={String(value.maxRadiusMetres)}
-            disabled={!canEdit}
-            onChange={(ev) => set('maxRadiusMetres', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            Past {km(value.maxRadiusMetres)} the answer is a person, not a wider circle
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="offer-escalate">Flag it after</Label>
-          <Input
-            id="offer-escalate"
-            type="number"
-            min={1}
-            value={String(value.escalateAfterMinutes)}
-            disabled={!canEdit}
-            onChange={(ev) => set('escalateAfterMinutes', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            An unclaimed order shows on the deliveries board after {value.escalateAfterMinutes} min.
-            It stays claimable while it is flagged.
-          </div>
-        </div>
-      </div>
-
-      {err && (
-        <div className="login-error" role="alert" style={{ marginTop: 12 }}>
-          {err}
-        </div>
-      )}
-
-      {canEdit && dirty && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <Button size="sm" loading={busy} onClick={save}>
-            Save
-          </Button>
-          <Button size="sm" variant="glass" onClick={() => setDraft(null)}>
-            Cancel
-          </Button>
-        </div>
-      )}
-    </Glass>
-  )
-}
-
-/**
- * Surge pay (Blueprint §10, server services/surge.ts): an unclaimed delivery
- * pays the courier more the longer it waits.
- *
- * Every naira of it is Afrizone's - the courier's pay is the task fee, not the
- * delivery fee Mart charges - so it is off until somebody types steps here.
- * The preview below works the steps through on the default fee, because
- * "10:10,20:25" is a setting and "₦150 more after 10 min" is a decision.
- */
-function SurgeCard({
-  rule,
-  baseFee,
-  canEdit,
-  onSaved,
-}: {
-  rule: SurgeRule
-  baseFee: number
-  canEdit: boolean
-  onSaved: () => void
-}) {
-  const [steps, setSteps] = useState<string | null>(null)
-  const [max, setMax] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  const stepsValue = steps ?? rule.stepsText
-  const maxValue = max ?? String(rule.maxNaira || '')
-  const dirty =
-    (steps !== null && steps.trim() !== rule.stepsText) ||
-    (max !== null && Number(max || 0) !== rule.maxNaira)
-
-  // The same reading the server applies: steps that are not two positive
-  // numbers, or that would pay less after a longer wait, are dropped.
-  const parsed: { afterMinutes: number; percent: number }[] = []
-  for (const part of stepsValue.split(',')) {
-    const [m, p] = part.split(':').map((x) => Number(x.trim()))
-    if (!Number.isFinite(m) || !Number.isFinite(p) || m <= 0 || p <= 0) continue
-    parsed.push({ afterMinutes: m, percent: Math.min(p, 100) })
-  }
-  parsed.sort((a, b) => a.afterMinutes - b.afterMinutes)
-  const clean: typeof parsed = []
-  for (const st of parsed) {
-    const last = clean[clean.length - 1]
-    if (last && (st.afterMinutes === last.afterMinutes || st.percent <= last.percent)) continue
-    clean.push(st)
-  }
-  const cap = Number(maxValue || 0)
-  const extra = (pct: number) => {
-    const a = Math.floor((baseFee * pct) / 100 / 50) * 50
-    return cap > 0 ? Math.min(a, cap) : a
-  }
-
-  async function save() {
-    setBusy(true)
-    setErr(null)
-    try {
-      const writes: Promise<unknown>[] = []
-      if (steps !== null && steps.trim() !== rule.stepsText)
-        writes.push(api.putRule('DELIVERY', 'surgeSteps', steps.trim()))
-      if (max !== null && Number(max || 0) !== rule.maxNaira)
-        writes.push(api.putRule('DELIVERY', 'surgeMaxNaira', String(Number(max || 0))))
-      await Promise.all(writes)
-      setSteps(null)
-      setMax(null)
-      onSaved()
-    } catch (e) {
-      setErr(e instanceof ApiError ? e.message : 'Could not save')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Glass reveal className="mart-rule">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-        <h3 style={{ fontSize: 15, margin: 0 }}>Surge pay</h3>
-        <span style={{ fontSize: 11, color: 'var(--muted)' }}>{rule.steps.length > 0 ? 'On' : 'Off'}</span>
-      </div>
-      <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 10 }}>
-        An unclaimed delivery pays the courier more the longer it waits. The extra comes out of
-        Afrizone&rsquo;s margin, and the figure is locked in when a courier takes it.
-      </p>
-
-      <div style={{ display: 'grid', gap: 12, marginTop: 14 }}>
-        <div>
-          <Label htmlFor="surge-steps">Steps (minutes:percent)</Label>
-          <Input
-            id="surge-steps"
-            value={stepsValue}
-            placeholder="e.g. 10:10,20:25 — empty is off"
-            disabled={!canEdit}
-            onChange={(ev) => setSteps(ev.target.value)}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {clean.length === 0
-              ? 'Off: every delivery pays its fee and nothing more'
-              : `On a ${formatNaira(baseFee)} delivery: ` +
-                clean.map((s) => `+${formatNaira(extra(s.percent))} after ${s.afterMinutes} min`).join(', ')}
-          </div>
-        </div>
-        <div>
-          <Label htmlFor="surge-max">Never more than (₦ extra)</Label>
-          <Input
-            id="surge-max"
-            type="number"
-            min={0}
-            value={maxValue}
-            placeholder="No ceiling"
-            disabled={!canEdit}
-            onChange={(ev) => setMax(ev.target.value)}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {cap > 0 ? `At most ${formatNaira(cap)} extra on any one order` : 'The highest step is the only limit'}
-          </div>
-        </div>
-      </div>
-
-      {err && (
-        <div className="login-error" role="alert" style={{ marginTop: 12 }}>
-          {err}
-        </div>
-      )}
-
-      {canEdit && dirty && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <Button size="sm" loading={busy} onClick={save}>
-            Save
-          </Button>
-          <Button
-            size="sm"
-            variant="glass"
-            onClick={() => {
-              setSteps(null)
-              setMax(null)
-            }}
-          >
-            Cancel
-          </Button>
         </div>
       )}
     </Glass>

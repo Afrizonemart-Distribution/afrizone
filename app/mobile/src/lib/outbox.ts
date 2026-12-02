@@ -11,8 +11,8 @@ import type { EvidenceStage } from '../api/types';
  * (Blueprint §16, offline-tolerant flows).
  *
  * WHAT QUEUES, AS DECIDED: the things done in the field, where signal is worst
- * and the work cannot wait - clocking in and out, job photos and signatures,
- * and a delivery's collected / delivered / could-not-deliver. Applying,
+ * and the work cannot wait - clocking in and out, job photos and signatures.
+ * Applying,
  * withdrawing, KYC and signing in still need signal: each depends on an answer
  * the person has to see before they go on.
  *
@@ -21,13 +21,11 @@ import type { EvidenceStage } from '../api/types';
  * it rather than overtaking, even if the signal has just come back.
  *
  * SENDING TWICE IS SAFE. A clock event carries its own id and the time it was
- * tapped (server services/clockTime.ts); a delivery already in the state asked
- * for answers OK; a photo is written down as uploaded the moment it is, so a
+ * tapped (server services/clockTime.ts); a photo is written down as uploaded the moment it is, so a
  * retry does not send it again.
  *
  * WHAT CANNOT BE SENT IS SAID. No signal or a server that is struggling: try
- * again later. Anything else - a wrong delivery code, a job that was taken
- * away - is a refusal: the item is marked failed with the server's reason, the
+ * again later. Anything else - a job that was taken away - is a refusal: the item is marked failed with the server's reason, the
  * phone shows a notification, and it stays on screen until it is dismissed.
  */
 
@@ -57,10 +55,7 @@ export type OutboxAction =
       /** A clock photo taken offline, sent first. Replaced by evidenceId once it is. */
       photo?: { uri: string; mimeType: string; at: At; capturedAt: string } | null;
       evidenceId?: string | null;
-    }
-  | { kind: 'pickedUp'; deliveryId: string }
-  | { kind: 'complete'; deliveryId: string; code: string }
-  | { kind: 'failed'; deliveryId: string; reason: string };
+    };
 
 export interface OutboxItem {
   id: string;
@@ -170,12 +165,6 @@ async function perform(item: OutboxItem): Promise<unknown> {
         clientId: a.clientId,
       });
     }
-    case 'pickedUp':
-      return api.markPickedUp(a.deliveryId);
-    case 'complete':
-      return api.completeDelivery(a.deliveryId, a.code);
-    case 'failed':
-      return api.failDelivery(a.deliveryId, a.reason);
   }
 }
 
@@ -230,7 +219,7 @@ async function tellFailed(item: OutboxItem) {
       content: {
         title: 'Not sent',
         body: `${item.label}: ${item.error}`,
-        data: { screen: item.action.kind === 'clock' ? 'task' : 'deliveries', id: 'taskId' in item.action ? item.action.taskId : undefined },
+        data: { screen: 'task', id: 'taskId' in item.action ? item.action.taskId : undefined },
       },
       trigger: null,
     });

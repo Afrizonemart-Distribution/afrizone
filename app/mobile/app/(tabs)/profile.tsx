@@ -220,13 +220,7 @@ export default function ProfileScreen() {
           />
           <AppListRow icon="briefcase" title="Hiring profile" subtitle="Your CV, work history and share link" onPress={() => router.push('/profile/talent')} />
           <AppListRow icon="id" title="Documents" subtitle="Licences, certificates and your CV" onPress={() => router.push('/profile/credentials')} />
-          <AppListRow icon="star" title="Skills" subtitle="Helps us match you to work" onPress={() => router.push('/profile/skills')} last={user?.accountType !== 'COURIER'} />
-          {user?.accountType === 'COURIER' && (
-            <>
-              <AppListRow icon="cart" title="Deliveries" subtitle="Orders you are carrying" onPress={() => router.push('/deliveries')} />
-              <AppListRow icon="map-pin" title="Courier setup" subtitle="Your vehicle, licence and insurance" onPress={() => router.push('/profile/courier')} last />
-            </>
-          )}
+          <AppListRow icon="star" title="Skills" subtitle="Helps us match you to work" onPress={() => router.push('/profile/skills')} last />
         </AppListCard>
 
         <View style={{ height: 20 }} />

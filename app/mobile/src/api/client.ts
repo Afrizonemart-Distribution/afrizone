@@ -4,9 +4,6 @@ import type {
   OtpRequestResponse,
   VerifyOtpResponse,
   AccountType,
-  Organization,
-  OrgKind,
-  OrgMember,
   Task,
   TaskEligibility,
   WorkerDetail,
@@ -45,14 +42,10 @@ import type {
   CredentialType,
   Credential,
   CredentialInput,
-  CourierReadiness,
-  Delivery,
-  DeliveryOffers,
   Evidence,
   EvidenceList,
   EvidenceStage,
   Signature,
-  Presence,
   Opportunity,
   OpportunityFeed,
   OpportunityType,
@@ -353,32 +346,6 @@ export const api = {
       method: 'POST',
       body: { code },
     });
-  },
-
-  /**
-   * GET /api/organizations: every business this person may act for.
-   *
-   * Returns [] rather than an error for someone who belongs to none - which is
-   * the normal state for a brand-new STORE account, not a failure. The screen
-   * has to render that case rather than treat it as broken.
-   *
-   * The `kind` filter is applied by the SERVER, not here. A member of both a
-   * shop and a courier company would otherwise see the wrong business on the
-   * wrong dashboard, and filtering on the client is filtering that can be
-   * skipped.
-   */
-  myOrganizations(kind?: OrgKind, signal?: AbortSignal): Promise<Organization[]> {
-    return request<Organization[]>(`/organizations${kind ? `?kind=${kind}` : ''}`, { signal });
-  },
-
-  /** GET /api/organizations/:id */
-  organization(id: string, signal?: AbortSignal): Promise<Organization> {
-    return request<Organization>(`/organizations/${id}`, { signal });
-  },
-
-  /** GET /api/organizations/:id/members */
-  organizationMembers(id: string, signal?: AbortSignal): Promise<OrgMember[]> {
-    return request<OrgMember[]>(`/organizations/${id}/members`, { signal });
   },
 
   /** GET /api/tasks: task feed (augmented with filledCount/applicantCount). */
@@ -746,11 +713,6 @@ export const api = {
     });
   },
 
-  /** POST /api/me/audits: file a store audit. Needs its photos first. */
-  submitAudit(input: { taskId: string; score: number; notes?: string }): Promise<{ id: string; score: number; outcome: string }> {
-    return request('/me/audits', { method: 'POST', body: input });
-  },
-
   /** PATCH /api/me/push-token: register or refresh the Expo push token. */
   registerPushToken(pushToken: string): Promise<{ ok: true }> {
     return request<{ ok: true }>('/me/push-token', {
@@ -814,113 +776,6 @@ export const api = {
   /** GET /api/settings/credential-types: what Afrizone recognises. */
   credentialTypes(signal?: AbortSignal): Promise<CredentialType[]> {
     return request<CredentialType[]>('/settings/credential-types', { signal });
-  },
-
-  /**
-   * GET /api/me/courier: how far along this courier is.
-   *
-   * A progress report, not a gate. Whether a courier may take a given delivery
-   * is decided server-side per task, and this screen must never try to guess
-   * that answer itself.
-   */
-  courierReadiness(signal?: AbortSignal): Promise<CourierReadiness> {
-    return request<CourierReadiness>('/me/courier', { signal });
-  },
-
-  /** PUT /api/me/courier/vehicle: record or change what they deliver on. */
-  saveCourierVehicle(vehicleType: string, plateNumber: string | null): Promise<CourierReadiness> {
-    return request<CourierReadiness>('/me/courier/vehicle', {
-      method: 'PUT',
-      body: { vehicleType, plateNumber },
-    });
-  },
-
-  /**
-   * GET /api/me/deliveries: the orders this rider is carrying.
-   *
-   * Keyed on the contracts they hold, not on their account type. What makes a
-   * delivery theirs is having been given the job.
-   */
-  myDeliveries(signal?: AbortSignal): Promise<Delivery[]> {
-    return request<Delivery[]>('/me/deliveries', { signal });
-  },
-
-  /**
-   * GET /api/me/delivery-offers: orders on the board this courier could take.
-   *
-   * COORDINATES ARE OPTIONAL AND THE CALL IS STILL WORTH MAKING WITHOUT THEM.
-   * A courier whose phone refused location gets the jobs back with
-   * `claimable: false` and a reason saying so, rather than an empty list - which
-   * looks exactly like a quiet afternoon, and the difference matters to somebody
-   * deciding whether to go home.
-   */
-  deliveryOffers(at?: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<DeliveryOffers> {
-    const query = at ? `?lat=${at.lat}&lng=${at.lng}` : '';
-    return request<DeliveryOffers>(`/me/delivery-offers${query}`, { signal });
-  },
-
-  /**
-   * POST /api/deliveries/:id/claim: this courier is taking it.
-   *
-   * The position is sent with the request and never stored - the radius is a
-   * property of the posting, not a query over where couriers are. Every refusal
-   * carries a `code`, because too far, not qualified, already taken and
-   * switched off are four different problems and a rider given one flat
-   * "cannot claim" will tap it again on a job that will never be theirs.
-   */
-  claimDelivery(id: string, at: { lat: number; lng: number } | null): Promise<Delivery> {
-    // Null is allowed for a job held for this courier: they were chosen for
-    // where they went online, and the server skips the circle for them.
-    return request<Delivery>(`/deliveries/${id}/claim`, { method: 'POST', body: at ?? {} });
-  },
-
-  /**
-   * POST /api/deliveries/:id/pass: this courier does not want a job held for
-   * them. The rest of their window goes to the next courier straight away.
-   */
-  passDelivery(id: string): Promise<{ passed: true }> {
-    return request<{ passed: true }>(`/deliveries/${id}/pass`, { method: 'POST', body: {} });
-  },
-
-  /** GET /api/me/presence: am I online for ranked offers? */
-  presence(): Promise<Presence> {
-    return request<Presence>('/me/presence');
-  },
-
-  /**
-   * PUT /api/me/presence: go online, or say I still am. The server keeps only
-   * this latest point, and deletes it when the courier goes offline or the
-   * app stops sending.
-   */
-  goOnline(at: { lat: number; lng: number }): Promise<Presence> {
-    return request<Presence>('/me/presence', { method: 'PUT', body: at });
-  },
-
-  /** DELETE /api/me/presence: go offline. The position goes with it. */
-  goOffline(): Promise<Presence> {
-    return request<Presence>('/me/presence', { method: 'DELETE' });
-  },
-
-  /** POST /api/deliveries/:id/picked-up: the goods have left the shop. */
-  markPickedUp(id: string): Promise<Delivery> {
-    return request<Delivery>(`/deliveries/${id}/picked-up`, { method: 'POST' });
-  },
-
-  /**
-   * POST /api/deliveries/:id/complete: the customer's code, checked with Mart.
-   *
-   * A 503 means we could not ASK, which is not a wrong code, and the screen has
-   * to keep those apart. A rider who tells a customer they read it out wrong,
-   * when nothing was checked, argues on a doorstep about something that never
-   * happened.
-   */
-  completeDelivery(id: string, code: string): Promise<Delivery> {
-    return request<Delivery>(`/deliveries/${id}/complete`, { method: 'POST', body: { code } });
-  },
-
-  /** POST /api/deliveries/:id/failed: attempted and not completed. */
-  failDelivery(id: string, reason: string): Promise<Delivery> {
-    return request<Delivery>(`/deliveries/${id}/failed`, { method: 'POST', body: { reason } });
   },
 
   /** GET /api/me/credentials: this worker's credentials, newest first. */

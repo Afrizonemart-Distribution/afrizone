@@ -1,22 +1,19 @@
-// The referral loop: people earn for bringing in Partimers and stores that turn
+// The referral loop: people earn for bringing in Partimers who turn
 // out real (Blueprint §14, services/referrals.ts).
 //
-// Five properties, and every test below is one of them:
+// Four properties, and every test below is one of them:
 //
 //   ONE CODE, ONE CLAIM, EARLY. A Partimer says who sent them before their first
 //   job and within the window, once, and never with their own code.
 //
-//   IT PAYS WHEN THE NEWCOMER IS REAL. A Partimer's first released payment; a
-//   store's approval. Never twice.
+//   IT PAYS WHEN THE NEWCOMER IS REAL: their first released payment. Never twice.
 //
 //   OFF UNTIL SET. With no reward amount, nothing is earned.
 //
 //   THE BONUS IS MONEY. It lands in the wallet net of WHT and can be withdrawn,
 //   through the same atomic balance check as earnings.
-//
-//   STORES COUNT TOO, but not when referred by one of their own members.
 import { describe, it, expect, beforeEach } from "vitest";
-import { apiGet, apiPatch, apiPost } from "./http";
+import { apiGet, apiPost } from "./http";
 import { createUserWithToken, testPrisma } from "./helpers";
 import { makeCode, normaliseCode } from "../src/services/referrals";
 
@@ -28,7 +25,6 @@ async function setReward(key: string, value: string) {
 
 beforeEach(async () => {
   await setReward("referral.taskerReward", "6000");
-  await setReward("referral.storeReward", "10000");
 });
 
 async function tasker() {
@@ -171,46 +167,5 @@ describe("a Partimer referral", () => {
     });
     expect(bad.status).toBe(200);
     expect(bad.body.referral.error).toMatch(/not found/);
-  });
-});
-
-describe("a store referral", () => {
-  it("pays the referrer when the store is approved, and not to the store's own member", async () => {
-    const admin = await createUserWithToken("SUPER_ADMIN");
-    const referrer = await tasker();
-    const code = await codeOf(referrer);
-
-    const created = await apiPost(
-      "/api/admin/organizations",
-      { name: `Referred Mart ${Date.now()}`, kind: "STORE", address: "1 Allen Avenue", referralCode: code },
-      admin.token
-    );
-    expect(created.status).toBe(201);
-    expect(created.body.referralWarning).toBeNull();
-
-    const approved = await apiPatch(`/api/admin/organizations/${created.body.id}`, { status: "ACTIVE" }, admin.token);
-    expect(approved.status).toBe(200);
-    expect((await apiGet("/api/me/referral", referrer.token)).body.earned).toBe(9500);
-
-    const list = await apiGet("/api/admin/referrals", admin.token);
-    expect(list.body.referrals.find((r: any) => r.referred.id === created.body.id)).toMatchObject({
-      kind: "STORE",
-      status: "EARNED",
-      gross: 10000,
-    });
-
-    // One of the store's own people cannot be its referrer.
-    const owner = await tasker();
-    const ownStore = await apiPost(
-      "/api/admin/organizations",
-      {
-        name: `Own Mart ${Date.now()}`,
-        kind: "STORE",
-        ownerEmail: owner.user.email,
-        referralCode: await codeOf(owner),
-      },
-      admin.token
-    );
-    expect(ownStore.body.referralWarning).toMatch(/its own members/);
   });
 });

@@ -125,8 +125,7 @@ export function useAuth(): AuthState {
  * would be building the same product twice.
  */
 export function homeFor(accountType: AccountType | undefined): string {
-  // Store and courier accounts are on hold (server: src/util/held.ts), and their
-  // dashboards are not routed; everyone lands on the Partimer dashboard.
+  // Every account is a Partimer; store and courier accounts are gone (2026-12-02).
   void accountType
   return '/individual'
 }
