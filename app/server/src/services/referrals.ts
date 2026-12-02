@@ -1,25 +1,23 @@
 /**
- * The referral loop: people earn for bringing in new Partimers and stores that
- * turn out to be real (Blueprint §14).
+ * The referral loop: people earn for bringing in new Partimers who turn out to
+ * be real (Blueprint §14). Store referrals went with partner stores (2026-12-02).
  *
  * THE SHAPE, AS DECIDED:
  *
- *   Anybody with a Partimer account - store members included, since they sign in
- *   the same way - has a short code to hand out. Staff do not.
+ *   Anybody with a Partimer account has a short code to hand out. Staff do not.
  *
  *   A new Partimer enters the code at sign-up, or afterwards from their profile,
  *   but only before their first job and within REFERRAL_CLAIM_DAYS of joining.
- *   A store is attributed by the admin who registers it. Whoever is claimed
- *   first keeps it: one referral per newcomer, never re-pointed.
+ *   Whoever is claimed first keeps it: one referral per newcomer, never
+ *   re-pointed.
  *
- *   It pays only when the newcomer is real. A Partimer: their first payment is
- *   released. A store: an admin approves it, after its audit. A fake sign-up
- *   never earns, because a fake sign-up never does paid work.
+ *   It pays only when the newcomer is real: their first payment is released.
+ *   A fake sign-up never earns, because a fake sign-up never does paid work.
  *
  *   Only the referrer earns, and only the referrer is told.
  *
- * OFF UNTIL SOMEBODY SETS AN AMOUNT. Every naira is Afrizone's, so both rewards
- * are settings that start at 0. A referral whose moment comes while the reward
+ * OFF UNTIL SOMEBODY SETS AN AMOUNT. Every naira is Afrizone's, so the reward
+ * is a setting that start at 0. A referral whose moment comes while the reward
  * is 0 stays PENDING; it is not owed anything, and turning rewards on later
  * pays new moments, not old ones.
  *
@@ -37,7 +35,6 @@ import { computeWht } from "../util/tax";
 
 export const REFERRAL_KEYS = {
   taskerReward: "referral.taskerReward",
-  storeReward: "referral.storeReward",
 } as const;
 
 /** How long after joining a Partimer may still say who sent them. */
@@ -61,7 +58,6 @@ export function normaliseCode(raw: unknown): string {
 
 export interface RewardRule {
   taskerReward: number;
-  storeReward: number;
 }
 
 export async function rewardRule(): Promise<RewardRule> {
@@ -71,7 +67,7 @@ export async function rewardRule(): Promise<RewardRule> {
     const n = set.get(k);
     return n !== undefined && Number.isInteger(n) && n > 0 ? n : 0;
   };
-  return { taskerReward: amount(REFERRAL_KEYS.taskerReward), storeReward: amount(REFERRAL_KEYS.storeReward) };
+  return { taskerReward: amount(REFERRAL_KEYS.taskerReward) };
 }
 
 /** This person's code, made on first ask. Null for staff, who do not refer. */
@@ -144,36 +140,13 @@ export async function claimForTasker(
   return { ok: true, referrerName: referrer.name };
 }
 
-/** An admin registering a store records who brought it in. */
-export async function claimForStore(
-  organizationId: string,
-  rawCode: unknown,
-  actor: AuditActor
-): Promise<{ ok: true; referrerName: string } | Fail> {
-  const referrer = await referrerByCode(rawCode);
-  if (!referrer) return { ok: false, status: 404, error: "That referral code was not found" };
-  const member = await prisma.organizationMember.findFirst({
-    where: { organizationId, userId: referrer.id },
-    select: { id: true },
-  });
-  if (member) return { ok: false, status: 400, error: "A store cannot be referred by one of its own members" };
-  const existing = await prisma.referral.findUnique({ where: { referredOrganizationId: organizationId } });
-  if (existing) return { ok: false, status: 409, error: "This store already has a referrer" };
-
-  await prisma.referral.create({
-    data: { kind: "STORE", referrerId: referrer.id, referredOrganizationId: organizationId },
-  });
-  await writeAudit(actor, "referral.claimed", "Organization", organizationId, { referrerId: referrer.id });
-  return { ok: true, referrerName: referrer.name };
-}
-
 /**
  * The moment a referral proves real. Idempotent and never fatal: a payment
- * release or a store approval must not fail because a bonus could not be
+ * release must not fail because a bonus could not be
  * written, and calling this twice pays once.
  */
 async function earn(
-  where: { referredUserId: string } | { referredOrganizationId: string },
+  where: { referredUserId: string },
   amount: number,
   what: string
 ): Promise<void> {
@@ -211,13 +184,6 @@ export async function onPaymentReleased(workerId: string): Promise<void> {
   const rule = await rewardRule();
   const user = await prisma.user.findUnique({ where: { id: workerId }, select: { name: true } });
   await earn({ referredUserId: workerId }, rule.taskerReward, `${user?.name ?? "Someone you referred"} was paid for their first job`);
-}
-
-/** A store was approved; its referrer earns. */
-export async function onStoreApproved(organizationId: string): Promise<void> {
-  const rule = await rewardRule();
-  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true } });
-  await earn({ referredOrganizationId: organizationId }, rule.storeReward, `${org?.name ?? "A store you referred"} was approved`);
 }
 
 /** What this person has earned from referrals and can spend: the wallet's third input. */

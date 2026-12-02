@@ -38,13 +38,6 @@ export default function TabsLayout() {
   // `height` opts out of that. Without this the Android gesture bar sits on top
   // of the labels: on a Pixel 8 it struck straight through "Wallet".
   const insets = useSafeAreaInsets();
-  // Jobs is full-time/part-time listings, which don't fit a store owner -
-  // hidden via href:null (keeps the route registered, just not a tab button)
-  // rather than removed, so a direct link still works if one ever exists.
-  // Home itself renders the store dashboard for this account type instead of
-  // the worker task feed (see (tabs)/home.tsx) - no separate tab needed for it.
-  const { user } = useAuth();
-  const isStore = user?.accountType === 'STORE';
   return (
     <Tabs
       screenOptions={{
@@ -87,7 +80,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
       <Tabs.Screen name="tasks" options={{ title: 'My Tasks', tabBarIcon: tabIcon('list') }} />
       <Tabs.Screen name="wallet" options={{ title: 'Wallet', tabBarIcon: tabIcon('wallet') }} />
-      <Tabs.Screen name="jobs" options={{ title: 'Find work', tabBarIcon: tabIcon('briefcase'), href: isStore ? null : undefined }} />
+      <Tabs.Screen name="jobs" options={{ title: 'Find work', tabBarIcon: tabIcon('briefcase'),  }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('user') }} />
     </Tabs>
   );

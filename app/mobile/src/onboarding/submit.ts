@@ -8,10 +8,8 @@ export type SubmitOutcome = {
 };
 
 /**
- * POST /api/me/kyc/submit, shared by every account type's final onboarding
- * step (selfie.tsx for Individual, courier-setup.tsx for Courier,
- * store-details.tsx for Store) - one call site instead of three copies of
- * the same request + user-cache update, mirroring app/(auth)/kyc.tsx's own
+ * POST /api/me/kyc/submit, from onboarding's final step (selfie.tsx) - one
+ * call site for the request + user-cache update, mirroring app/(auth)/kyc.tsx's own
  * submit(). Bank/TIN are deliberately not collected during onboarding (both
  * are optional here, same as on the server) - added later from Profile.
  */

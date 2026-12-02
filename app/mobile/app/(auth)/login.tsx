@@ -39,10 +39,7 @@ export default function LoginScreen() {
   const canSignIn = emailValid(email) && password.length > 0;
 
   function routeAfterAuth(isNewUser: boolean) {
-    // Reached this screen without ever visiting account-type.tsx, so there is
-    // no chosen account type to stash - INDIVIDUAL, OnboardingContext's own
-    // default, is also the right one: nobody signs up as a Store or Courier
-    // by way of the sign-IN screen's Google button.
+    // Every account is INDIVIDUAL, OnboardingContext's own default.
     router.replace(isNewUser ? '/(auth)/personal-details' : '/(tabs)/home');
   }
 

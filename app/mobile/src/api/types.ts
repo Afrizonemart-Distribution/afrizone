@@ -69,59 +69,10 @@ export interface User {
 }
 
 /**
- * What kind of outside party this account is. Decides which dashboard the app
- * lands on after sign-in.
- *
- * NOT the same as being a member of a store. Someone can be an INDIVIDUAL and
- * still work at their family's shop - accountType is how they primarily use the
- * platform, StoreMember is what they may actually touch. The server enforces
- * the second; this only chooses a starting screen.
+ * What kind of outside party this account is. Only INDIVIDUAL is left: store
+ * and courier accounts were removed (2026-12-02).
  */
-export type AccountType = 'INDIVIDUAL' | 'STORE' | 'COURIER';
-
-/**
- * STORE fulfils orders, COURIER delivers them. One model, because both need the
- * same membership, approval and payout structure - what differs is the work
- * they receive.
- *
- * An individual courier has NO organization: they are a plain user with
- * accountType COURIER. Anything courier-facing has to work for both.
- */
-export type OrgKind = 'STORE' | 'COURIER';
-export type OrgRole = 'OWNER' | 'STAFF';
-export type OrgStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED';
-
-export interface Organization {
-  id: string;
-  kind: OrgKind;
-  name: string;
-  slug: string;
-  phone?: string | null;
-  email?: string | null;
-  address?: string | null;
-  lat?: number | null;
-  lng?: number | null;
-  /** Last four digits only. The full number is returned to OWNERs alone. */
-  bankMasked?: string | null;
-  bankAccountNumber?: string | null;
-  bankCode?: string | null;
-  bankName?: string | null;
-  tin?: string | null;
-  status: OrgStatus;
-  createdAt?: string;
-  /** This viewer's standing here, added by GET /api/organizations. */
-  myRole?: OrgRole;
-}
-
-export interface OrgMember {
-  id: string;
-  userId: string;
-  role: OrgRole;
-  createdAt?: string;
-  name?: string | null;
-  email?: string | null;
-  phone?: string | null;
-}
+export type AccountType = 'INDIVIDUAL';
 
 /** A question the task asks applicants (server: services/taskQuestions.ts). */
 export interface TaskQuestion {
@@ -675,162 +626,8 @@ export interface CredentialInput {
   documentId?: string | null;
 }
 
-/* ===== Courier onboarding (Blueprint 3.2) ===== */
-
-/**
- * WAITING is deliberately distinct from TODO. A rider who has uploaded a
- * document and is waiting on Afrizone has nothing left to do, and showing that
- * as incomplete sends them looking for work that is not theirs.
- */
-export type CourierStepState = 'DONE' | 'WAITING' | 'TODO' | 'PROBLEM';
-
-export interface CourierStep {
-  key: string;
-  label: string;
-  state: CourierStepState;
-  /** Written by the server. No client composes this sentence. */
-  detail: string;
-}
-
-export interface CourierReadiness {
-  ready: boolean;
-  steps: CourierStep[];
-  /** TODO and PROBLEM only - the steps the courier can actually act on. */
-  outstanding: number;
-  vehicle: { type: string; label: string; plateNumber: string | null } | null;
-  vehicleTypes: { value: string; label: string; requiresPlate: boolean }[];
-}
-
-/* ===== Deliveries ===== */
-
-/**
- * Where an AfriZoneMart order has got to.
- *
- * A THIRD status axis, and not the same thing as a task's or a contract's. This
- * one belongs to the ORDER: it starts before any courier is involved and can
- * end without one, which is exactly what "the store cannot fulfil" is.
- */
-export type DeliveryStatus =
-  | 'RECEIVED'
-  | 'STORE_ACCEPTED'
-  | 'STORE_REJECTED'
-  | 'COURIER_ASSIGNED'
-  | 'PICKED_UP'
-  | 'DELIVERED'
-  | 'FAILED'
-  | 'CANCELLED';
-
-export interface DeliveryItem {
-  ref?: string;
-  name?: string;
-  qty?: number;
-}
-
-export interface Delivery {
-  id: string;
-  martOrderId: string;
-  storeName: string | null;
-  taskId: string | null;
-  items: DeliveryItem[];
-  pickupAddress: string | null;
-  pickupLat: number | null;
-  pickupLng: number | null;
-  goodsTotal: number;
-  deliveryFee: number;
-  expectedBy: string | null;
-  status: DeliveryStatus;
-  /** Written by the server. No client composes this phrase. */
-  statusLabel: string;
-  preparedAt: string | null;
-  pickedUpAt: string | null;
-  deliveredAt: string | null;
-  failedAt: string | null;
-  failureReason: string | null;
-  createdAt: string;
-
-  /** Only ever sent to the courier holding this job, and to staff. */
-  dropoffAddress: string | null;
-  dropoffLat: number | null;
-  dropoffLng: number | null;
-  dropoffInstructions: string | null;
-  customerName: string | null;
-  customerPhone: string | null;
-  /**
-   * True once the seven-day purge has run. Not the same as never having had a
-   * contact, which is why it is a flag rather than an inference from nulls.
-   */
-  customerPurged: boolean;
-  contractId?: string | null;
-}
-
-/**
- * An order on the board that nobody has taken yet (MART_INTEGRATION.md §6 D4).
- *
- * DELIBERATELY NOT A `Delivery`. The offer carries no drop-off address, no
- * customer name and no phone number, because §5 gives those to the courier
- * holding the job and a list of jobs nobody has taken is not that. Typing it as
- * a Delivery would put four fields on this object that the server never sends
- * and that a screen could then read as blank rather than absent.
- */
-export type OfferStage = 'RANKED' | 'OFFERED' | 'WIDENED' | 'ESCALATED';
-
-export interface OfferState {
-  stage: OfferStage;
-  /** The circle the posting is currently open in, in metres. */
-  radiusMetres: number;
-  waitingMinutes: number;
-  widenings: number;
-  atMaxRadius: boolean;
-  escalated: boolean;
-  /** Written by the server. No client composes this phrase. */
-  label: string;
-}
-
-export interface DeliveryOffer {
-  id: string;
-  martOrderId: string;
-  storeName: string | null;
-  taskId: string | null;
-  items: DeliveryItem[];
-  pickupAddress: string | null;
-  pickupLat: number | null;
-  pickupLng: number | null;
-  goodsTotal: number;
-  deliveryFee: number;
-  expectedBy: string | null;
-  status: DeliveryStatus;
-  statusLabel: string;
-  createdAt: string;
-
-  /** What the COURIER is paid, from `rules.DELIVERY.fee`. Not `deliveryFee`,
-   *  which is what Mart charged the customer - Mart changing its pricing must
-   *  never change our payroll. Includes any surge for the wait. */
-  fee: number;
-  /** Surge pay for the wait (server services/surge.ts). Absent from older APIs. */
-  surge?: {
-    percent: number;
-    amount: number;
-    next: { afterMinutes: number; percent: number; inMinutes: number } | null;
-  };
-  offer: OfferState;
-  /** Null when the shop has no coordinates, which is not the same as zero. */
-  distanceMetres: number | null;
-  /** Already formatted by the server: "800 m", "2.4 km". */
-  distance: string | null;
-  claimable: boolean;
-  /** One reason, the most fixable one, or null when it is claimable. */
-  reason: string | null;
-  blockers: Blocker[];
-  /** Minutes until the widening circle reaches this courier, or null if it
-   *  never will. A countdown that never ends is worse than being told no. */
-  opensToYouInMinutes: number | null;
-  /** Seconds left on a window held for THIS courier as one of the best-placed
-   *  riders for the shop; null when it is not theirs. */
-  yourTurnSecondsLeft: number | null;
-}
-
 /** A step of a job that needs a photo (server: services/evidence.ts). */
-export type EvidenceStage = 'PICKUP' | 'DROPOFF' | 'CLOCK_IN' | 'CLOCK_OUT' | 'WORK' | 'AUDIT';
+export type EvidenceStage = 'CLOCK_IN' | 'CLOCK_OUT' | 'WORK';
 
 /** One proof-of-work photo, as the server checked it on arrival. */
 export interface Evidence {
@@ -882,22 +679,6 @@ export interface EvidenceList {
   signatures: Signature[];
 }
 
-/** Whether a courier is online for ranked offers (GET/PUT/DELETE /api/me/presence). */
-export interface Presence {
-  online: boolean;
-  onlineSince: string | null;
-  seenAt: string | null;
-  expiresAt: string | null;
-  ttlMinutes: number;
-}
-
-export interface DeliveryOffers {
-  /** False when an admin has switched self-claim off; jobs are then assigned by
-   *  approval, as they were before self-claim existed. */
-  selfClaim: boolean;
-  offers: DeliveryOffer[];
-}
-
 /** Not a Tier: earned, never granted, and display only. */
 export type StandingLevel = 'NEW' | 'BRONZE' | 'SILVER' | 'GOLD';
 
@@ -933,13 +714,13 @@ export interface CrewProposal {
 /** GET /api/me/referral (server services/referrals.ts). */
 export interface ReferralSummary {
   code: string;
-  /** What each kind pays the referrer right now, in naira. 0 = off. */
-  rewards: { taskerReward: number; storeReward: number };
+  /** What a referral pays the referrer right now, in naira. 0 = off. */
+  rewards: { taskerReward: number };
   /** Net of WHT, already in the wallet. */
   earned: number;
   referrals: {
     id: string;
-    kind: 'TASKER' | 'STORE';
+    kind: 'TASKER';
     name: string;
     status: 'PENDING' | 'EARNED' | 'VOID';
     net: number | null;

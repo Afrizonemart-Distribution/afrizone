@@ -12,14 +12,15 @@
  * band arriving in a Mart payload would mean changing Mart's code to pay
  * couriers more.
  *
- * Keys are `rules.<TASK_KIND>.<param>`, one convention for every generator. The
- * store audit had its own `audit.*` keys when it was the only one; they moved
- * here rather than being left as a second convention, because two ways of
- * configuring the same kind of thing is how the third one gets invented.
+ * Keys are `rules.<TASK_KIND>.<param>`, one convention for every generator.
  */
 import { prisma } from "../prisma";
 
-export type TaskKind = "GENERAL" | "STORE_AUDIT" | "DELIVERY" | "SOURCING" | "MEDIA";
+/**
+ * STORE_AUDIT and DELIVERY went with partner stores and couriers (2026-12-02).
+ * Task.kind is a plain string column, so no row breaks if an old one survives.
+ */
+export type TaskKind = "GENERAL" | "SOURCING" | "MEDIA";
 
 export interface TaskRule {
   /** Whole Naira. */
@@ -38,8 +39,8 @@ export interface TaskRule {
  * Defaults, used when nobody has configured anything.
  *
  * The TIERS here are an admitted stopgap and it is worth knowing why before
- * "fixing" one. The blueprint describes Sourcing Agent, Auditor, Courier and
- * Field & Media as SKILL ROLES; the platform has only tiers, and none of them
+ * "fixing" one. The blueprint describes Sourcing Agent and Field & Media
+ * as SKILL ROLES; the platform has only tiers, and none of them
  * means any of those. What actually gates each of these is the credential
  * below - the tier merely has to be one that real workers hold, which is why it
  * is configurable rather than asserted in code.
@@ -51,13 +52,6 @@ const DEFAULTS: Record<TaskKind, TaskRule> = {
     credentialSlug: "",
     windowDays: 7,
     requiresIdentityVerified: false,
-  },
-  STORE_AUDIT: {
-    fee: 15000,
-    tier: "TRADE",
-    credentialSlug: "auditor-accreditation",
-    windowDays: 7,
-    requiresIdentityVerified: true,
   },
   SOURCING: {
     fee: 6000,
@@ -74,13 +68,6 @@ const DEFAULTS: Record<TaskKind, TaskRule> = {
     credentialSlug: "",
     windowDays: 5,
     requiresIdentityVerified: false,
-  },
-  DELIVERY: {
-    fee: 1500,
-    tier: "DISPATCH",
-    credentialSlug: "drivers-licence",
-    windowDays: 1,
-    requiresIdentityVerified: true,
   },
 };
 

@@ -23,8 +23,7 @@ import type { Blocker, Task } from '../../src/api/types';
  * logic below is unchanged from the previous version of this file.
  *
  * RequirementsCard (what's missing, what's already met, tap-to-fix routing)
- * is left as-is, on the old theme - same exception as CourierDeliveryBanner
- * on Home: real, substantial, shared logic that isn't worth duplicating
+ * is left as-is, on the old theme: real, substantial, shared logic that isn't worth duplicating
  * just to reskin, and it still reads fine dropped into the new shell.
  *
  * The prototype's meta-strip shows a distance figure and an org name -

@@ -32,10 +32,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AfriZone PartTime uses your location to offer you delivery jobs near you.",
-          "locationAlwaysAndWhenInUsePermission": "While you are online for deliveries, AfriZone PartTime keeps sharing your location with the app closed, so you stay first in line for orders near you. Go offline to stop.",
-          "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true
+          "locationWhenInUsePermission": "AfriZone PartTime uses your location to check you in on site and to show where your proof-of-work photos were taken.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [

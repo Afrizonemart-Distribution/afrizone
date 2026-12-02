@@ -12,10 +12,8 @@
 //   emits stock.low every time the threshold is checked; without a per-type
 //   de-duplication rule, an hour of that is an hour of tasks.
 //
-//   Nothing may be silently dropped. order.confirmed used to create nothing at
-//   all, because delivery was not built; it was recorded DEFERRED rather than
-//   swallowed, and every one of those orders is still replayable. It now creates
-//   a Delivery - see delivery.test.ts for what happens to one after that.
+//   Nothing may be silently dropped. A payload we cannot act on is recorded
+//   FAILED with the reason, not lost.
 import { describe, it, expect, beforeAll } from "vitest";
 import crypto from "crypto";
 import { SELF } from "cloudflare:test";
@@ -194,71 +192,6 @@ describe("stock.low becomes a sourcing task", () => {
   });
 });
 
-describe("store.applied registers the store and sends an auditor", () => {
-  it("creates a PENDING organization and an audit task", async () => {
-    await prisma().credentialType.upsert({
-      where: { slug: "auditor-accreditation" },
-      update: {},
-      create: {
-        name: "Auditor accreditation",
-        slug: "auditor-accreditation",
-        reviewMode: "ADMIN_REVIEW",
-        issuerMode: "AFRIZONE",
-        requiresExpiry: false,
-        requiresReference: false,
-        requiresFile: false,
-        active: true,
-      },
-    });
-
-    const appId = `APP-${Date.now()}`;
-    const res = await postSigned(
-      evt("store.applied", {
-        applicationId: appId,
-        businessName: "Surulere Fresh Foods",
-        address: "14 Adeniran Ogunsanya, Surulere",
-        lat: 6.4969,
-        lng: 3.354,
-        contact: { phone: "+2348030000123", email: "ada@example.com" },
-        registration: { cac: "RC1234567", tin: "12345678-0001" },
-      })
-    );
-    expect(res.status).toBe(201);
-
-    const org = await prisma().organization.findFirst({
-      where: { name: "Surulere Fresh Foods" },
-    });
-    // PartTime owns the store record, so this creates it rather than expecting
-    // Mart to have one. Mart forwarded a lead, not a business.
-    expect(org).not.toBeNull();
-    // Never approved on arrival - a person approves, after an audit.
-    expect(org.status).toBe("PENDING");
-
-    const task = await prisma().task.findUnique({ where: { id: res.body.taskId } });
-    expect(task.kind).toBe("STORE_AUDIT");
-    expect(task.organizationId).toBe(org.id);
-  });
-
-  it("does not register the same application twice", async () => {
-    const appId = `APP-DUP-${Date.now()}`;
-    const payload = {
-      applicationId: appId,
-      businessName: "Twice Applied Stores",
-      address: "1 Somewhere Road",
-      lat: 6.5,
-      lng: 3.35,
-    };
-    await postSigned(evt("store.applied", payload));
-    const second = await postSigned(evt("store.applied", payload));
-
-    expect(second.body.status).toBe("IGNORED");
-    const orgs = await prisma().organization.findMany({
-      where: { name: "Twice Applied Stores" },
-    });
-    expect(orgs).toHaveLength(1);
-  });
-});
-
 describe("listing.needs_media becomes a photography task", () => {
   it("creates one", async () => {
     const res = await postSigned(
@@ -275,57 +208,13 @@ describe("listing.needs_media becomes a photography task", () => {
   });
 });
 
-describe("order.confirmed is recorded, not swallowed", () => {
-  it("records it and says which store it is waiting on", async () => {
-    const store = await prisma().organization.create({
-      data: {
-        kind: "STORE",
-        name: "Ikeja City Mart",
-        slug: `ikeja-city-mart-${Date.now()}`,
-        status: "ACTIVE",
-        address: "Ikeja City Mall, Alausa",
-      },
-    });
-    const res = await postSigned(
-      evt("order.confirmed", {
-        martOrderId: `AZM-${Date.now()}`,
-        fulfilment: { storeSlug: store.slug, stockSource: "CONSIGNMENT" },
-        dropoff: { address: "14 Adeniran Ogunsanya, Surulere" },
-      })
-    );
-    // 201: the order is live. No task yet - the shop has to accept first - so
-    // the note says what it is waiting on rather than leaving a null taskId to
-    // be read as nothing having happened.
-    expect(res.status).toBe(201);
-    expect(res.body.status).toBe("PROCESSED");
-    expect(res.body.taskId).toBeNull();
-    expect(res.body.note).toContain(store.slug);
-
-    const row = await prisma().martEvent.findUnique({ where: { eventId: res.body.eventId } });
-    expect(row.status).toBe("PROCESSED");
-    // Stored base64 - see the note in martEvents.ts. Decoded here rather than
-    // asserted on the raw column, so the test breaks if the encoding changes
-    // rather than if the storage format does.
-    expect(JSON.stringify(decodePayload(row.payload))).toContain("martOrderId");
-  });
-
-  it("still records one it cannot act on, rather than losing it", async () => {
-    // The ledger is not only for deferred work: an order naming a store that
-    // does not exist is refused, and the refusal is on the record with the
-    // reason, so "Mart never sent it" and "we could not place it" stay
-    // different answers.
-    const res = await postSigned(
-      evt("order.confirmed", {
-        martOrderId: `AZM-${Date.now()}`,
-        fulfilment: { storeSlug: "a-shop-that-does-not-exist", stockSource: "OWN_STOCK" },
-        dropoff: { address: "Somewhere" },
-      })
-    );
-    expect(res.status).toBe(400);
-
-    const rows = await prisma().martEvent.findMany({ where: { type: "order.confirmed", status: "FAILED" } });
-    expect(rows.length).toBeGreaterThan(0);
-    expect(String(rows[rows.length - 1].note)).toContain("a-shop-that-does-not-exist");
+describe("event types that went with stores and deliveries", () => {
+  it("refuses store.applied and order.confirmed as unknown types", async () => {
+    for (const type of ["store.applied", "order.confirmed"]) {
+      const res = await postSigned(evt(type, { martOrderId: `AZM-${Date.now()}` }));
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/type must be one of/);
+    }
   });
 });
 
@@ -352,20 +241,15 @@ describe("a retry is free", () => {
 describe("what an operator can see", () => {
   it("lists events with a tally of what happened to them", async () => {
     const admin = await createUserWithToken("SUPER_ADMIN");
-    // An order naming no store at all: understood, and refused. The tally is
-    // what makes that visible as something other than silence.
-    await postSigned(evt("order.confirmed", { martOrderId: `AZM-OPS-${Date.now()}` }));
+    // A stock.low with no sku: understood, and refused. The tally is what
+    // makes that visible as something other than silence.
+    await postSigned(evt("stock.low", { productName: `No SKU ${Date.now()}` }));
 
     const res = await apiGet("/api/admin/mart/events", admin.token);
     expect(res.status).toBe(200);
     // Without this screen, "Mart never sent it", "we de-duplicated it" and
     // "we could not place it" are indistinguishable - and each is a different
     // bug with a different fix.
-    //
-    // DEFERRED is no longer among the tallies any live event type produces,
-    // now that delivery is built. The status is deliberately still supported:
-    // the rows recorded under it before delivery shipped are real orders and
-    // are still replayable, and dropping the status would erase them.
     expect(res.body.counts.FAILED).toBeGreaterThanOrEqual(1);
     expect(res.body.events.length).toBeGreaterThan(0);
   });
@@ -375,11 +259,8 @@ describe("what an operator can see", () => {
     const res = await apiGet("/api/admin/mart/rules", admin.token);
     expect(res.status).toBe(200);
     expect(res.body.kinds.SOURCING.fee).toBeGreaterThan(0);
-    expect(res.body.kinds.STORE_AUDIT.credentialSlug).toBe("auditor-accreditation");
-    // Delivery-only, and deliberately its own block rather than folded into
-    // the per-kind rules - see the note on the route.
-    expect(res.body.offer.baseRadiusMetres).toBeGreaterThan(0);
-    expect(res.body.offer.selfClaim).toBe(true);
+    expect(res.body.kinds.STORE_AUDIT).toBeUndefined();
+    expect(res.body.kinds.DELIVERY).toBeUndefined();
   });
 
   it("keeps the operations screen away from workers", async () => {
@@ -414,18 +295,14 @@ describe("rules are configurable, not compiled in", () => {
   it("lets an admin turn a credential gate off with an empty value", async () => {
     // An explicitly empty setting is a real answer, distinct from "not
     // configured" - which is why the reader treats them differently.
-    const rule = await ruleFor("STORE_AUDIT");
-    expect(rule.credentialSlug).toBe("auditor-accreditation");
-
-    await prisma().setting.upsert({
-      where: { key: "rules.STORE_AUDIT.credentialSlug" },
-      update: { value: "" },
-      create: { key: "rules.STORE_AUDIT.credentialSlug", value: "" },
-    });
+    const key = "rules.MEDIA.credentialSlug";
+    await prisma().setting.upsert({ where: { key }, update: { value: "photo-kit" }, create: { key, value: "photo-kit" } });
     try {
-      expect((await ruleFor("STORE_AUDIT")).credentialSlug).toBe("");
+      expect((await ruleFor("MEDIA")).credentialSlug).toBe("photo-kit");
+      await prisma().setting.update({ where: { key }, data: { value: "" } });
+      expect((await ruleFor("MEDIA")).credentialSlug).toBe("");
     } finally {
-      await prisma().setting.deleteMany({ where: { key: "rules.STORE_AUDIT.credentialSlug" } });
+      await prisma().setting.deleteMany({ where: { key } });
     }
   });
 });

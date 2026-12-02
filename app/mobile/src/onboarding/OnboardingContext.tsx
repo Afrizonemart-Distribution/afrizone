@@ -21,10 +21,6 @@ export interface OnboardingState {
   selfieDocId: string | null;
   /** Tier-specific supporting document (student ID, trade cert, etc). */
   docsDocId: string | null;
-  /** AZM Store only. See app/(auth)/store-details.tsx for why this is never
-   *  submitted anywhere yet - there is no organization to submit it against
-   *  until Afrizone staff create one. */
-  storeDetails: { businessName: string; cacNumber: string; tin: string; address: string };
 }
 
 const DEFAULT_STATE: OnboardingState = {
@@ -36,7 +32,6 @@ const DEFAULT_STATE: OnboardingState = {
   idDocId: null,
   selfieDocId: null,
   docsDocId: null,
-  storeDetails: { businessName: '', cacNumber: '', tin: '', address: '' },
 };
 
 interface OnboardingContextValue {

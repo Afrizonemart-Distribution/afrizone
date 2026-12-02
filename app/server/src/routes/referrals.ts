@@ -18,7 +18,6 @@ router.get("/", requireAuth, requireRole("SUPER_ADMIN", "HR_ADMIN", "TASK_MANAGE
       include: {
         referrer: { select: { id: true, name: true } },
         referredUser: { select: { id: true, name: true } },
-        referredOrganization: { select: { id: true, name: true } },
       },
     }),
     rewardRule(),
@@ -35,10 +34,7 @@ router.get("/", requireAuth, requireRole("SUPER_ADMIN", "HR_ADMIN", "TASK_MANAGE
       earnedAt: r.earnedAt,
       createdAt: r.createdAt,
       referrer: r.referrer,
-      referred:
-        r.kind === "STORE"
-          ? { id: r.referredOrganization?.id ?? null, name: r.referredOrganization?.name ?? "Deleted store" }
-          : { id: r.referredUser?.id ?? null, name: r.referredUser?.name ?? "Deleted account" },
+      referred: { id: r.referredUser?.id ?? null, name: r.referredUser?.name ?? "Deleted account" },
     })),
   });
 });

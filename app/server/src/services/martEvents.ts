@@ -8,22 +8,19 @@
  * same DELIVERY being processed twice - Mart retrying after a timeout. A
  * per-type de-duplication rule stops duplicate WORK - a shelf that stays empty
  * emitting stock.low every hour. Neither substitutes for the other, and a system
- * with only the first sends four auditors to one shop.
+ * with only the first sends four sourcing agents after one product.
  */
-import { isHeld } from "../util/held";
 import crypto from "crypto";
 import { prisma } from "../prisma";
 import { generateTask } from "./taskGenerator";
-import { requestStoreAudit } from "./storeAudit";
 import { userActor, type AuditActor } from "../util/audit";
-import { parseOrder, recordOrder } from "./delivery";
 
-export const MART_EVENT_TYPES = [
-  "order.confirmed",
-  "stock.low",
-  "store.applied",
-  "listing.needs_media",
-] as const;
+/**
+ * What Part Time acts on. store.applied and order.confirmed went with partner
+ * stores and deliveries (2026-12-02): Mart stopped sending them on 2026-11-18,
+ * and one arriving now is refused as an unknown type.
+ */
+export const MART_EVENT_TYPES = ["stock.low", "listing.needs_media"] as const;
 export type MartEventType = (typeof MART_EVENT_TYPES)[number];
 
 /** How long a signed request stays valid. */
@@ -209,14 +206,8 @@ async function handle(
   switch (type) {
     case "stock.low":
       return handleStockLow(data, actor);
-    case "store.applied":
-      if (isHeld("stores")) return { status: "IGNORED", taskId: null, note: "Partner stores are on hold" };
-      return handleStoreApplied(data, actor);
     case "listing.needs_media":
       return handleNeedsMedia(data, actor);
-    case "order.confirmed":
-      if (isHeld("couriers")) return { status: "IGNORED", taskId: null, note: "Part Time deliveries are on hold" };
-      return handleOrderConfirmed(data, actor);
   }
 }
 
@@ -245,53 +236,6 @@ async function handleStockLow(data: Record<string, any>, actor: AuditActor) {
   return toOutcome(res, "sourcing");
 }
 
-/**
- * A store wants to join. Register it as PENDING and send an auditor.
- *
- * PartTime owns the store record - that was settled - so this creates the
- * Organization rather than expecting Mart to have one. Mart is forwarding a
- * lead, not handing over a business.
- */
-async function handleStoreApplied(data: Record<string, any>, actor: AuditActor) {
-  const applicationId = String(data.applicationId ?? "").trim();
-  const name = String(data.businessName ?? "").trim();
-  if (!name) throw new Error("store.applied needs a businessName");
-
-  const slug = `mart-${applicationId || name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(0, 64);
-  let org = await prisma.organization.findUnique({ where: { slug } });
-  if (!org) {
-    org = await prisma.organization.create({
-      data: {
-        kind: "STORE",
-        name,
-        slug,
-        address: data.address ? String(data.address) : null,
-        lat: data.lat != null ? Number(data.lat) : null,
-        lng: data.lng != null ? Number(data.lng) : null,
-        phone: data.contact?.phone ? String(data.contact.phone) : null,
-        email: data.contact?.email ? String(data.contact.email) : null,
-        tin: data.registration?.tin ? String(data.registration.tin) : null,
-        // Approved by a person, after an audit. Never on arrival.
-        status: "PENDING",
-      },
-    });
-  }
-
-  const audit = await requestStoreAudit(org.id, actor);
-  if (!audit) {
-    return {
-      status: "IGNORED",
-      taskId: null,
-      note: "Registered, but no audit raised (already approved, or no address)",
-    };
-  }
-  return {
-    status: audit.created ? "PROCESSED" : "IGNORED",
-    taskId: audit.taskId,
-    note: audit.created ? null : "An audit was already open for this store",
-  };
-}
-
 /** A listing has no pictures. */
 async function handleNeedsMedia(data: Record<string, any>, actor: AuditActor) {
   const listingId = String(data.listingId ?? "").trim();
@@ -309,45 +253,6 @@ async function handleNeedsMedia(data: Record<string, any>, actor: AuditActor) {
     actor,
   });
   return toOutcome(res, "media");
-}
-
-/**
- * An order was placed. Record it and put it in front of the store.
- *
- * This used to answer DEFERRED, because there was no assignment path, no pickup
- * and drop-off and no customer OTP, and answering 200 while dropping the order
- * would have lost real business. Every one of those deferred events is still in
- * the ledger and can be replayed through this handler - which is the whole
- * reason the ledger exists rather than a bare idempotency key.
- *
- * NO COURIER TASK IS POSTED HERE. The store has to accept first; see
- * services/delivery.ts. A rider dispatched to collect from a shop that has not
- * agreed to pack the order arrives at a closed door, and PartTime holds no stock
- * data, so the store's answer is the only availability signal there is.
- */
-async function handleOrderConfirmed(data: Record<string, any>, actor: AuditActor) {
-  // Throws OrderRejected for a payload we understood well enough to refuse -
-  // notably a missing stockSource, which is never defaulted. intakeMartEvent
-  // catches it, records the event FAILED with the reason, and answers 400.
-  const order = parseOrder(data);
-  const result = await recordOrder(order, actor);
-
-  if (!result.created) {
-    return {
-      status: "IGNORED",
-      taskId: null,
-      note: `Order ${order.martOrderId} is already being fulfilled (${result.deliveryId})`,
-    };
-  }
-  // PROCESSED rather than DEFERRED: the order is recorded and live, and the
-  // thing it is waiting on is a shopkeeper rather than a missing feature. The
-  // taskId stays null until the store accepts, which is not the same as nothing
-  // having happened - hence the note.
-  return {
-    status: "PROCESSED",
-    taskId: null,
-    note: `Delivery ${result.deliveryId} recorded, waiting for ${order.storeSlug} to accept`,
-  };
 }
 
 function toOutcome(

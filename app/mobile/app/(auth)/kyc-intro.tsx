@@ -12,10 +12,7 @@ const REQUIREMENTS = [
 ];
 
 /**
- * Onboarding screen 06, "Verify your identity" - shared by every account
- * type. Store and Courier owners are verified as people too, not just their
- * business/vehicle, which the role-specific screens handle separately after
- * this.
+ * Onboarding screen 06, "Verify your identity".
  */
 export default function KycIntroScreen() {
   const router = useRouter();
@@ -25,7 +22,7 @@ export default function KycIntroScreen() {
       onBack={() => router.back()}
       eyebrow="Trust & safety"
       title="Verify your identity"
-      subtitle="This unlocks tasks and keeps AZM Stores & customers safe. Takes about 5 minutes."
+      subtitle="This unlocks tasks and keeps the people you work for safe. Takes about 5 minutes."
       primaryLabel="Start verification"
       onPrimary={() => router.push('/(auth)/choose-tier')}
     >

@@ -35,19 +35,10 @@ export const TIERS: Tier[] = BUILT_IN_TIERS;
 /**
  * What kind of outside party an account is. A DIFFERENT AXIS FROM `Role`.
  *
- * `Role` mixes Afrizone staff (SUPER_ADMIN, TASK_MANAGER, HR_ADMIN) with one
- * participant value (WORKER). Putting STORE and COURIER in there too would
- * merge "who works at Afrizone" with "what kind of outside party you are", and
- * every requireRole guard already written would have to be re-reasoned against
- * the new values.
- *
- * NOTE THE TRAP: `DISPATCH` already exists as a Tier, and it is NOT this.
- * A tier answers "what work can you take"; an account type answers "what kind
- * of entity are you". An Individual User may well take dispatch work without
- * being a registered courier business. Do not collapse the two.
+ * Only INDIVIDUAL is left. STORE and COURIER went with partner stores and
+ * deliveries (2026-12-02); the User.accountType column stays, defaulted.
  */
-export type AccountType = "INDIVIDUAL" | "STORE" | "COURIER";
-export const ACCOUNT_TYPES: AccountType[] = ["INDIVIDUAL", "STORE", "COURIER"];
+export type AccountType = "INDIVIDUAL";
 
 // ── v3 enums (worker-facing mobile app) ────────────────────────────────────────
 export type ClockType = "IN" | "OUT";

@@ -27,17 +27,15 @@
 import { prisma } from "../prisma";
 import { haversineMetres, isValidCoord, formatDistance } from "../util/geo";
 
-export type EvidenceStage = "PICKUP" | "DROPOFF" | "CLOCK_IN" | "CLOCK_OUT" | "WORK" | "AUDIT";
-export const EVIDENCE_STAGES: EvidenceStage[] = ["PICKUP", "DROPOFF", "CLOCK_IN", "CLOCK_OUT", "WORK", "AUDIT"];
+/** PICKUP, DROPOFF and AUDIT went with deliveries and store audits (2026-12-02). */
+export type EvidenceStage = "CLOCK_IN" | "CLOCK_OUT" | "WORK";
+export const EVIDENCE_STAGES: EvidenceStage[] = ["CLOCK_IN", "CLOCK_OUT", "WORK"];
 
 /** What a person is told a stage is for. */
 export const STAGE_LABEL: Record<EvidenceStage, string> = {
-  PICKUP: "Collecting from the shop",
-  DROPOFF: "At the customer's door",
   CLOCK_IN: "Clocking in",
   CLOCK_OUT: "Clocking out",
   WORK: "The finished work",
-  AUDIT: "The store audit",
 };
 
 interface TaskShape {
@@ -51,10 +49,6 @@ interface TaskShape {
 /**
  * How many photos this task needs for this stage. Zero means none.
  *
- * - Deliveries: one at the shop before it is marked collected, one at the door
- *   before the customer's code is checked.
- * - Store audits: three of the premises before the score is filed - one photo
- *   of a shop front says nothing about the shelves.
  * - Field and media work (MEDIA, and SOURCING on site): one of the result
  *   before the work is handed in.
  * - Hourly on-site work: one at clock-in and one at clock-out, alongside the
@@ -72,25 +66,19 @@ export function required(task: TaskShape, stage: EvidenceStage): number {
 function kindRequired(task: TaskShape, stage: EvidenceStage): number {
   const onSite = task.locationType === "PHYSICAL";
   switch (stage) {
-    case "PICKUP":
-    case "DROPOFF":
-      return task.kind === "DELIVERY" ? 1 : 0;
-    case "AUDIT":
-      return task.kind === "STORE_AUDIT" ? 3 : 0;
     case "WORK":
       return task.kind === "MEDIA" || (task.kind === "SOURCING" && onSite) ? 1 : 0;
     case "CLOCK_IN":
     case "CLOCK_OUT":
-      return onSite && task.payModel === "HOURLY" && task.kind !== "DELIVERY" ? 1 : 0;
+      return onSite && task.payModel === "HOURLY" ? 1 : 0;
   }
 }
 
 /**
  * Whether this step also needs a signature from the other side of the handover.
  *
- * Every step that needs a photo, except clocking: the shop signs at pickup, the
- * customer at the door, the store manager on an audit, whoever the work was for
- * on field work. A clock-in has nobody on the other side to sign, and the
+ * Every step that needs a photo, except clocking: whoever the work was for
+ * signs for field work. A clock-in has nobody on the other side to sign, and the
  * geofence and the photo already cover it.
  */
 export function signatureRequired(task: TaskShape, stage: EvidenceStage): boolean {
@@ -103,9 +91,6 @@ export function signatureRequired(task: TaskShape, stage: EvidenceStage): boolea
 
 /** Who signs at each step, as the Partimer is asked for it. */
 export const SIGNER_LABEL: Partial<Record<EvidenceStage, string>> = {
-  PICKUP: "Somebody at the shop",
-  DROPOFF: "The customer",
-  AUDIT: "The store manager",
   WORK: "Whoever the work was for",
 };
 
@@ -132,7 +117,7 @@ export const ENFORCE_SETTING_KEY = "evidence.enforce";
  *
  * The same rule as `eligibility.enforce`: an absent row means ON and only the
  * literal "off" disables it. The switch exists for the day a phone camera bug
- * stops every courier in the city - turning the gate off then must be one row,
+ * stops every field worker in the city - turning the gate off then must be one row,
  * not a deploy - and a kill-switch that has to exist before it can be found is
  * one nobody finds at that moment.
  */
@@ -144,7 +129,6 @@ export async function isEnforcing(): Promise<boolean> {
 // ── The checks ───────────────────────────────────────────────────────────────
 
 /** How far from the site a photo may be before it is flagged. */
-const DELIVERY_TOLERANCE_METRES = 250;
 const MIN_SITE_TOLERANCE_METRES = 150;
 /** A photo taken longer ago than this before it arrived was not taken "then". */
 const STALE_MINUTES = 15;
@@ -157,7 +141,7 @@ export interface Site {
   lat: number;
   lng: number;
   toleranceMetres: number;
-  /** "the shop", "the customer's door", "the task site" - for the flag sentence. */
+  /** "the task site" - for the flag sentence. */
   name: string;
 }
 
@@ -170,27 +154,12 @@ export async function siteFor(
   task: { id: string; kind: string; locationType: string; lat: number | null; lng: number | null; geofenceRadius: number },
   stage: EvidenceStage
 ): Promise<Site | null> {
-  if (stage === "PICKUP" || stage === "DROPOFF") {
-    const d = await prisma.delivery.findUnique({
-      where: { taskId: task.id },
-      select: { pickupLat: true, pickupLng: true, dropoffLat: true, dropoffLng: true },
-    });
-    if (!d) return null;
-    const [lat, lng] = stage === "PICKUP" ? [d.pickupLat, d.pickupLng] : [d.dropoffLat, d.dropoffLng];
-    if (!isValidCoord(lat, lng)) return null;
-    return {
-      lat: lat as number,
-      lng: lng as number,
-      toleranceMetres: DELIVERY_TOLERANCE_METRES,
-      name: stage === "PICKUP" ? "the shop" : "the customer's door",
-    };
-  }
   if (task.locationType !== "PHYSICAL" || !isValidCoord(task.lat, task.lng)) return null;
   return {
     lat: task.lat as number,
     lng: task.lng as number,
     toleranceMetres: Math.max(task.geofenceRadius, MIN_SITE_TOLERANCE_METRES),
-    name: task.kind === "STORE_AUDIT" ? "the store" : "the task site",
+    name: "the task site",
   };
 }
 

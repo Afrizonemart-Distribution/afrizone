@@ -19,9 +19,7 @@ import { obColors, obRadii } from '../../src/onboarding/onboardingTheme';
 import { api } from '../../src/api/client';
 import { useAsync } from '../../src/lib/useAsync';
 import { OfflineNote, OutboxBanner } from '../../src/components/OfflineStatus';
-import { CourierDeliveryBanner } from '../../src/components/CourierDeliveryBanner';
 import { useAuth } from '../../src/auth/AuthContext';
-import StoreHomeScreen from '../store';
 import type { Task, Wallet, Tier } from '../../src/api/types';
 
 /**
@@ -55,13 +53,6 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
-
-  // A STORE account's "Home" is the store dashboard, not the worker task
-  // feed below - accountType doesn't change without a re-login, so this
-  // branch is stable for the lifetime of a mounted HomeScreen and doesn't
-  // break the rules of hooks (nothing below runs for a STORE session, every
-  // render, consistently).
-  if (user?.accountType === 'STORE') return <StoreHomeScreen />;
 
   const [q, setQ] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -256,10 +247,6 @@ export default function HomeScreen() {
           </View>
           <AppNotificationBell />
         </View>
-
-        {/* Above the money, above the search: a delivery is the only work
-            here with a customer waiting on it. */}
-        <CourierDeliveryBanner />
 
         <View style={styles.kpiRow}>
           <AppKpiCard icon="wallet" iconColor={obColors.navy} iconBg={obColors.sand} label="Available balance" value={wallet.available} money />

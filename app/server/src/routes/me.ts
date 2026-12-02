@@ -2,7 +2,6 @@ import { idNumberFrom, recordSignal } from "../services/identityGuard";
 import { sendWelcomeIfDue } from "../services/partimerEmail";
 import { Router, Response } from "express";
 import { prisma } from "../prisma";
-import { requireEvidence } from "../services/evidence";
 import { loadStanding } from "../services/standing";
 import { answerInvite } from "../services/crew";
 import { claimForTasker, codeFor, referralEarnings, rewardRule } from "../services/referrals";
@@ -15,14 +14,6 @@ import { getFileBuffer } from "../services/storage";
 import { requireAssignedTask } from "../util/assignment";
 import { closeIfBothSidesRated, isRateable } from "../services/ratings";
 import { commitmentLabel, commitmentSummary } from "../services/commitments";
-import {
-  courierReadiness,
-  saveCourierVehicle,
-  VEHICLE_LABEL,
-  VEHICLE_TYPES,
-  requiresPlate,
-} from "../services/courier";
-import { recordAudit } from "../services/storeAudit";
 import { userActor } from "../util/audit";
 
 const router = Router();
@@ -261,7 +252,6 @@ router.get("/referral", requireAuth, async (req: AuthedRequest, res: Response) =
       where: { referrerId: req.user!.id },
       include: {
         referredUser: { select: { name: true } },
-        referredOrganization: { select: { name: true } },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -279,10 +269,7 @@ router.get("/referral", requireAuth, async (req: AuthedRequest, res: Response) =
       kind: r.kind,
       // A first name is enough to recognise somebody you sent; the rest of
       // their profile is not the referrer's business.
-      name:
-        r.kind === "STORE"
-          ? r.referredOrganization?.name ?? "A store"
-          : (r.referredUser?.name ?? "A Partimer").split(" ")[0],
+      name: (r.referredUser?.name ?? "A Partimer").split(" ")[0],
       status: r.status,
       net: r.status === "EARNED" ? r.net : null,
       createdAt: r.createdAt,
@@ -556,50 +543,6 @@ router.get("/commitments", requireAuth, async (req: AuthedRequest, res: Response
       paidAt: c.paidAt,
       task: c.contract?.task ? { id: c.contract.task.id, title: c.contract.task.title } : null,
     })),
-  });
-});
-
-/**
- * POST /api/me/audits -> the Auditor records what they found. Body {taskId, score, notes?}.
- *
- * Guarded on being assigned the task, like every other piece of work: an
- * inspection report from somebody who was never sent is not evidence of
- * anything. The task also has to be a STORE_AUDIT and know which store it is
- * about, or there is nothing to file the finding against.
- */
-router.post("/audits", requireAuth, async (req: AuthedRequest, res: Response) => {
-  const workerId = req.user!.id;
-  const score = Number(req.body?.score);
-  if (!Number.isInteger(score) || score < 0 || score > 100) {
-    return res.status(400).json({ error: "Give a score between 0 and 100" });
-  }
-
-  const assignment = await requireAssignedTask(workerId, req.body?.taskId);
-  if (!assignment.ok) return res.status(assignment.status).json({ error: assignment.error });
-  const { task } = assignment;
-
-  if (task.kind !== "STORE_AUDIT" || !task.organizationId) {
-    return res.status(400).json({ error: "That task is not a store audit" });
-  }
-
-  // A score with nothing behind it is an opinion. Photos of the premises first.
-  const shown = await requireEvidence(task, workerId, "AUDIT");
-  if (!shown.ok) return res.status(400).json(shown);
-
-  const row = await recordAudit({
-    organizationId: task.organizationId,
-    taskId: task.id,
-    auditorId: workerId,
-    score,
-    notes: req.body?.notes ? String(req.body.notes) : null,
-    actor: userActor(workerId),
-  });
-
-  res.status(201).json({
-    id: row.id,
-    score: row.score,
-    outcome: row.outcome,
-    createdAt: row.createdAt,
   });
 });
 
@@ -1005,53 +948,6 @@ router.get("/tax-statement", requireAuth, async (req: AuthedRequest, res: Respon
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.send(rows.join("\r\n"));
-});
-
-/**
- * GET /api/me/courier -> how far along this courier is (Blueprint §3.2).
- *
- * OPEN TO ANY SIGNED-IN USER, not gated on accountType COURIER. Somebody
- * deciding whether to start delivering should be able to see what it would take
- * before they commit to being one, and a checklist that 403s until you have
- * already declared yourself is a door with the instructions on the inside.
- *
- * This is a progress report and gates nothing. Whether a courier may take a
- * particular delivery is services/eligibility.ts, and it stays that way.
- */
-router.get("/courier", requireAuth, async (req: AuthedRequest, res: Response) => {
-  const readiness = await courierReadiness(req.user!.id);
-  res.json({
-    ...readiness,
-    // The catalogue travels with the answer so the client never hard-codes a
-    // list of vehicles that then drifts from the server's.
-    vehicleTypes: VEHICLE_TYPES.map((t) => ({
-      value: t,
-      label: VEHICLE_LABEL[t],
-      requiresPlate: requiresPlate(t),
-    })),
-  });
-});
-
-/** PUT /api/me/courier/vehicle -> record or change what they deliver on. */
-router.put("/courier/vehicle", requireAuth, async (req: AuthedRequest, res: Response) => {
-  const vehicleType = String(req.body?.vehicleType ?? "");
-  const plateNumber = req.body?.plateNumber != null ? String(req.body.plateNumber) : null;
-
-  const result = await saveCourierVehicle(req.user!.id, vehicleType, plateNumber);
-  if (!result.ok) return res.status(result.status).json({ error: result.error });
-
-  // The readiness is returned rather than just the row: changing the vehicle
-  // changes which papers are required, and a client that has to ask again to
-  // find that out will show a stale checklist in between.
-  const readiness = await courierReadiness(req.user!.id);
-  res.json({
-    ...readiness,
-    vehicleTypes: VEHICLE_TYPES.map((t) => ({
-      value: t,
-      label: VEHICLE_LABEL[t],
-      requiresPlate: requiresPlate(t),
-    })),
-  });
 });
 
 export default router;

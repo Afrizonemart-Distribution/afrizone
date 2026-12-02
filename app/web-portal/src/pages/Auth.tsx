@@ -8,32 +8,17 @@ import type { AccountType } from '../lib/types'
 /** Build-time switch; turn on once the server's AFRIZONE_LOGIN_ENABLED is. */
 const AFRIZONE_LOGIN_ON = import.meta.env.VITE_AFRIZONE_LOGIN === 'true'
 
-// Store and courier sign-up are on hold (server: src/util/held.ts).
-const TYPES: AccountType[] = ['INDIVIDUAL']
-
 const COPY: Record<AccountType, { label: string; title: string; lede: string }> = {
   INDIVIDUAL: {
     label: 'Individual',
     title: 'Create your account',
     lede: 'You will confirm your identity right after, so you can start taking work.',
   },
-  STORE: {
-    label: 'AfriZoneMart Store',
-    title: 'Create a store account',
-    lede: 'Sign up, then we connect you to your store. Afrizone approves every store before it can take orders.',
-  },
-  COURIER: {
-    label: 'Courier / Dispatch',
-    title: 'Create a courier account',
-    lede: 'Sign up to deliver orders. You will confirm your identity and add your licence right after.',
-  },
 }
 
-function readType(raw: string | undefined): AccountType {
-  // Never undefined. A deep link, a typo or a back-navigation must still know
-  // what is being created, and INDIVIDUAL is the least-privileged of the three.
-  // The server validates it again regardless.
-  return TYPES.includes(raw as AccountType) ? (raw as AccountType) : 'INDIVIDUAL'
+/** Every account is a Partimer now; an old /register/STORE link still works. */
+function readType(_raw: string | undefined): AccountType {
+  return 'INDIVIDUAL'
 }
 
 /* ─────────────────────────── Sign in ─────────────────────────── */

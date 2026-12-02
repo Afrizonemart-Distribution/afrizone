@@ -3,8 +3,7 @@
 // This file exists because of a specific failure: production had every table
 // migration 0018 creates and NONE of the catalogue rows, so `CredentialType`
 // was empty. Nothing errored. A worker simply could not submit a document,
-// because there was no document type to pick - and the courier checklist asked
-// for three papers against a catalogue with no entries.
+// because there was no document type to pick.
 //
 // The tests below are the cheap half of preventing that. The other half is
 // scripts/reference-data.sql actually being applied.
@@ -15,7 +14,6 @@ import {
   SKILLS,
   TAX_RATES,
 } from "../prisma/reference";
-import { COURIER_CREDENTIALS } from "../src/services/courier";
 import { DEFAULT_TASK_RULES } from "../src/services/taskRules";
 
 describe("the catalogue is internally consistent", () => {
@@ -45,19 +43,6 @@ describe("slugs that code looks up by hand exist in the catalogue", () => {
   // the lookup returns null and the feature quietly does nothing.
   const slugs = () => new Set(CREDENTIAL_TYPES.map((c) => c.slug));
 
-  it("covers the three courier papers", () => {
-    for (const c of COURIER_CREDENTIALS) {
-      expect(slugs().has(c.slug)).toBe(true);
-    }
-  });
-
-  it("covers the auditor accreditation storeAudit.ts gates inspections on", () => {
-    // Without this row a store audit task is created UNGATED, which is worse
-    // than not creating one - it produces a document that looks like
-    // verification and is not.
-    expect(slugs().has("auditor-accreditation")).toBe(true);
-  });
-
   it("covers every credential slug the task generators require", () => {
     for (const [kind, rule] of Object.entries(DEFAULT_TASK_RULES)) {
       if (!rule.credentialSlug) continue;
@@ -74,7 +59,7 @@ describe("categories cover what the generators write", () => {
     // services/taskGenerator.ts sets these as free-text categories. One the
     // admin filter does not list is a task that appears to belong nowhere.
     const names = new Set(CATEGORIES.map((c) => c.name));
-    for (const generated of ["Sourcing", "Media", "Store audit", "Delivery"]) {
+    for (const generated of ["Sourcing", "Media"]) {
       expect(names.has(generated), `no category named "${generated}"`).toBe(true);
     }
   });

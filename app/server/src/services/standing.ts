@@ -12,7 +12,7 @@
  * is computed on read. A stored level would need a job to keep it true and an
  * answer for every time the job did not run.
  *
- * DISPLAY ONLY, ON PURPOSE. The rankings (services/ranking.ts,
+ * DISPLAY ONLY, ON PURPOSE. The rankings (services/workerHistory.ts,
  * services/applicantRanking.ts) already read the record standing is made from.
  * Feeding the level back in would count the same history twice, and nobody
  * gets work, or is refused it, because of a badge.
@@ -20,7 +20,7 @@
  * EVERY LEVEL SAYS WHAT THE NEXT ONE NEEDS. A badge a Partimer cannot see a way
  * to improve is a label; one that says "6 more finished jobs" is a goal.
  */
-import { NO_HISTORY, loadContractHistory, type ContractHistory } from "./ranking";
+import { NO_HISTORY, loadContractHistory, type ContractHistory } from "./workerHistory";
 
 export type StandingLevel = "NEW" | "BRONZE" | "SILVER" | "GOLD";
 

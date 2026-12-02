@@ -22,9 +22,9 @@ import './Landing.css'
  *
  * NOTHING ON THIS PAGE PROMISES SOMETHING THE PLATFORM DOES NOT DO. Every claim
  * below is a feature that exists in the build today — the eligibility gate,
- * credential verification, the escrow commitment, the delivery code, WHT on
- * payouts. Marketing copy that runs ahead of the product is how a store's first
- * week becomes a support ticket.
+ * credential verification, the escrow commitment, WHT on payouts. Marketing
+ * copy that runs ahead of the product is how a first week becomes a support
+ * ticket.
  *
  * WHAT THE CHOICE DOES NOT DO: it does not decide which dashboard anybody lands
  * on. That comes from the account type stored on the server (see lib/auth.tsx).
@@ -43,13 +43,7 @@ interface Option {
   glyph: JSX.Element
 }
 
-/**
- * Store and courier accounts are on hold (server: src/util/held.ts), so only the
- * Individual card is offered. Their cards stay below for the day they reopen.
- */
-const OPEN_TYPES: AccountType[] = ['INDIVIDUAL']
-
-const ALL_OPTIONS: Option[] = [
+const OPTIONS: Option[] = [
   {
     key: 'INDIVIDUAL',
     title: 'Individual',
@@ -68,52 +62,9 @@ const ALL_OPTIONS: Option[] = [
       </svg>
     ),
   },
-  {
-    key: 'STORE',
-    title: 'AfriZoneMart Store',
-    blurb: 'For shops and businesses fulfilling orders placed on AfriZoneMart.',
-    bullets: [
-      'Receive orders and confirm what you can fulfil',
-      'Prepare each order for courier collection',
-      'Track settlements and what you are owed',
-    ],
-    to: '/register/STORE',
-    confirm: 'Continue as a store',
-    glyph: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <path d="M3.6 9.2 5 4.5h14l1.4 4.7" strokeLinejoin="round" />
-        <path d="M3.6 9.2h16.8v2.1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-4.8 2.4Z" strokeLinejoin="round" />
-        <path d="M5.2 13.6V20h13.6v-6.4" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    key: 'COURIER',
-    title: 'Courier / Dispatch',
-    blurb: 'For riders and dispatch companies delivering AfriZoneMart orders.',
-    bullets: [
-      'Take delivery jobs from shops near you',
-      'Manage collection, drop-off and proof of delivery',
-      'Confirm each delivery with the customer’s code',
-    ],
-    to: '/register/COURIER',
-    confirm: 'Continue as a courier',
-    glyph: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <circle cx="5.6" cy="17.2" r="3" />
-        <circle cx="18.4" cy="17.2" r="3" />
-        <path d="M8.6 17.2h6.2l-2.4-7.4H9.6" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M12.4 9.8 14 6.4h3" strokeLinejoin="round" strokeLinecap="round" />
-      </svg>
-    ),
-  },
 ]
 
-const OPTIONS = ALL_OPTIONS.filter((o) => OPEN_TYPES.includes(o.key))
-
-/** One path, true for all three account types. Anything type-specific belongs
- *  on the cards, not here — four stages that only apply to a store would read
- *  as four stages a courier has to complete. */
+/** One path for every Partimer. Stores and couriers were removed 2026-12-02. */
 const STAGES = [
   {
     n: '01',

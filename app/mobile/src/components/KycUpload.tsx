@@ -9,7 +9,7 @@ import { api, ApiError } from '../api/client';
 /**
  * A single document-capture step: camera/library picker, thumbnail, upload
  * progress, and a "retake" link once done. Shared by the first-time
- * onboarding flow (app/(auth)/id-upload.tsx, selfie.tsx, courier-setup.tsx)
+ * onboarding flow (app/(auth)/id-upload.tsx, selfie.tsx)
  * and the standalone re-verification wizard (app/(auth)/kyc.tsx) - extracted
  * from the latter so both call the same upload logic instead of two copies
  * drifting apart.

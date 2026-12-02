@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CountriesTab, TiersTab } from './SettingsTiersPlaces'
 import { useTiers } from '../lib/tiers'
-import { HELD } from '../lib/held'
 import { api, ApiError } from '../api/client'
 import { useApi } from '../lib/useApi'
 import { useAuth } from '../auth/AuthContext'
@@ -741,15 +740,6 @@ function ChecksTab({ canEdit }: { canEdit: boolean }) {
 
 const ENFORCE_KEY = 'eligibility.enforce'
 /**
- * MART_INTEGRATION.md §6 D4. Off falls delivery back to what the platform did
- * before self-claim existed - an admin approving an application - rather than
- * leaving orders unassignable. It sits beside the requirements gate because
- * both answer the same question, "how does work get assigned right now", and
- * the moment either is needed is the worst moment to be hunting for it.
- */
-const SELF_CLAIM_KEY = 'rules.DELIVERY.selfClaim'
-
-/**
  * The one switch that turns the requirements gate off without a deploy.
  *
  * It lives on a screen rather than in a curl command because the moment it is
@@ -773,7 +763,6 @@ function RequirementsTab({ canEdit }: { canEdit: boolean }) {
     return row ? String(row.value).toLowerCase() !== 'off' : true
   }
   const enforcing = isOn(ENFORCE_KEY)
-  const selfClaim = isOn(SELF_CLAIM_KEY)
 
   async function setSwitch(key: string, next: boolean) {
     setSaving(true)
@@ -841,40 +830,6 @@ function RequirementsTab({ canEdit }: { canEdit: boolean }) {
         </p>
       </Glass>
 
-      {!HELD.couriers && (
-      <Glass style={{ marginTop: 16 }}>
-        <div className="gate-row">
-          <div>
-            <b>Let couriers take deliveries themselves</b>
-            <span>
-              On: a qualified courier near the shop takes an order straight from their app,
-              and the circle it is offered in widens as it waits. Off: every delivery waits
-              for somebody to approve an application, which is how all other work is
-              assigned.
-            </span>
-          </div>
-          <Switch
-            checked={selfClaim}
-            onChange={(next) => setSwitch(SELF_CLAIM_KEY, next)}
-            disabled={!canEdit || saving}
-            label="Let couriers take deliveries themselves"
-          />
-        </div>
-        {!selfClaim && (
-          <div className="login-error" role="status" style={{ marginTop: 14 }}>
-            <Icon name="alert" size={15} />
-            Couriers cannot take deliveries. Every order will sit on the board until somebody
-            approves an application for it, and an order that has to move within the hour will
-            not.
-          </div>
-        )}
-        <p className="gate-note">
-          The radius, how fast it widens and when an unclaimed order is flagged for a person
-          are the other <code>rules.DELIVERY</code> settings. They are numbers rather than
-          switches, so they are edited on the Mart rules screen.
-        </p>
-      </Glass>
-      )}
     </>
   )
 }
@@ -1787,15 +1742,13 @@ function CredentialTypesTab({ canEdit }: { canEdit: boolean }) {
 /**
  * The referral loop (Blueprint §14, server services/referrals.ts).
  *
- * The two amounts are what a referrer earns when a Tasker they brought in is
- * paid for a first job, or a store they brought in is approved. Both start at
- * 0, which is off: every naira is Afrizone's. Below them, who has brought whom
+ * The amount is what a referrer earns when a Tasker they brought in is paid
+ * for a first job. It starts at 0, which is off: every naira is Afrizone's. Below them, who has brought whom
  * in, so a ring of accounts referring each other is visible to a person.
  */
 function ReferralsTab({ canEdit }: { canEdit: boolean }) {
   const { data, loading, error, reload } = useApi((signal) => api.referrals(signal))
   const [tasker, setTasker] = useState<string | null>(null)
-  const [store, setStore] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -1803,10 +1756,7 @@ function ReferralsTab({ canEdit }: { canEdit: boolean }) {
   if (error || !data) return <ErrorState message={error ?? 'Could not load referrals'} onRetry={reload} />
 
   const taskerValue = tasker ?? String(data.rewards.taskerReward || '')
-  const storeValue = store ?? String(data.rewards.storeReward || '')
-  const dirty =
-    (tasker !== null && Number(tasker || 0) !== data.rewards.taskerReward) ||
-    (store !== null && Number(store || 0) !== data.rewards.storeReward)
+  const dirty = tasker !== null && Number(tasker || 0) !== data.rewards.taskerReward
 
   async function save() {
     setBusy(true)
@@ -1814,10 +1764,8 @@ function ReferralsTab({ canEdit }: { canEdit: boolean }) {
     try {
       const writes: Promise<unknown>[] = []
       if (tasker !== null) writes.push(api.putTemplate('referral.taskerReward', String(Number(tasker || 0))))
-      if (store !== null) writes.push(api.putTemplate('referral.storeReward', String(Number(store || 0))))
       await Promise.all(writes)
       setTasker(null)
-      setStore(null)
       reload()
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : 'Could not save')
@@ -1857,20 +1805,6 @@ function ReferralsTab({ canEdit }: { canEdit: boolean }) {
               onChange={(e) => setTasker(e.target.value)}
             />
           </div>
-          {!HELD.stores && (
-          <div className="field">
-            <Label htmlFor="ref-store">New store, once approved (₦)</Label>
-            <Input
-              id="ref-store"
-              type="number"
-              min={0}
-              value={storeValue}
-              placeholder="Off"
-              disabled={!canEdit}
-              onChange={(e) => setStore(e.target.value)}
-            />
-          </div>
-          )}
         </div>
         {err && (
           <div className="login-error" role="alert" style={{ marginTop: 12 }}>
@@ -1885,10 +1819,7 @@ function ReferralsTab({ canEdit }: { canEdit: boolean }) {
             <Button
               size="sm"
               variant="glass"
-              onClick={() => {
-                setTasker(null)
-                setStore(null)
-              }}
+              onClick={() => setTasker(null)}
             >
               Cancel
             </Button>
@@ -1919,7 +1850,6 @@ function ReferralsTab({ canEdit }: { canEdit: boolean }) {
                 <TableRow key={r.id}>
                   <TableCell>
                     {r.referred.name}
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.kind === 'STORE' ? 'Store' : 'Tasker'}</div>
                   </TableCell>
                   <TableCell>{r.referrer.name}</TableCell>
                   <TableCell>

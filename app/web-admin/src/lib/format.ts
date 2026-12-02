@@ -165,37 +165,6 @@ export function kycPill(s: string): { variant: PillVariant; label: string } {
   }
 }
 
-/** A store audit's finding. A failure is a fact about a shop, not an error, but it needs acting on. */
-export function auditPill(s: string): { variant: PillVariant; label: string } {
-  switch (s) {
-    case 'PASS':
-      return { variant: 'ready', label: 'Passed' }
-    case 'FAIL':
-      return { variant: 'danger', label: 'Failed' }
-    default:
-      return { variant: 'pending', label: s }
-  }
-}
-
-/**
- * Approval standing of a store or courier company.
- *
- * "Awaiting approval" rather than "Pending": pending reads as something the
- * platform is doing to itself, when in fact it is a queue an admin has to work.
- */
-export function orgPill(s: string): { variant: PillVariant; label: string } {
-  switch (s) {
-    case 'ACTIVE':
-      return { variant: 'ready', label: 'Active' }
-    case 'SUSPENDED':
-      return { variant: 'danger', label: 'Suspended' }
-    case 'PENDING':
-      return { variant: 'pending', label: 'Awaiting approval' }
-    default:
-      return { variant: 'pending', label: s }
-  }
-}
-
 /**
  * What became of a fact Mart sent us.
  *
