@@ -49,7 +49,7 @@ const STATUS: Record<string, { label: string; tone: 'wait' | 'ok' | 'no' | 'info
   ASSIGNED: { label: 'To do', tone: 'wait' },
 };
 
-type Section = 'home' | 'leave' | 'pay' | 'docs' | 'claims' | 'more' | 'team';
+type Section = 'home' | 'work' | 'leave' | 'pay' | 'docs' | 'claims' | 'more' | 'team';
 
 function useLoad<T>(client: MyHrClient, path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -97,6 +97,7 @@ export default function MyHr({ client }: { client: MyHrClient }) {
 
   const sections: { id: Section; label: string; count?: number }[] = [
     { id: 'home', label: 'Summary' },
+    { id: 'work', label: 'My workdays' },
     { id: 'leave', label: 'Leave' },
     { id: 'pay', label: 'Payslips' },
     { id: 'docs', label: 'Documents', count: d.toSign },
@@ -129,6 +130,7 @@ export default function MyHr({ client }: { client: MyHrClient }) {
       </nav>
 
       {section === 'home' && <Summary client={client} d={d} go={setSection} reload={home.reload} />}
+      {section === 'work' && <Workdays client={client} />}
       {section === 'leave' && <Leave client={client} onChange={home.reload} />}
       {section === 'pay' && <Payslips client={client} />}
       {section === 'docs' && <Documents client={client} onChange={home.reload} />}
@@ -228,6 +230,10 @@ function Summary({ client, d, go, reload }: { client: MyHrClient; d: Any; go: (s
   return (
     <div className="myhr-stack">
       <div className="myhr-actions">
+        <button type="button" onClick={() => go('work')}>
+          <b>Clock in / out</b>
+          <span>Your workdays and hours</span>
+        </button>
         <button type="button" onClick={() => go('leave')}>
           <b>Ask for leave</b>
           <span>Goes to your manager, then HR</span>
@@ -928,6 +934,8 @@ function Team({ client }: { client: MyHrClient }) {
         </Card>
       ))}
 
+      <TeamOffline client={client} />
+
       <h2 className="myhr-h2">Off in the next 30 days</h2>
       {d.upcomingLeave.length === 0 ? (
         <Empty>Nobody.</Empty>
@@ -950,6 +958,159 @@ function Team({ client }: { client: MyHrClient }) {
       {d.reviews.map((rv: Any) => (
         <ManagerReview key={rv.id} client={client} rv={rv} onDone={r.reload} />
       ))}
+    </div>
+  );
+}
+
+function TeamOffline({ client }: { client: MyHrClient }) {
+  const r = useLoad<Any[]>(client, '/team/offline');
+  const { busy, error, act } = useAct();
+  if (!r.data || r.data.length === 0) return null;
+  return (
+    <>
+      <h2 className="myhr-h2">Worked-offline hours to confirm</h2>
+      {error && <Note tone="no">{error}</Note>}
+      {r.data.map((c: Any) => (
+        <Card key={c.id} title={`${c.name ?? 'Someone'}: ${(c.minutes / 60).toFixed(1)} h on ${nice(c.date)}`}>
+          <p className="myhr-body">{c.reason}</p>
+          <div className="myhr-row">
+            <Btn busy={busy === `${c.id}-n`} onClick={() => act(`${c.id}-n`, () => client.call(`/team/offline/${c.id}/decide`, { method: 'POST', body: { approve: false } }), r.reload)}>Decline</Btn>
+            <Btn primary busy={busy === `${c.id}-y`} onClick={() => act(`${c.id}-y`, () => client.call(`/team/offline/${c.id}/decide`, { method: 'POST', body: { approve: true } }), r.reload)}>Confirm hours</Btn>
+          </div>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+/* ── My workdays (Workday Ledger) ─────────────────────────────────────────── */
+
+const DAY_TONE: Record<string, { label: string; bg: string }> = {
+  PRESENT: { label: 'Full day', bg: '#2fa152' },
+  LATE: { label: 'Late start', bg: '#fbac34' },
+  PARTIAL: { label: 'Part day', bg: '#f6d79c' },
+  ABSENT: { label: 'Absent', bg: '#c0392b' },
+  LEAVE: { label: 'Leave', bg: '#2d5ba8' },
+  HOLIDAY: { label: 'Holiday', bg: '#1f6f4a' },
+  OFF: { label: 'Day off', bg: '#e5e3ee' },
+  TODAY: { label: 'Today', bg: '#ffffff' },
+  FUTURE: { label: '', bg: 'transparent' },
+  BEFORE_START: { label: '', bg: 'transparent' },
+};
+const MODE_TEXT: Record<string, string> = {
+  DESK: 'Your day counts the time you’re active in Afrizonemart admins, plus any clock-in, approved offsite hours and confirmed offline hours.',
+  SITE: 'Clock in when you arrive at your site and out when you leave. Only time clocked in at your site counts (your location is checked once, at clock-in).',
+  FIELD: 'Clock in when you start work, wherever you are, and out when you finish. Approved offsite hours also count.',
+  FLEX: 'Your days count admin time and clock-ins, plus the estimate of each weekly-plan item you finish and your manager approves.',
+};
+const hm = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, '0')}m`;
+
+function getPosition(): Promise<{ lat: number; lng: number } | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null);
+  return new Promise((resolve) =>
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
+    ),
+  );
+}
+
+function Workdays({ client }: { client: MyHrClient }) {
+  const clock = useLoad<Any>(client, '/clock');
+  const days = useLoad<Any>(client, '/workdays');
+  const { busy, error, act, setError } = useAct();
+  const [claim, setClaim] = useState<{ date: string; hours: string; reason: string } | null>(null);
+  const c = clock.data;
+  const reload = () => { clock.reload(); days.reload(); };
+
+  const press = async (action: 'in' | 'out') => {
+    let pos: { lat: number; lng: number } | null = null;
+    if (action === 'in') {
+      pos = await getPosition();
+      if (!pos && c?.needsLocation) return setError('Please allow location: your role clocks in at your work site.');
+    }
+    await act(action, () => client.call('/clock', { method: 'POST', body: { action, ...(pos ?? {}) } }), reload);
+  };
+
+  return (
+    <div className="myhr-stack">
+      {error && <Note tone="no">{error}</Note>}
+      {!c ? (
+        <Loading error={clock.error} />
+      ) : (
+        <Card accent title={c.clockedInAt ? 'You’re clocked in' : 'Not clocked in'} aside={c.site ? <span className="myhr-muted">Site: {c.site.name}</span> : undefined}>
+          <p className="myhr-meta">
+            {c.clockedInAt ? `Since ${new Date(c.clockedInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Clock in when you start work.'}
+            {c.atSite === false ? ' · away from your site, so this time doesn’t count for Site mode' : ''}
+            {c.today ? ` · today so far: ${hm(c.today.creditedMin)}` : ''}
+          </p>
+          <div className="myhr-row">
+            {c.clockedInAt ? (
+              <Btn primary busy={busy === 'out'} onClick={() => press('out')}>Clock out</Btn>
+            ) : (
+              <Btn primary busy={busy === 'in'} onClick={() => press('in')}>Clock in</Btn>
+            )}
+          </div>
+          <p className="myhr-muted small">{MODE_TEXT[c.mode] ?? MODE_TEXT.DESK}</p>
+        </Card>
+      )}
+
+      {!days.data ? (
+        <Loading error={days.error} />
+      ) : (
+        <Card title="Last 30 days" aside={<span className="myhr-muted">A full day is {hm(days.data.presentMinutes)}</span>}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0 10px' }}>
+            {days.data.days.map((x: Any) => (
+              <span
+                key={x.date}
+                title={`${nice(x.date)}: ${DAY_TONE[x.status]?.label || x.status}${x.creditedMin ? ` · ${hm(x.creditedMin)}` : ''}${x.flags?.length ? ` · ${x.flags.join('; ')}` : ''}`}
+                style={{ width: 18, height: 18, borderRadius: 4, background: DAY_TONE[x.status]?.bg ?? '#eee', border: x.status === 'TODAY' ? '2px solid #000066' : x.flags?.length ? '2px solid #c0392b' : '1px solid rgba(0,0,102,.08)' }}
+              />
+            ))}
+          </div>
+          <p className="myhr-muted small">
+            {Object.entries(DAY_TONE).filter(([, v]) => v.label && v.label !== 'Today').map(([, v]) => v.label).join(' · ')}. Hover a day for the hours counted.
+          </p>
+          <ul className="myhr-list compact">
+            {days.data.days.filter((x: Any) => x.status === 'PARTIAL' || x.status === 'ABSENT').slice(-6).reverse().map((x: Any) => (
+              <li key={x.date}>
+                <span>{nice(x.date)}: {DAY_TONE[x.status].label} ({hm(x.creditedMin)})</span>
+                <button type="button" className="myhr-link" onClick={() => setClaim({ date: x.date, hours: '', reason: '' })}>I worked offline</button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Card title="Worked offline?" aside={!claim && <button type="button" className="myhr-link" onClick={() => setClaim({ date: today(), hours: '', reason: '' })}>Add hours</button>}>
+        <p className="myhr-meta">Meetings, calls, store visits: work the system can’t see. Your manager confirms it, then it counts. Within 14 days.</p>
+        {claim && (
+          <>
+            <div className="myhr-row">
+              <Field label="Day"><input type="date" value={claim.date} max={today()} onChange={(e) => setClaim({ ...claim, date: e.target.value })} /></Field>
+              <Field label="Hours"><input type="number" min={0.25} max={12} step={0.25} value={claim.hours} onChange={(e) => setClaim({ ...claim, hours: e.target.value })} /></Field>
+            </div>
+            <Field label="What you did"><textarea rows={3} value={claim.reason} onChange={(e) => setClaim({ ...claim, reason: e.target.value })} /></Field>
+            <div className="myhr-row">
+              <Btn onClick={() => setClaim(null)}>Cancel</Btn>
+              <Btn primary disabled={!claim.hours || claim.reason.trim().length < 5} busy={busy === 'claim'} onClick={() => act('claim', () => client.call('/workdays/offline', { method: 'POST', body: { date: claim.date, minutes: Math.round(Number(claim.hours) * 60), reason: claim.reason } }), () => { setClaim(null); days.reload(); })}>
+                Send to my manager
+              </Btn>
+            </div>
+          </>
+        )}
+        {days.data?.credits?.length > 0 && (
+          <ul className="myhr-list compact">
+            {days.data.credits.map((x: Any) => (
+              <li key={x.id}>
+                <span>{nice(x.date)} · {hm(x.minutes)}</span>
+                <Pill status={x.status === 'PENDING' ? 'PENDING_MANAGER' : x.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }
