@@ -38,10 +38,15 @@ export function staffWorkspaceEnabled(): boolean {
 }
 
 /** Only these paths go through, so this is never an open proxy. */
-const ALLOWED: { method: "GET" | "POST" | "PUT" | "PATCH"; path: RegExp }[] = [
+const ALLOWED: { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: RegExp }[] = [
   // My HR (AZM HR Console): the person's own file, leave, documents, pay,
   // claims, reviews, queries, policies, training, surveys, and their team.
-  { method: "GET", path: /^hr(\/(leave|documents|payslips|claims|reviews|queries|policies|training|surveys|celebrations|team))?$/ },
+  { method: "GET", path: /^hr(\/(leave|documents|payslips|claims|reviews|queries|policies|training|surveys|celebrations|team|clock|workdays|signature|team\/offline))?$/ },
+  // My workdays (Workday Ledger) and My profile (photo + saved signature), 2026-12-04.
+  { method: "POST", path: /^hr\/(clock|workdays\/offline)$/ },
+  { method: "POST", path: /^hr\/team\/offline\/[\w-]{1,64}\/decide$/ },
+  { method: "PUT", path: /^hr\/(signature|avatar)$/ },
+  { method: "DELETE", path: /^hr\/avatar$/ },
   { method: "GET", path: /^hr\/documents\/[\w-]{1,64}\/file$/ },
   { method: "PATCH", path: /^hr\/file$/ },
   { method: "POST", path: /^hr\/(leave|documents|claims)$/ },
