@@ -49,7 +49,7 @@ const STATUS: Record<string, { label: string; tone: 'wait' | 'ok' | 'no' | 'info
   ASSIGNED: { label: 'To do', tone: 'wait' },
 };
 
-type Section = 'home' | 'profile' | 'work' | 'leave' | 'pay' | 'docs' | 'claims' | 'more' | 'team';
+type Section = 'home' | 'profile' | 'work' | 'leave' | 'pay' | 'docs' | 'claims' | 'requests' | 'people' | 'more' | 'team';
 
 function useLoad<T>(client: MyHrClient, path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -103,6 +103,8 @@ export default function MyHr({ client }: { client: MyHrClient }) {
     { id: 'pay', label: 'Payslips' },
     { id: 'docs', label: 'Documents', count: d.toSign },
     { id: 'claims', label: 'Claims' },
+    { id: 'requests', label: 'Requests' },
+    { id: 'people', label: 'People' },
     { id: 'more', label: 'Reviews & more', count: (d.openQueries ?? 0) + (d.trainingDue ?? 0) + (d.surveysOpen ?? 0) },
     ...(d.managesPeople ? [{ id: 'team' as Section, label: 'My team' }] : []),
   ];
@@ -143,6 +145,8 @@ export default function MyHr({ client }: { client: MyHrClient }) {
       {section === 'pay' && <Payslips client={client} />}
       {section === 'docs' && <Documents client={client} onChange={home.reload} />}
       {section === 'claims' && <Claims client={client} />}
+      {section === 'requests' && <Requests client={client} />}
+      {section === 'people' && <People client={client} />}
       {section === 'more' && <More client={client} onChange={home.reload} />}
       {section === 'team' && <Team client={client} />}
     </div>
@@ -562,11 +566,42 @@ function Payslips({ client }: { client: MyHrClient }) {
                   </div>
                 ))}
                 <p className="myhr-muted small">AZM also pays {naira(p.pensionErKobo ?? 0)} into your pension this month.</p>
+                <SlipActions client={client} slip={p} onChange={r.reload} />
               </div>
             )}
           </section>
         );
       })}
+    </div>
+  );
+}
+
+function SlipActions({ client, slip, onChange }: { client: MyHrClient; slip: Any; onChange: () => void }) {
+  const { busy, error, act } = useAct();
+  const [asking, setAsking] = useState(false);
+  const [message, setMessage] = useState('');
+  return (
+    <div className="myhr-stack" style={{ marginTop: 10 }}>
+      {error && <Note tone="no">{error}</Note>}
+      <div className="myhr-row">
+        <Btn primary busy={busy === 'pdf'} onClick={() => act('pdf', () => openBlob(client, `/payslips/${slip.id}/pdf`))}>Download PDF</Btn>
+        {!asking && <Btn onClick={() => setAsking(true)}>Ask HR about this payslip</Btn>}
+      </div>
+      {asking && (
+        <>
+          <Field label="Your question"><textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. My overtime for the 14th isn’t on this payslip." /></Field>
+          <div className="myhr-row">
+            <Btn onClick={() => setAsking(false)}>Cancel</Btn>
+            <Btn primary disabled={message.trim().length < 5} busy={busy === 'ask'} onClick={() => act('ask', () => client.call(`/payslips/${slip.id}/query`, { method: 'POST', body: { message } }), () => { setAsking(false); setMessage(''); onChange(); })}>Send to HR</Btn>
+          </div>
+        </>
+      )}
+      {(slip.queries ?? []).map((q: Any) => (
+        <div key={q.id} className="myhr-card" style={{ padding: 10 }}>
+          <p className="myhr-meta">You asked on {nice(q.createdAt)}: {q.message}</p>
+          {q.answer ? <p className="myhr-body">HR: {q.answer}</p> : <p className="myhr-muted small">Waiting for HR’s answer.</p>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -645,12 +680,45 @@ function Documents({ client, onChange }: { client: MyHrClient; onChange: () => v
   return (
     <div className="myhr-stack">
       {error && <Note tone="no">{error}</Note>}
+      <AskedFor client={client} onChange={() => { r.reload(); onChange(); }} />
       {r.data.length === 0 && <Empty>No documents yet. HR adds contracts and letters here.</Empty>}
       {waiting.length > 0 && <h2 className="myhr-h2">To sign</h2>}
       {waiting.map(card)}
       {waiting.length > 0 && rest.length > 0 && <h2 className="myhr-h2">Your documents</h2>}
       {rest.map(card)}
     </div>
+  );
+}
+
+function AskedFor({ client, onChange }: { client: MyHrClient; onChange: () => void }) {
+  const r = useLoad<Any[]>(client, '/doc-requests');
+  const { busy, error, act } = useAct();
+  const open = (r.data ?? []).filter((x) => ['OPEN', 'REJECTED', 'SUBMITTED'].includes(x.status));
+  if (open.length === 0) return null;
+  const upload = (req: Any) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,.jpg,.jpeg,.png,.webp,.docx';
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      await act(req.id, async () => client.call(`/doc-requests/${req.id}/upload`, { method: 'POST', body: { contentType: f.type, dataBase64: await toBase64(f) } }), () => { r.reload(); onChange(); });
+    };
+    input.click();
+  };
+  return (
+    <>
+      <h2 className="myhr-h2">HR has asked you for</h2>
+      {error && <Note tone="no">{error}</Note>}
+      {open.map((x) => (
+        <Card key={x.id} accent={x.status !== 'SUBMITTED'} title={x.title} aside={<Pill status={x.status === 'SUBMITTED' ? 'PENDING_HR' : x.status === 'REJECTED' ? 'REJECTED' : 'ASSIGNED'} />}>
+          {x.note && <p className="myhr-body">{x.note}</p>}
+          <p className="myhr-meta">{x.dueAt ? `Please upload by ${nice(x.dueAt)}` : 'Please upload when you can'}{x.status === 'SUBMITTED' ? ' · uploaded, HR is checking it' : ''}</p>
+          {x.status === 'REJECTED' && x.reviewNote && <Note tone="no" title="HR sent it back">{x.reviewNote}</Note>}
+          {x.status !== 'SUBMITTED' && <div className="myhr-row"><Btn primary busy={busy === x.id} onClick={() => upload(x)}>Upload</Btn></div>}
+        </Card>
+      ))}
+    </>
   );
 }
 
@@ -726,6 +794,30 @@ function SignaturePad({ onSave, busy }: { onSave: (dataBase64: string) => void; 
   );
 }
 
+function MyAssets({ client }: { client: MyHrClient }) {
+  const r = useLoad<Any[]>(client, '/assets');
+  const { busy, error, act } = useAct();
+  if (!r.data || r.data.length === 0) return null;
+  return (
+    <Card title="Company things you hold">
+      {error && <Note tone="no">{error}</Note>}
+      <ul className="myhr-list">
+        {r.data.map((a) => (
+          <li key={a.id}>
+            <span><b>{a.description}</b> <span className="myhr-muted">· {a.kind} · tag {a.tag}{a.serial ? ` · serial ${a.serial}` : ''}</span></span>
+            {a.acknowledgedAt ? (
+              <span className="myhr-muted small">Confirmed {nice(a.acknowledgedAt)}</span>
+            ) : (
+              <Btn primary busy={busy === a.id} onClick={() => act(a.id, () => client.call(`/assets/${a.id}/acknowledge`, { method: 'POST', body: {} }), r.reload)}>I have this</Btn>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="myhr-muted small">Confirming records that you hold it. You hand everything back when you leave.</p>
+    </Card>
+  );
+}
+
 function Profile({ client, d, onChange, go }: { client: MyHrClient; d: Any; onChange: () => void; go: (s: Section) => void }) {
   const sig = useLoad<Any>(client, '/signature');
   const { busy, error, act } = useAct();
@@ -790,6 +882,8 @@ function Profile({ client, d, onChange, go }: { client: MyHrClient; d: Any; onCh
           <p className="myhr-meta">Your ID card will appear here once HR uploads it.</p>
         )}
       </Card>
+
+      <MyAssets client={client} />
 
       <Card title="Your signature" aside={sig.data?.hasSignature ? <Pill status="DONE" /> : <Pill status="ASSIGNED" />}>
         <p className="myhr-meta">Saved once, then placed on every document you sign in My HR. Only you and HR can see it.</p>
@@ -1162,6 +1256,196 @@ function Team({ client }: { client: MyHrClient }) {
       {d.reviews.map((rv: Any) => (
         <ManagerReview key={rv.id} client={client} rv={rv} onDone={r.reload} />
       ))}
+    </div>
+  );
+}
+
+/* ── Requests: letters, bank/NIN, resignation, concerns ───────────────────── */
+
+const LETTER_KINDS = [
+  ['EMPLOYMENT', 'Employment confirmation'],
+  ['REFERENCE', 'Reference letter'],
+  ['BANK', 'Letter for a bank'],
+  ['VISA', 'Letter for a visa / embassy'],
+  ['OTHER', 'Something else'],
+] as const;
+const CONCERN_KINDS = [
+  ['CONDUCT', 'Behaviour at work'],
+  ['SAFETY', 'Safety'],
+  ['PAY', 'Pay'],
+  ['DISCRIMINATION', 'Unfair treatment'],
+  ['FRAUD', 'Fraud or theft'],
+  ['OTHER', 'Something else'],
+] as const;
+
+function Requests({ client }: { client: MyHrClient }) {
+  const letters = useLoad<Any[]>(client, '/letters');
+  const changes = useLoad<Any[]>(client, '/changes');
+  const resign = useLoad<Any[]>(client, '/resignation');
+  const { busy, error, act } = useAct();
+  const [letter, setLetter] = useState<{ kind: string; purpose: string; addressee: string } | null>(null);
+  const [change, setChange] = useState<Any | null>(null);
+  const [leaving, setLeaving] = useState<{ lastDay: string; reason: string } | null>(null);
+  const [concern, setConcern] = useState<{ category: string; message: string; anonymous: boolean } | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const [lookup, setLookup] = useState('');
+  const [found, setFound] = useState<Any | null>(null);
+  const openResignation = (resign.data ?? []).find((x) => x.status === 'SUBMITTED');
+
+  return (
+    <div className="myhr-stack">
+      {error && <Note tone="no">{error}</Note>}
+
+      <Card title="Ask for a letter" aside={!letter && <button type="button" className="myhr-link" onClick={() => setLetter({ kind: 'EMPLOYMENT', purpose: '', addressee: '' })}>New request</button>}>
+        <p className="myhr-meta">Employment confirmation, a reference, a letter for your bank or a visa. HR prepares it, signs it, and it appears in your Documents.</p>
+        {letter && (
+          <>
+            <div className="myhr-chips" role="radiogroup" aria-label="Kind of letter">
+              {LETTER_KINDS.map(([k, l]) => (
+                <button key={k} type="button" role="radio" aria-checked={letter.kind === k} className={letter.kind === k ? 'on' : ''} onClick={() => setLetter({ ...letter, kind: k })}>{l}</button>
+              ))}
+            </div>
+            <Field label="What it’s for"><input value={letter.purpose} onChange={(e) => setLetter({ ...letter, purpose: e.target.value })} placeholder="e.g. Opening a salary account at GTBank" /></Field>
+            <Field label="Addressed to (optional)"><input value={letter.addressee} onChange={(e) => setLetter({ ...letter, addressee: e.target.value })} placeholder="e.g. The Branch Manager, GTBank Ikeja" /></Field>
+            <div className="myhr-row">
+              <Btn onClick={() => setLetter(null)}>Cancel</Btn>
+              <Btn primary disabled={letter.purpose.trim().length < 5} busy={busy === 'letter'} onClick={() => act('letter', () => client.call('/letters', { method: 'POST', body: { kind: letter.kind, purpose: letter.purpose, addressee: letter.addressee || undefined } }), () => { setLetter(null); letters.reload(); })}>Send to HR</Btn>
+            </div>
+          </>
+        )}
+        {(letters.data ?? []).length > 0 && (
+          <ul className="myhr-list compact">
+            {letters.data!.map((l) => (
+              <li key={l.id}><span>{l.label} · {nice(l.createdAt)}{l.hrNote ? ` · ${l.hrNote}` : ''}</span><Pill status={l.status === 'ISSUED' ? 'DONE' : l.status === 'DECLINED' ? 'REJECTED' : 'PENDING_HR'} /></li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card title="Change your bank account or NIN" aside={!change && <button type="button" className="myhr-link" onClick={() => setChange({ kind: 'BANK' })}>Request a change</button>}>
+        <p className="myhr-meta">For your protection, HR checks with you first and a second person approves before your pay goes to a new account.</p>
+        {change && (
+          <>
+            <div className="myhr-chips" role="radiogroup" aria-label="What to change">
+              {(['BANK', 'NIN'] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={change.kind === k} className={change.kind === k ? 'on' : ''} onClick={() => setChange({ kind: k })}>{k === 'BANK' ? 'Bank account' : 'NIN'}</button>
+              ))}
+            </div>
+            {change.kind === 'BANK' ? (
+              <div className="myhr-row">
+                <Field label="Bank"><input value={change.bankName ?? ''} onChange={(e) => setChange({ ...change, bankName: e.target.value })} /></Field>
+                <Field label="Account number"><input inputMode="numeric" maxLength={10} value={change.accountNumber ?? ''} onChange={(e) => setChange({ ...change, accountNumber: e.target.value.replace(/\D/g, '') })} /></Field>
+                <Field label="Account name"><input value={change.accountName ?? ''} onChange={(e) => setChange({ ...change, accountName: e.target.value })} /></Field>
+              </div>
+            ) : (
+              <Field label="NIN (11 digits)"><input inputMode="numeric" maxLength={11} value={change.nin ?? ''} onChange={(e) => setChange({ ...change, nin: e.target.value.replace(/\D/g, '') })} /></Field>
+            )}
+            <div className="myhr-row">
+              <Btn onClick={() => setChange(null)}>Cancel</Btn>
+              <Btn primary busy={busy === 'change'} onClick={() => act('change', () => client.call('/changes', { method: 'POST', body: change }), () => { setChange(null); changes.reload(); })}>Send to HR</Btn>
+            </div>
+          </>
+        )}
+        {(changes.data ?? []).length > 0 && (
+          <ul className="myhr-list compact">
+            {changes.data!.map((c) => (
+              <li key={c.id}>
+                <span>{c.kind === 'BANK' ? `${c.values?.bankName ?? ''} ${c.values?.accountNumber ?? ''}` : `NIN ${c.values?.nin ?? ''}`} · {nice(c.createdAt)}</span>
+                <Pill status={c.status === 'APPROVED' ? 'APPROVED' : c.status === 'REJECTED' || c.status === 'WITHDRAWN' ? 'REJECTED' : 'PENDING_HR'} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card title="Raise a concern" aside={!concern && <button type="button" className="myhr-link" onClick={() => { setCode(null); setConcern({ category: 'CONDUCT', message: '', anonymous: true }); }}>Raise one</button>}>
+        <p className="myhr-meta">Something wrong at work? Tell HR’s heads. You can stay anonymous: you get a code to read their reply.</p>
+        {code && <Note tone="ok" title={`Your code: ${code}`}>Keep it. Enter it below later to read HR’s reply. We can’t show it to you again.</Note>}
+        {concern && (
+          <>
+            <div className="myhr-chips" role="radiogroup" aria-label="Type of concern">
+              {CONCERN_KINDS.map(([k, l]) => (
+                <button key={k} type="button" role="radio" aria-checked={concern.category === k} className={concern.category === k ? 'on' : ''} onClick={() => setConcern({ ...concern, category: k })}>{l}</button>
+              ))}
+            </div>
+            <Field label="What happened"><textarea rows={5} value={concern.message} onChange={(e) => setConcern({ ...concern, message: e.target.value })} /></Field>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0' }}>
+              <input type="checkbox" checked={concern.anonymous} onChange={(e) => setConcern({ ...concern, anonymous: e.target.checked })} />
+              <span>Keep me anonymous (HR won’t see who sent it)</span>
+            </label>
+            <div className="myhr-row">
+              <Btn onClick={() => setConcern(null)}>Cancel</Btn>
+              <Btn primary disabled={concern.message.trim().length < 10} busy={busy === 'concern'} onClick={() => act('concern', async () => { const r = await client.call<{ code: string }>('/concerns', { method: 'POST', body: concern }); setCode(r.code); setConcern(null); })}>Send</Btn>
+            </div>
+          </>
+        )}
+        <div className="myhr-row" style={{ alignItems: 'flex-end' }}>
+          <Field label="Read a reply"><input value={lookup} onChange={(e) => setLookup(e.target.value.toUpperCase())} placeholder="Your code" /></Field>
+          <Btn disabled={lookup.length < 6} busy={busy === 'lookup'} onClick={() => act('lookup', async () => setFound(await client.call(`/concerns/${encodeURIComponent(lookup)}`)))}>Check</Btn>
+        </div>
+        {found && <p className="myhr-body">{found.response ? `HR: ${found.response}` : 'HR has your concern and hasn’t replied yet.'} <span className="myhr-muted small">({String(found.status).replace('_', ' ').toLowerCase()})</span></p>}
+      </Card>
+
+      <Card title="Resign">
+        {openResignation ? (
+          <>
+            <p className="myhr-meta">You told HR your last day is {nice(openResignation.lastDay)}. HR will contact you.</p>
+            <div className="myhr-row"><Btn busy={busy === 'withdraw'} onClick={() => act('withdraw', () => client.call(`/resignation/${openResignation.id}/withdraw`, { method: 'POST', body: {} }), resign.reload)}>Withdraw my resignation</Btn></div>
+          </>
+        ) : leaving ? (
+          <>
+            <p className="myhr-meta">Please talk to your manager too. Your contract says how much notice you give.</p>
+            <Field label="Your last day"><input type="date" min={today()} value={leaving.lastDay} onChange={(e) => setLeaving({ ...leaving, lastDay: e.target.value })} /></Field>
+            <Field label="Anything you’d like HR to know (optional)"><textarea rows={3} value={leaving.reason} onChange={(e) => setLeaving({ ...leaving, reason: e.target.value })} /></Field>
+            <div className="myhr-row">
+              <Btn onClick={() => setLeaving(null)}>Cancel</Btn>
+              <Btn primary disabled={!leaving.lastDay} busy={busy === 'resign'} onClick={() => act('resign', () => client.call('/resignation', { method: 'POST', body: { lastDay: leaving.lastDay, reason: leaving.reason || undefined } }), () => { setLeaving(null); resign.reload(); })}>Send my resignation</Btn>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="myhr-meta">If you’ve decided to leave, tell HR here. HR confirms your last day and arranges handover and final pay.</p>
+            <div className="myhr-row"><Btn onClick={() => setLeaving({ lastDay: '', reason: '' })}>I want to resign</Btn></div>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/* ── People: the staff directory ──────────────────────────────────────────── */
+
+function People({ client }: { client: MyHrClient }) {
+  const r = useLoad<Any[]>(client, '/directory');
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('');
+  if (!r.data) return <Loading error={r.error} />;
+  const depts = [...new Set(r.data.map((p) => p.department).filter(Boolean))].sort() as string[];
+  const shown = r.data.filter((p) => (!dept || p.department === dept) && (!q || `${p.name} ${p.jobTitle ?? ''} ${p.department ?? ''}`.toLowerCase().includes(q.toLowerCase())));
+  return (
+    <div className="myhr-stack">
+      <div className="myhr-row">
+        <Field label="Search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, job or team" /></Field>
+        <Field label="Department">
+          <select value={dept} onChange={(e) => setDept(e.target.value)}>
+            <option value="">Everyone</option>
+            {depts.map((d) => <option key={d}>{d}</option>)}
+          </select>
+        </Field>
+      </div>
+      <p className="myhr-muted small">{shown.length} of {r.data.length} people</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: 10 }}>
+        {shown.map((p) => (
+          <div key={p.userId} className="myhr-card" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12 }}>
+            <Avatar url={p.avatarUrl} name={p.name} size={48} />
+            <div style={{ minWidth: 0 }}>
+              <b style={{ display: 'block' }}>{p.name}</b>
+              <span className="myhr-muted small">{[p.jobTitle, p.department].filter(Boolean).join(' · ') || '—'}</span>
+              {p.managerName && <span className="myhr-muted small" style={{ display: 'block' }}>Reports to {p.managerName}</span>}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
