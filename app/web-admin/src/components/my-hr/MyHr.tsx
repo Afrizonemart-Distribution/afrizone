@@ -146,7 +146,7 @@ export default function MyHr({ client }: { client: MyHrClient }) {
       {section === 'docs' && <Documents client={client} onChange={home.reload} />}
       {section === 'claims' && <Claims client={client} />}
       {section === 'requests' && <Requests client={client} />}
-      {section === 'people' && <People client={client} />}
+      {section === 'people' && <People client={client} me={d.email} />}
       {section === 'more' && <More client={client} onChange={home.reload} />}
       {section === 'team' && <Team client={client} />}
     </div>
@@ -257,6 +257,7 @@ function Summary({ client, d, go, reload }: { client: MyHrClient; d: Any; go: (s
           {!d.hasSignature && <p className="myhr-muted small">First add your signature in My profile. It’s used for every document you sign.</p>}
         </Card>
       )}
+      <MyManagers d={d} go={go} />
       <div className="myhr-actions">
         <button type="button" onClick={() => go('work')}>
           <b>Clock in / out</b>
@@ -1415,36 +1416,183 @@ function Requests({ client }: { client: MyHrClient }) {
 
 /* ── People: the staff directory ──────────────────────────────────────────── */
 
-function People({ client }: { client: MyHrClient }) {
+/** Who you report to: one card per department (main first), and what each person approves. */
+function MyManagers({ d, go }: { d: Any; go: (s: Section) => void }) {
+  const list: Any[] = d.managers ?? (d.managerName ? [{ role: 'MAIN', department: d.department, sharePct: 100, person: { name: d.managerName }, approves: '' }] : []);
+  if (!list.length) return null;
+  const label: Record<string, string> = { MAIN: 'Your manager', DEPARTMENT: 'Also your manager', SUPERVISOR: 'Your supervisor' };
+  return (
+    <Card title={list.length > 1 ? 'Who you report to' : 'Your manager'} aside={<button type="button" className="myhr-link" onClick={() => go('people')}>See the org chart</button>}>
+      <ul className="myhr-mgrs">
+        {list.map((m, i) => (
+          <li key={i}>
+            <Avatar url={m.person?.avatarUrl} name={m.person?.name ?? '?'} size={52} />
+            <div style={{ minWidth: 0 }}>
+              <span className="myhr-eyebrow">
+                {label[m.role] ?? 'Manager'}
+                {m.role !== 'SUPERVISOR' && list.length > 1 ? ` · ${m.department} · ${m.sharePct}% of your time` : m.role === 'MAIN' && m.department ? ` · ${m.department}` : ''}
+              </span>
+              {m.person ? (
+                <>
+                  <b style={{ display: 'block' }}>{m.person.name}</b>
+                  <span className="myhr-muted small">
+                    {m.person.jobTitle ?? ''}
+                    {m.person.email ? (
+                      <>
+                        {m.person.jobTitle ? ' · ' : ''}
+                        <a href={`mailto:${m.person.email}`}>{m.person.email}</a>
+                      </>
+                    ) : null}
+                  </span>
+                </>
+              ) : (
+                <b style={{ display: 'block' }}>No manager set yet: HR will add one</b>
+              )}
+              {m.approves && <p className="myhr-muted small" style={{ margin: '4px 0 0' }}>{m.approves}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function People({ client, me }: { client: MyHrClient; me?: string | null }) {
   const r = useLoad<Any[]>(client, '/directory');
+  const [view, setView] = useState<'list' | 'chart'>('list');
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('');
   if (!r.data) return <Loading error={r.error} />;
-  const depts = [...new Set(r.data.map((p) => p.department).filter(Boolean))].sort() as string[];
-  const shown = r.data.filter((p) => (!dept || p.department === dept) && (!q || `${p.name} ${p.jobTitle ?? ''} ${p.department ?? ''}`.toLowerCase().includes(q.toLowerCase())));
+  const linesOf = (p: Any): Any[] => p.lines ?? [{ department: p.department, managerName: p.managerName }];
+  const depts = Array.from(new Set(r.data.flatMap((p) => linesOf(p).map((l) => l.department)).filter(Boolean))).sort() as string[];
+  const shown = r.data.filter((p) => (!dept || linesOf(p).some((l) => l.department === dept)) && (!q || `${p.name} ${p.jobTitle ?? ''} ${p.department ?? ''}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="myhr-stack">
-      <div className="myhr-row">
-        <Field label="Search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, job or team" /></Field>
-        <Field label="Department">
-          <select value={dept} onChange={(e) => setDept(e.target.value)}>
-            <option value="">Everyone</option>
-            {depts.map((d) => <option key={d}>{d}</option>)}
-          </select>
-        </Field>
+      <div className="myhr-seg" role="tablist" aria-label="View">
+        <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Directory</button>
+        <button type="button" role="tab" aria-selected={view === 'chart'} className={view === 'chart' ? 'on' : ''} onClick={() => setView('chart')}>Org chart</button>
       </div>
-      <p className="myhr-muted small">{shown.length} of {r.data.length} people</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: 10 }}>
-        {shown.map((p) => (
-          <div key={p.userId} className="myhr-card" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12 }}>
-            <Avatar url={p.avatarUrl} name={p.name} size={48} />
-            <div style={{ minWidth: 0 }}>
-              <b style={{ display: 'block' }}>{p.name}</b>
-              <span className="myhr-muted small">{[p.jobTitle, p.department].filter(Boolean).join(' · ') || '—'}</span>
-              {p.managerName && <span className="myhr-muted small" style={{ display: 'block' }}>Reports to {p.managerName}</span>}
-            </div>
+      {view === 'chart' ? (
+        <OrgChart people={r.data} me={me} />
+      ) : (
+        <>
+          <div className="myhr-row">
+            <Field label="Search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, job or team" /></Field>
+            <Field label="Department">
+              <select value={dept} onChange={(e) => setDept(e.target.value)}>
+                <option value="">Everyone</option>
+                {depts.map((x) => <option key={x}>{x}</option>)}
+              </select>
+            </Field>
           </div>
-        ))}
+          <p className="myhr-muted small">{shown.length} of {r.data.length} people</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: 10 }}>
+            {shown.map((p) => {
+              const ls = linesOf(p).filter((l) => l.managerName);
+              return (
+                <div key={p.userId} className="myhr-card" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12 }}>
+                  <Avatar url={p.avatarUrl} name={p.name} size={48} />
+                  <div style={{ minWidth: 0 }}>
+                    <b style={{ display: 'block' }}>{p.name}{me && p.email === me ? ' (you)' : ''}</b>
+                    <span className="myhr-muted small">{[p.jobTitle, p.department].filter(Boolean).join(' · ') || '—'}</span>
+                    {ls.map((l, i) => (
+                      <span key={i} className="myhr-muted small" style={{ display: 'block' }}>
+                        Reports to {l.managerName}{ls.length > 1 ? ` (${l.department})` : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The organogram, built from each person's department lines. Top = people
+ * with no manager. Someone in two departments shows under both managers; the
+ * second place is tagged and doesn't repeat their own team. Opens on your
+ * branch; everything can be expanded or closed.
+ */
+function OrgChart({ people, me }: { people: Any[]; me?: string | null }) {
+  const [mode, setMode] = useState<'mine' | 'all' | 'none'>('mine');
+  const byId = new Map<string, Any>(people.map((p) => [p.userId, p]));
+  const lines = (p: Any): Any[] => p.lines ?? [{ department: p.department, managerId: p.managerId, isPrimary: true, sharePct: 100 }];
+  const mainLine = (p: Any): Any => lines(p).find((l) => l.isPrimary) ?? lines(p)[0];
+  const kids = new Map<string, { p: Any; l: Any }[]>();
+  for (const p of people) {
+    for (const l of lines(p)) {
+      if (!l.managerId || !byId.has(l.managerId) || l.managerId === p.userId) continue;
+      const xs = kids.get(l.managerId) ?? [];
+      xs.push({ p, l });
+      kids.set(l.managerId, xs);
+    }
+  }
+  for (const xs of Array.from(kids.values())) xs.sort((a, b) => Number(b.l.isPrimary) - Number(a.l.isPrimary) || String(a.p.name).localeCompare(String(b.p.name)));
+  const roots = people.filter((p) => {
+    const m = mainLine(p)?.managerId;
+    return !m || !byId.has(m) || m === p.userId;
+  });
+  const meP = me ? people.find((p) => p.email === me) : undefined;
+  // My chain up to the top opens by default.
+  const path = new Set<string>();
+  for (let cur: Any = meP, guard = 0; cur && guard < 50; guard++) {
+    path.add(cur.userId);
+    const m = mainLine(cur)?.managerId;
+    cur = m && !path.has(m) ? byId.get(m) : undefined;
+  }
+  const teamSize = (id: string, seen: Set<string> = new Set()): number => {
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    return (kids.get(id) ?? []).filter((k) => k.l.isPrimary).reduce((a, k) => a + 1 + teamSize(k.p.userId, seen), 0);
+  };
+
+  const node = (p: Any, l: Any | undefined, depth: number, trail: Set<string>): ReactNode => {
+    const second = !!l && !l.isPrimary;
+    const children = second || trail.has(p.userId) ? [] : kids.get(p.userId) ?? [];
+    const isMe = meP?.userId === p.userId;
+    const open = mode === 'all' || (mode === 'mine' && (depth === 0 || path.has(p.userId)));
+    const size = children.length ? teamSize(p.userId) : 0;
+    const card = (
+      <span className={`myhr-org-card${isMe ? ' me' : ''}`} id={isMe && !second ? 'myhr-org-me' : undefined}>
+        <Avatar url={p.avatarUrl} name={p.name} size={40} />
+        <span style={{ minWidth: 0 }}>
+          <b>{p.name}{isMe ? ' (you)' : ''}</b>
+          <span className="myhr-muted small" style={{ display: 'block' }}>{[p.jobTitle, (l ?? mainLine(p))?.department].filter(Boolean).join(' · ') || '—'}</span>
+          {second && <span className="myhr-org-tag">Second department · {l.sharePct}% here</span>}
+          {size > 0 && <span className="myhr-muted small" style={{ display: 'block' }}>{size} in their team</span>}
+        </span>
+      </span>
+    );
+    const next = new Set(trail).add(p.userId);
+    return (
+      <li key={`${p.userId}-${l?.department ?? 'top'}`}>
+        {children.length ? (
+          <details open={open}>
+            <summary>{card}</summary>
+            <ul>{children.map((k) => node(k.p, k.l, depth + 1, next))}</ul>
+          </details>
+        ) : (
+          card
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <div className="myhr-stack">
+      <div className="myhr-row start" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Btn primary={mode === 'mine'} onClick={() => setMode('mine')}>My branch</Btn>
+        <Btn primary={mode === 'all'} onClick={() => setMode('all')}>Open everything</Btn>
+        <Btn primary={mode === 'none'} onClick={() => setMode('none')}>Close all</Btn>
+        {meP && <Btn onClick={() => document.getElementById('myhr-org-me')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Find me</Btn>}
+      </div>
+      <p className="myhr-muted small">Tap a person to open or close their team. Someone who works in two departments shows under both managers.</p>
+      <div className="myhr-org" key={mode}>
+        <ul>{roots.map((p) => node(p, undefined, 0, new Set()))}</ul>
       </div>
     </div>
   );

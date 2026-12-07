@@ -572,3 +572,33 @@
     transform: none;
   }
 }
+
+/* Who you report to (2026-12-07) */
+.myhr-mgrs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.myhr-mgrs li { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid rgba(0, 0, 102, 0.1); border-radius: 14px; background: #fff; }
+.myhr-mgrs li:first-child { border-color: #fbac34; background: #fff9ee; }
+.myhr-eyebrow { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #8a5a00; margin-bottom: 2px; }
+.myhr-mgrs a { color: #000066; font-weight: 600; }
+
+/* Directory / Org chart switch */
+.myhr-seg { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid rgba(0, 0, 102, 0.12); border-radius: 12px; background: #fff; align-self: flex-start; }
+.myhr-seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 9px; font: inherit; font-weight: 700; font-size: 13px; color: #333; cursor: pointer; }
+.myhr-seg button.on { background: #000066; color: #fff; }
+
+/* Org chart: an indented tree with connector lines; scrolls sideways when deep. */
+.myhr-org { overflow-x: auto; padding-bottom: 8px; }
+.myhr-org ul { list-style: none; margin: 0; padding: 0 0 0 26px; }
+.myhr-org > ul { padding-left: 0; }
+.myhr-org li { position: relative; padding-top: 8px; }
+.myhr-org ul ul > li::before { content: ''; position: absolute; left: -16px; top: 0; bottom: 0; border-left: 2px solid rgba(0, 0, 102, 0.15); }
+.myhr-org ul ul > li:last-child::before { bottom: auto; height: 36px; }
+.myhr-org ul ul > li::after { content: ''; position: absolute; left: -16px; top: 36px; width: 14px; border-top: 2px solid rgba(0, 0, 102, 0.15); }
+.myhr-org summary { list-style: none; cursor: pointer; display: inline-block; }
+.myhr-org summary::-webkit-details-marker { display: none; }
+.myhr-org summary:focus-visible { outline: 3px solid #fbac34; outline-offset: 2px; border-radius: 14px; }
+.myhr-org-card { display: inline-flex; gap: 10px; align-items: center; min-width: 220px; max-width: 340px; padding: 8px 12px; border: 1px solid rgba(0, 0, 102, 0.12); border-radius: 14px; background: #fff; }
+.myhr-org details > summary .myhr-org-card { box-shadow: inset 3px 0 0 #000066; }
+.myhr-org details[open] > summary .myhr-org-card { box-shadow: inset 3px 0 0 #fbac34; }
+.myhr-org-card.me { border-color: #fbac34; background: #fff4dc; }
+.myhr-org-card b { display: block; color: #000066; font-size: 14px; }
+.myhr-org-tag { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; color: #000066; background: #e8e8f6; padding: 2px 8px; border-radius: 999px; }
