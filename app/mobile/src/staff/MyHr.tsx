@@ -11,6 +11,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Banner } from '../components/Feedback';
 import { obColors } from '../onboarding/onboardingTheme';
 import { staffCall, staffOpenFile } from '../lib/staff';
+import { Managers, PayslipExtras, People, Profile, Requests, SignButton, Workdays } from './MyHrMore';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -31,7 +32,7 @@ const STATUS: Record<string, string> = {
   ASSIGNED: 'To do',
 };
 
-type Section = 'home' | 'leave' | 'pay' | 'docs' | 'claims' | 'more' | 'team';
+type Section = 'home' | 'profile' | 'work' | 'leave' | 'pay' | 'docs' | 'claims' | 'requests' | 'people' | 'more' | 'team';
 
 function useLoad<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -50,10 +51,14 @@ export default function MyHr() {
   const d = home.data;
   const sections: { id: Section; label: string }[] = [
     { id: 'home', label: 'Summary' },
+    { id: 'profile', label: d?.hasSignature ? 'My profile' : 'My profile · 1' },
+    { id: 'work', label: 'My workdays' },
     { id: 'leave', label: 'Leave' },
     { id: 'pay', label: 'Payslips' },
     { id: 'docs', label: `Documents${d?.toSign ? ` · ${d.toSign}` : ''}` },
     { id: 'claims', label: 'Claims' },
+    { id: 'requests', label: 'Requests' },
+    { id: 'people', label: 'People' },
     { id: 'more', label: 'Reviews & more' },
     ...(d?.managesPeople ? [{ id: 'team' as Section, label: 'My team' }] : []),
   ];
@@ -68,7 +73,12 @@ export default function MyHr() {
           </Pressable>
         ))}
       </View>
+      {section === 'home' && <Managers d={d} onChart={() => setSection('people')} />}
       {section === 'home' && <Summary d={d} go={setSection} reload={home.reload} />}
+      {section === 'profile' && <Profile d={d} onChange={home.reload} />}
+      {section === 'work' && <Workdays />}
+      {section === 'requests' && <Requests />}
+      {section === 'people' && <People me={d.email} />}
       {section === 'leave' && <Leave onChange={home.reload} />}
       {section === 'pay' && <Payslips />}
       {section === 'docs' && <Documents onChange={home.reload} />}
@@ -329,6 +339,7 @@ function Payslips() {
                 </View>
               ))}
               <Text style={s.meta}>AZM also pays {naira(p.pensionErKobo)} into your pension this month.</Text>
+              <PayslipExtras slip={p} onChange={r.reload} />
             </View>
           )}
         </Pressable>
@@ -339,13 +350,12 @@ function Payslips() {
 
 function Documents({ onChange }: { onChange: () => void }) {
   const r = useLoad<Any[]>('/hr/documents');
-  const [signing, setSigning] = useState<string | null>(null);
-  const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   if (r.error) return <Banner tone="danger" icon="alert" title="Couldn't load" message={r.error} />;
   if (!r.data) return <Text style={s.muted}>Loading…</Text>;
   return (
     <View>
+      {error ? <Text style={s.err}>{error}</Text> : null}
       {r.data.length === 0 && <View style={s.card}><Text style={s.muted}>No documents yet.</Text></View>}
       {r.data.map((doc) => (
         <View key={doc.id} style={s.card}>
@@ -355,36 +365,8 @@ function Documents({ onChange }: { onChange: () => void }) {
           </View>
           <Text style={s.meta}>{doc.kind.replace('_', ' ').toLowerCase()} · added {nice(doc.createdAt)}{doc.expiresAt ? ` · expires ${nice(doc.expiresAt)}` : ''}</Text>
           <Small label="Open" onPress={() => staffOpenFile(`/hr/documents/${doc.id}/file`, `${doc.title}.${doc.contentType.split('/')[1]?.replace('vnd.openxmlformats-officedocument.wordprocessingml.document', 'docx') ?? 'pdf'}`).catch((e) => setError(msg(e, 'Could not open it')))} />
-          {doc.requiresSignature && !doc.signedAt && (
-            signing === doc.id ? (
-              <View style={{ marginTop: 10 }}>
-                <Text style={s.meta}>Open and read it first, then type your full name to sign.</Text>
-                <TextInput style={s.input} value={name} onChangeText={setName} placeholder="Your full name" placeholderTextColor={obColors.textMut} />
-                {error ? <Text style={s.err}>{error}</Text> : null}
-                <View style={s.actions}>
-                  <Small label="Cancel" onPress={() => setSigning(null)} />
-                  <Small
-                    label="Sign"
-                    primary
-                    disabled={name.trim().length < 3}
-                    onPress={async () => {
-                      setError(null);
-                      try {
-                        await staffCall(`/hr/documents/${doc.id}/sign`, { method: 'POST', body: { name } });
-                        setSigning(null);
-                        r.reload();
-                        onChange();
-                      } catch (e) {
-                        setError(msg(e, 'Could not sign'));
-                      }
-                    }}
-                  />
-                </View>
-              </View>
-            ) : (
-              <Small label="Sign" primary onPress={() => { setSigning(doc.id); setName(''); }} />
-            )
-          )}
+          {doc.requiresSignature && !doc.signedAt && <SignButton doc={doc} onDone={() => { r.reload(); onChange(); }} />}
+          {doc.hasSignedCopy ? <Small label="Signed copy" onPress={() => staffOpenFile(`/hr/documents/${doc.id}/file?signed=1`, `${doc.title} (signed).pdf`).catch((e) => setError(msg(e, 'Could not open it')))} /> : null}
           {doc.signedAt ? <Text style={s.meta}>Signed by {doc.signedName} on {nice(doc.signedAt)}</Text> : null}
         </View>
       ))}
