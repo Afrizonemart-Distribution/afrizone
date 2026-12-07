@@ -11,7 +11,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Banner } from '../components/Feedback';
 import { obColors } from '../onboarding/onboardingTheme';
 import { staffCall, staffOpenFile } from '../lib/staff';
-import { PayslipExtras, People, Profile, Requests, SignButton, Workdays } from './MyHrMore';
+import { Managers, PayslipExtras, People, Profile, Requests, SignButton, Workdays } from './MyHrMore';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -73,11 +73,12 @@ export default function MyHr() {
           </Pressable>
         ))}
       </View>
+      {section === 'home' && <Managers d={d} onChart={() => setSection('people')} />}
       {section === 'home' && <Summary d={d} go={setSection} reload={home.reload} />}
       {section === 'profile' && <Profile d={d} onChange={home.reload} />}
       {section === 'work' && <Workdays />}
       {section === 'requests' && <Requests />}
-      {section === 'people' && <People />}
+      {section === 'people' && <People me={d.email} />}
       {section === 'leave' && <Leave onChange={home.reload} />}
       {section === 'pay' && <Payslips />}
       {section === 'docs' && <Documents onChange={home.reload} />}

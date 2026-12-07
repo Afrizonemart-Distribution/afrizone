@@ -8,7 +8,7 @@
  * Everything goes through /api/staff/hr/* (the staff-workspace allow-list).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -420,23 +420,138 @@ export function Requests() {
   );
 }
 
-export function People() {
+/** Who you report to: one card per department (main first) and what each person approves. */
+export function Managers({ d, onChart }: { d: Any; onChart: () => void }) {
+  const list: Any[] = d.managers ?? (d.managerName ? [{ role: 'MAIN', department: d.department, sharePct: 100, person: { name: d.managerName }, approves: '' }] : []);
+  if (!list.length) return null;
+  const label: Record<string, string> = { MAIN: 'YOUR MANAGER', DEPARTMENT: 'ALSO YOUR MANAGER', SUPERVISOR: 'YOUR SUPERVISOR' };
+  return (
+    <View style={s.card}>
+      <Text style={s.title}>{list.length > 1 ? 'Who you report to' : 'Your manager'}</Text>
+      {list.map((m, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 12, marginTop: 12, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: i === 0 ? obColors.gold : obColors.line }}>
+          <Avatar url={m.person?.avatarUrl} name={m.person?.name ?? '?'} size={46} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.eyebrow}>
+              {label[m.role] ?? 'MANAGER'}
+              {m.role !== 'SUPERVISOR' && list.length > 1 ? ` · ${m.department} · ${m.sharePct}%` : ''}
+            </Text>
+            <Text style={s.title}>{m.person?.name ?? 'No manager set yet: HR will add one'}</Text>
+            {m.person?.jobTitle ? <Text style={s.meta}>{m.person.jobTitle}</Text> : null}
+            {m.person?.email ? (
+              <Pressable onPress={() => Linking.openURL(`mailto:${m.person.email}`)} accessibilityRole="link">
+                <Text style={s.link}>{m.person.email}</Text>
+              </Pressable>
+            ) : null}
+            {m.approves ? <Text style={s.meta}>{m.approves}</Text> : null}
+          </View>
+        </View>
+      ))}
+      <Pressable onPress={onChart} accessibilityRole="button"><Text style={s.link}>See the org chart</Text></Pressable>
+    </View>
+  );
+}
+
+export function People({ me }: { me?: string | null }) {
   const r = useLoad<Any[]>('/hr/directory');
   const [q, setQ] = useState('');
+  const [view, setView] = useState<'list' | 'chart'>('list');
   if (!r.data) return <Text style={s.muted}>{r.error ?? 'Loading…'}</Text>;
   const shown = r.data.filter((p) => !q || `${p.name} ${p.jobTitle ?? ''} ${p.department ?? ''}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <View>
-      <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Search name, job or team" placeholderTextColor={obColors.textMut} />
-      {shown.map((p) => (
-        <View key={p.userId} style={[s.card, { flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 8 }]}>
-          <Avatar url={p.avatarUrl} name={p.name} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.title}>{p.name}</Text>
-            <Text style={s.meta}>{[p.jobTitle, p.department].filter(Boolean).join(' · ')}</Text>
-          </View>
+      <View style={s.actions}>
+        <Btn label="Directory" primary={view === 'list'} onPress={() => setView('list')} />
+        <Btn label="Org chart" primary={view === 'chart'} onPress={() => setView('chart')} />
+      </View>
+      {view === 'chart' ? (
+        <OrgChart people={r.data} me={me} />
+      ) : (
+        <>
+          <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Search name, job or team" placeholderTextColor={obColors.textMut} />
+          {shown.map((p) => (
+            <View key={p.userId} style={[s.card, { flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 8 }]}>
+              <Avatar url={p.avatarUrl} name={p.name} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>{p.name}{me && p.email === me ? ' (you)' : ''}</Text>
+                <Text style={s.meta}>{[p.jobTitle, p.department].filter(Boolean).join(' · ')}</Text>
+                {(p.lines ?? []).filter((l: Any) => l.managerName).map((l: Any, i: number, xs: Any[]) => (
+                  <Text key={i} style={s.meta}>Reports to {l.managerName}{xs.length > 1 ? ` (${l.department})` : ''}</Text>
+                ))}
+              </View>
+            </View>
+          ))}
+        </>
+      )}
+    </View>
+  );
+}
+
+/** Org chart as an indented tree: tap a person to open their team. Opens on your branch. */
+function OrgChart({ people, me }: { people: Any[]; me?: string | null }) {
+  const byId = new Map<string, Any>(people.map((p) => [p.userId, p]));
+  const lines = (p: Any): Any[] => p.lines ?? [{ department: p.department, managerId: p.managerId, isPrimary: true, sharePct: 100 }];
+  const mainLine = (p: Any): Any => lines(p).find((l) => l.isPrimary) ?? lines(p)[0];
+  const kids = new Map<string, { p: Any; l: Any }[]>();
+  for (const p of people) {
+    for (const l of lines(p)) {
+      if (!l.managerId || !byId.has(l.managerId) || l.managerId === p.userId) continue;
+      kids.set(l.managerId, [...(kids.get(l.managerId) ?? []), { p, l }]);
+    }
+  }
+  for (const xs of Array.from(kids.values())) xs.sort((a, b) => Number(b.l.isPrimary) - Number(a.l.isPrimary) || String(a.p.name).localeCompare(String(b.p.name)));
+  const roots = people.filter((p) => {
+    const m = mainLine(p)?.managerId;
+    return !m || !byId.has(m) || m === p.userId;
+  });
+  const meP = me ? people.find((p) => p.email === me) : undefined;
+  const initial = new Set<string>(roots.map((p) => p.userId));
+  for (let cur: Any = meP, guard = 0; cur && guard < 50; guard++) {
+    initial.add(cur.userId);
+    const m = mainLine(cur)?.managerId;
+    cur = m && !initial.has(m) ? byId.get(m) : undefined;
+  }
+  const [open, setOpen] = useState<Set<string>>(initial);
+  const toggle = (id: string) => setOpen((xs) => {
+    const n = new Set(xs);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  });
+  const rows: React.ReactNode[] = [];
+  const walk = (p: Any, l: Any | undefined, depth: number, trail: Set<string>) => {
+    if (trail.has(p.userId) || depth > 12) return;
+    const second = !!l && !l.isPrimary;
+    const children = second ? [] : kids.get(p.userId) ?? [];
+    const isOpen = open.has(p.userId);
+    const isMe = meP?.userId === p.userId;
+    rows.push(
+      <Pressable
+        key={`${p.userId}-${l?.department ?? 'top'}-${depth}`}
+        onPress={() => children.length && toggle(p.userId)}
+        accessibilityRole={children.length ? 'button' : undefined}
+        accessibilityState={children.length ? { expanded: isOpen } : undefined}
+        style={[s.orgRow, { marginLeft: depth * 18 }, isMe && { borderColor: obColors.gold, backgroundColor: '#fff4dc' }]}
+      >
+        <Avatar url={p.avatarUrl} name={p.name} size={36} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.title}>{p.name}{isMe ? ' (you)' : ''}</Text>
+          <Text style={s.meta}>{[p.jobTitle, (l ?? mainLine(p))?.department].filter(Boolean).join(' · ')}</Text>
+          {second ? <Text style={s.tag}>Second department · {l.sharePct}%</Text> : null}
         </View>
-      ))}
+        {children.length ? <Text style={s.meta}>{isOpen ? '▾' : '▸'} {children.length}</Text> : null}
+      </Pressable>,
+    );
+    if (isOpen) {
+      const next = new Set(trail).add(p.userId);
+      for (const k of children) walk(k.p, k.l, depth + 1, next);
+    }
+  };
+  for (const r of roots) walk(r, undefined, 0, new Set());
+  return (
+    <View>
+      <Text style={s.meta}>Tap a person to open or close their team. Someone in two departments shows under both managers.</Text>
+      {rows}
     </View>
   );
 }
@@ -456,4 +571,7 @@ const s = StyleSheet.create({
   smallTextOn: { color: obColors.navy },
   input: { borderWidth: 1, borderColor: obColors.line, borderRadius: 12, height: 46, paddingHorizontal: 12, fontSize: 15, color: obColors.text, backgroundColor: obColors.white, marginTop: 8 },
   area: { height: 90, textAlignVertical: 'top', paddingTop: 10 },
+  eyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, color: obColors.amberInk },
+  orgRow: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 10, marginTop: 8, borderRadius: 14, borderWidth: 1, borderColor: obColors.line, backgroundColor: obColors.white },
+  tag: { alignSelf: 'flex-start', marginTop: 4, fontSize: 11, fontWeight: '700', color: obColors.navy, backgroundColor: '#e8e8f6', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
 });
