@@ -13,7 +13,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /**
  * Ref-forwarding is required, not cosmetic: Radix primitives used with
- * `asChild` (e.g. DropdownMenuTrigger in Hiring) hand the trigger a ref to
+ * `asChild` (e.g. DropdownMenuTrigger) hand the trigger a ref to
  * manage focus, aria wiring and outside-click detection. Without it Radix
  * cannot restore focus to the trigger when a menu closes.
  */

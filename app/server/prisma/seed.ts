@@ -52,8 +52,6 @@ const TABLES_CHILD_TO_PARENT = [
   "PasswordReset",
   "OtpCode",
   "User",
-  "JobApplication",
-  "Job",
   // Parents of the two talent-profile tables above, so they come after them.
   "Skill",
   "CredentialType",
@@ -150,8 +148,6 @@ async function main() {
   await prisma.skill.deleteMany();
   await prisma.user.deleteMany();
   // v2 tables
-  await prisma.jobApplication.deleteMany();
-  await prisma.job.deleteMany();
   await prisma.taxRate.deleteMany();
   await prisma.category.deleteMany();
   await prisma.setting.deleteMany();
@@ -543,84 +539,6 @@ async function main() {
     },
   });
 
-  // ── v2: Hiring and Jobs ─────────────────────────────────────────────────────
-  const jobOps = await prisma.job.create({
-    data: {
-      title: "Operations Associate",
-      department: "Logistics",
-      location: "Lagos, NG",
-      employmentType: "FULL_TIME",
-      salaryMin: 250000,
-      salaryMax: 400000,
-      description: "Coordinate daily dispatch operations and rider logistics.",
-      needsCv: true,
-      needsCover: false,
-      needsPortfolio: false,
-      closingDate: d(21),
-      status: "OPEN",
-      createdById: admin.id,
-    },
-  });
-  const jobMkt = await prisma.job.create({
-    data: {
-      title: "Field Marketing Lead",
-      department: "Marketing",
-      location: "Lagos, NG",
-      employmentType: "FULL_TIME",
-      salaryMin: 350000,
-      salaryMax: 500000,
-      description: "Lead promo activations and field marketing campaigns.",
-      needsCv: true,
-      needsCover: true,
-      needsPortfolio: true,
-      closingDate: d(28),
-      status: "OPEN",
-      createdById: admin.id,
-    },
-  });
-  const jobSupport = await prisma.job.create({
-    data: {
-      title: "Customer Support (Remote)",
-      department: "Support",
-      location: "Remote",
-      employmentType: "PART_TIME",
-      salaryMin: 120000,
-      salaryMax: 180000,
-      description: "Handle worker and client support tickets remotely.",
-      needsCv: true,
-      needsCover: false,
-      needsPortfolio: false,
-      closingDate: d(14),
-      status: "OPEN",
-      createdById: admin.id,
-    },
-  });
-
-  // ── v2: Candidates (spread across stages) ──────────────────────────────────
-  const candidates: Array<{ jobId: string; name: string; email: string; phone?: string; stage: string; cvNote?: string; rating?: number }> = [
-    { jobId: jobOps.id, name: "Chidi Okafor", email: "chidi.okafor@example.com", phone: "+2348030000001", stage: "SCREENING", cvNote: "5y logistics ops." },
-    { jobId: jobOps.id, name: "Bukola Adeyemi", email: "bukola.adeyemi@example.com", phone: "+2348030000002", stage: "INTERVIEW", cvNote: "Dispatch coordinator.", rating: 4.2 },
-    { jobId: jobOps.id, name: "Emeka Nwosu", email: "emeka.nwosu@example.com", phone: "+2348030000003", stage: "OFFER", cvNote: "Strong ops background.", rating: 4.6 },
-    { jobId: jobMkt.id, name: "Aisha Bello", email: "aisha.bello@example.com", phone: "+2348030000004", stage: "SCREENING", cvNote: "Promo team lead." },
-    { jobId: jobMkt.id, name: "Tobi Adewale", email: "tobi.adewale@example.com", phone: "+2348030000005", stage: "INTERVIEW", cvNote: "Field campaigns.", rating: 4.4 },
-    { jobId: jobMkt.id, name: "Zainab Yusuf", email: "zainab.yusuf@example.com", phone: "+2348030000006", stage: "HIRED", cvNote: "Top candidate, accepted.", rating: 4.9 },
-    { jobId: jobSupport.id, name: "Femi Olawale", email: "femi.olawale@example.com", phone: "+2348030000007", stage: "SCREENING", cvNote: "Remote support exp." },
-    { jobId: jobSupport.id, name: "Grace Eze", email: "grace.eze@example.com", phone: "+2348030000008", stage: "REJECTED", cvNote: "Not enough experience.", rating: 3.1 },
-  ];
-  for (const c of candidates) {
-    await prisma.jobApplication.create({
-      data: {
-        jobId: c.jobId,
-        name: c.name,
-        email: c.email,
-        phone: c.phone ?? null,
-        stage: c.stage,
-        cvNote: c.cvNote ?? null,
-        rating: c.rating ?? null,
-      },
-    });
-  }
-
   // ── Reference catalogues ──────────────────────────────────────────────────
   //
   // From prisma/reference.ts, which is also what scripts/reference-sql.ts turns
@@ -705,8 +623,6 @@ async function main() {
     applications: await prisma.application.count(),
     timesheets: await prisma.timesheet.count(),
     payments: await prisma.payment.count(),
-    jobs: await prisma.job.count(),
-    candidates: await prisma.jobApplication.count(),
     taxRates: await prisma.taxRate.count(),
     categories: await prisma.category.count(),
     settings: await prisma.setting.count(),

@@ -117,7 +117,7 @@ export default function TalentProfileModal({ workerId, onClose }: { workerId: st
   return (
     <Modal
       open
-      title={t ? `Hiring profile · ${t.name}` : 'Hiring profile'}
+      title={t ? `Profile · ${t.name}` : 'Profile'}
       subtitle={t?.headline ?? undefined}
       onClose={onClose}
     >

@@ -1,6 +1,6 @@
 // TS types mirroring API_CONTRACT.md entities & responses.
 
-export type Role = 'SUPER_ADMIN' | 'TASK_MANAGER' | 'HR_ADMIN' | 'WORKER' | 'AZM_HR'
+export type Role = 'SUPER_ADMIN' | 'TASK_MANAGER' | 'HR_ADMIN' | 'WORKER'
 
 /** Part-Time staff roles a SUPER_ADMIN can hand out in Staff access. */
 export type StaffRole = 'SUPER_ADMIN' | 'TASK_MANAGER' | 'HR_ADMIN'
@@ -488,75 +488,6 @@ export interface ReleaseAllResponse {
 
 // ===== v2: Hiring, Reports, Settings =====
 
-export type EmploymentType = 'FULL_TIME' | 'PART_TIME' | 'CONTRACT'
-export type JobStatus = 'OPEN' | 'CLOSED'
-export type Stage = 'SCREENING' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED'
-
-export interface Job {
-  id: string
-  title: string
-  department: string
-  location: string
-  employmentType: EmploymentType
-  salaryMin?: number | null
-  salaryMax?: number | null
-  description: string
-  needsCv?: boolean
-  needsCover?: boolean
-  needsPortfolio?: boolean
-  closingDate: string
-  status: JobStatus
-  createdById?: string
-  createdAt?: string
-  // augmented by GET /api/jobs
-  candidateCount?: number
-  /** The partner company AfriZone is hiring for; null = AfriZone itself. */
-  partnerName?: string | null
-  partnerAbout?: string | null
-  /** When a job alert was last sent out. */
-  alertedAt?: string | null
-}
-
-export type AlertAudience = 'MATCHING' | 'EVERYONE' | 'POOL' | 'TOP'
-export type AlertChannel = 'PUSH' | 'EMAIL' | 'SMS' | 'WHATSAPP'
-
-/** GET /api/jobs/:id/alerts */
-export interface JobAlertInfo {
-  audience: AlertAudience
-  alertedAt: string | null
-  preview: { people: number; channels: Record<AlertChannel, number> }
-  /** channel -> status (PENDING | SENDING | SENT | FAILED | SKIPPED) -> count */
-  sent: Partial<Record<AlertChannel, Record<string, number>>>
-}
-
-export interface JobSummary {
-  id: string
-  title: string
-}
-
-export interface Candidate {
-  id: string
-  jobId: string
-  name: string
-  email: string
-  phone?: string | null
-  stage: Stage
-  cvNote?: string | null
-  /** Their cover letter, when the job asked for one. */
-  coverNote?: string | null
-  rating?: number | null
-  createdAt?: string
-  updatedAt?: string
-  /** Set when they applied from the app: their Hiring profile opens from it. */
-  userId?: string | null
-  profile?: { headline: string | null; hasCv: boolean; kycStatus: string } | null
-  /** Partner jobs: when they agreed to share their profile, and when HR did. */
-  shareConsentAt?: string | null
-  sharedAt?: string | null
-  /** AI shortlisting: a suggested fit with reasons. HR still decides. */
-  ai?: { score: number; summary: string; strengths: string[]; gaps: string[]; scoredAt: string } | null
-  job?: JobSummary & { partnerName?: string | null }
-}
 
 export interface TaxRate {
   id: string
@@ -839,26 +770,3 @@ export interface AdminReferrals {
   referrals: AdminReferral[]
 }
 
-export interface TalentPool {
-  id: string
-  name: string
-  note: string | null
-  createdAt: string
-  updatedAt: string
-  memberCount: number
-}
-
-export interface TalentPoolMember {
-  userId: string
-  addedAt: string
-  name: string
-  email: string
-  phone: string | null
-  kycStatus: KycStatus
-  rating: number | null
-  standing: Standing | null
-}
-
-export interface TalentPoolDetail extends Omit<TalentPool, 'memberCount'> {
-  members: TalentPoolMember[]
-}

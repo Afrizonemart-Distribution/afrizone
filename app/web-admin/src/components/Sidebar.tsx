@@ -20,8 +20,6 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Operations',
     items: [
       { to: '/', label: 'Dashboard', icon: 'grid' },
-      // Every staff member: their own leave, pay, documents and claims.
-      { to: '/my-hr', label: 'My HR', icon: 'calendar', roles: ['SUPER_ADMIN', 'HR_ADMIN', 'TASK_MANAGER'] },
       { to: '/tasks', label: 'Tasks', icon: 'tasks' },
       { to: '/applications', label: 'Applications', icon: 'file' },
       { to: '/timesheets', label: 'Timesheets', icon: 'clock' },
@@ -37,8 +35,6 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/workers', label: 'Partimers', icon: 'users' },
       { to: '/verification', label: 'Verification', icon: 'shield' },
       { to: '/identity', label: 'Identity checks', icon: 'lock' },
-      { to: '/hiring', label: 'Hiring', icon: 'briefcase' },
-      { to: '/talent-pools', label: 'Talent pools', icon: 'star' },
       // Part-Time's own staff: added and managed by a Part-Time admin.
       { to: '/staff-access', label: 'Staff access', icon: 'key', roles: ['SUPER_ADMIN'] },
     ],

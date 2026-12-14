@@ -1,5 +1,5 @@
 /**
- * The worker's Hiring profile: the CV they build here, and can share.
+ * The worker's Work profile: the CV they build here, and can share.
  *
  * Three kinds of fact, and the screen never lets one pass for another:
  *   - "Verified by AfriZone": identity, paid work and rating. Computed on the
@@ -158,7 +158,7 @@ export default function TalentProfileScreen() {
           <RefreshControl refreshing={loaded.loading && !!profile} onRefresh={loaded.reload} tintColor={obColors.navy} />
         }
       >
-        <AppBackHeader title="Hiring profile" onBack={() => router.back()} />
+        <AppBackHeader title="Work profile" onBack={() => router.back()} />
         <Text style={styles.subtitle}>Your CV on AfriZone. Employers see it when you apply.</Text>
 
         {!profile && loaded.loading ? (

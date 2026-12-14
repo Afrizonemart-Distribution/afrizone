@@ -87,8 +87,7 @@ model User {
   bio               String?
   /// Comma-separated OpenTo[] (TASKS | HOURLY | CONTRACT | FULL_TIME). "" = not said.
   openTo            String   @default("")
-  /// Job alerts (services/jobAlerts.ts). Email on by default; SMS and
-  /// WhatsApp cost money per message, so they are opt-in.
+  /// Left from job alerts (removed 2026-12-14 with hiring). Unused.
   jobAlertEmail     Boolean  @default(true)
   jobAlertSms       Boolean  @default(false)
   jobAlertWhatsapp  Boolean  @default(false)
@@ -103,7 +102,6 @@ model User {
   tasksCreated        Task[]               @relation("TaskCreatedBy")
   taskTemplates       TaskTemplate[]       @relation("TaskTemplateCreatedBy")
   identitySignals     IdentitySignal[]
-  jobApplications     JobApplication[]
   applications        Application[]
   crewInvites         CrewInvite[]
   referralsMade       Referral[]           @relation("ReferralReferrer")
@@ -125,8 +123,6 @@ model User {
   ratingsReceived     Rating[]             @relation("WorkerRatings")
   ratingsGiven        Rating[]             @relation("RatingsGiven")
   notifications       Notification[]
-  jobAlerts           JobAlert[]
-  talentPools         TalentPoolMember[]
   skills              WorkerSkill[]
   evidence            Evidence[]
   signatures          Signature[]
@@ -346,92 +342,6 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([actorId])
-}
-
-// ── v2: Hiring ────────────────────────────────────────────────────────────────
-
-model Job {
-  id             String   @id @default(cuid())
-  title          String
-  department     String
-  location       String
-  employmentType String // EmploymentType enum (FULL_TIME | PART_TIME | CONTRACT)
-  salaryMin      Int?
-  salaryMax      Int?
-  description    String
-  needsCv        Boolean  @default(true)
-  needsCover     Boolean  @default(false)
-  needsPortfolio Boolean  @default(false)
-  closingDate    DateTime
-  status         String   @default("OPEN") // JobStatus enum (OPEN | CLOSED)
-  createdById    String
-  createdAt      DateTime @default(now())
-  /// The partner company AfriZone is hiring for. Null = AfriZone itself.
-  /// Partners never log in: AfriZone HR posts and screens for them.
-  partnerName    String?
-  /// A line or two about the partner, shown to applicants.
-  partnerAbout   String?
-  /// When job alerts were queued, so a second press doesn't send twice.
-  alertedAt      DateTime?
-
-  candidates JobApplication[]
-  alerts     JobAlert[]
-}
-
-/// One job alert to one person on one channel (EMAIL | SMS | WHATSAPP | PUSH).
-/// Queued by POST /api/jobs/:id/alerts, sent a batch at a time by the
-/// per-minute cron, so a big send never runs inside one request.
-model JobAlert {
-  id        String    @id @default(cuid())
-  jobId     String
-  userId    String
-  channel   String
-  /// PENDING | SENT | FAILED | SKIPPED
-  status    String    @default("PENDING")
-  error     String?
-  createdAt DateTime  @default(now())
-  sentAt    DateTime?
-
-  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([jobId, userId, channel])
-  @@index([status, createdAt])
-}
-
-model JobApplication {
-  id        String   @id @default(cuid())
-  jobId     String
-  name      String
-  email     String
-  phone     String?
-  stage     String   @default("SCREENING") // Stage enum
-  cvNote    String?
-  rating    Float?
-  /// The worker's own account, when they applied from the app with their
-  /// Hiring profile. Null for candidates staff entered by hand.
-  userId    String?
-  /// Their cover letter, when the job asks for one.
-  coverNote String?
-  /// When they agreed AfriZone may share their Hiring profile with the
-  /// partner company (partner jobs only; NDPR consent). Required to share.
-  shareConsentAt DateTime?
-  /// When HR sent the profile to the partner, and who did.
-  sharedAt       DateTime?
-  sharedById     String?
-  /// AI shortlisting (services/ai.ts): a suggested 0-100 fit and the reasons
-  /// (JSON {summary, strengths, gaps}). Orders the board; decides nothing.
-  aiScore        Int?
-  aiNotes        String?
-  aiScoredAt     DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  job  Job   @relation(fields: [jobId], references: [id])
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  @@unique([jobId, userId])
-  @@index([userId])
 }
 
 // ── v2: Settings ──────────────────────────────────────────────────────────────
@@ -1222,31 +1132,4 @@ model IdentityFlag {
 
   @@unique([kind, valueHash])
   @@index([status])
-}
-
-/// A named group of workers HR keeps, e.g. "Verified Lagos drivers"
-/// (routes/talentPools.ts). A job alert can go to one pool.
-model TalentPool {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  note        String?
-  createdById String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  members TalentPoolMember[]
-}
-
-model TalentPoolMember {
-  id        String   @id @default(cuid())
-  poolId    String
-  userId    String
-  addedById String
-  createdAt DateTime @default(now())
-
-  pool TalentPool @relation(fields: [poolId], references: [id], onDelete: Cascade)
-  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([poolId, userId])
-  @@index([userId])
 }

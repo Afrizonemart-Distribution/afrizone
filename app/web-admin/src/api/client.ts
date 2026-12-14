@@ -9,11 +9,6 @@ import type {
   AppStatus,
   AuthSuccess,
   EvidenceReview,
-  Candidate,
-  AlertAudience,
-  JobAlertInfo,
-  TalentPool,
-  TalentPoolDetail,
   Category,
   TaskTemplate,
   ApproveBody,
@@ -24,7 +19,6 @@ import type {
   DisputeStatus,
   Funding,
   HealthConfig,
-  Job,
   KycDocument,
   LoginResponse,
   PasswordForgotResponse,
@@ -34,7 +28,6 @@ import type {
   ReleaseAllResponse,
   ReportsSummary,
   SearchResults,
-  Stage,
   Tier,
   Task,
   CreateTaskBody,
@@ -348,61 +341,6 @@ export const api = {
       `/workers/${id}/rate`,
       { method: 'POST', body },
     ),
-
-  // ===== v2: Hiring =====
-  jobs: (signal?: AbortSignal) => request<Job[]>('/jobs', { signal }),
-  createJob: (body: Partial<Job>) =>
-    request<Job>('/jobs', { method: 'POST', body }),
-  job: (id: string, signal?: AbortSignal) =>
-    request<Job & { candidates: Candidate[] }>(`/jobs/${id}`, { signal }),
-  patchJob: (id: string, body: Partial<Job>) =>
-    request<Job>(`/jobs/${id}`, { method: 'PATCH', body }),
-  candidates: (jobId?: string, signal?: AbortSignal) =>
-    request<Candidate[]>(
-      `/candidates${jobId ? `?jobId=${encodeURIComponent(jobId)}` : ''}`,
-      { signal },
-    ),
-  createCandidate: (body: {
-    jobId: string
-    name: string
-    email: string
-    phone?: string
-    cvNote?: string
-  }) => request<Candidate>('/candidates', { method: 'POST', body }),
-  moveCandidate: (id: string, stage: Stage) =>
-    request<Candidate>(`/candidates/${id}/move`, { method: 'POST', body: { stage } }),
-  /** Record that a consenting applicant's profile went to the partner company. */
-  /** AI reads this job's app applicants and suggests a score with reasons. */
-  shortlistJob: (id: string, rescore = false) =>
-    request<{ scored: number; remaining: number; error?: string | null }>(`/jobs/${id}/shortlist`, {
-      method: 'POST',
-      body: { rescore },
-    }),
-  shareCandidate: (id: string) =>
-    request<Candidate>(`/candidates/${id}/share`, { method: 'POST' }),
-  jobAlerts: (id: string, audience: AlertAudience, poolId?: string, signal?: AbortSignal) =>
-    request<JobAlertInfo>(
-      `/jobs/${id}/alerts?audience=${audience}${poolId ? `&poolId=${encodeURIComponent(poolId)}` : ''}`,
-      { signal },
-    ),
-  sendJobAlerts: (id: string, audience: AlertAudience, poolId?: string) =>
-    request<{ audience: AlertAudience; people: number; queued: number }>(`/jobs/${id}/alerts`, {
-      method: 'POST',
-      body: { audience, poolId },
-    }),
-
-  // Talent pools (HR)
-  talentPools: (signal?: AbortSignal) => request<TalentPool[]>('/talent-pools', { signal }),
-  talentPool: (id: string, signal?: AbortSignal) => request<TalentPoolDetail>(`/talent-pools/${id}`, { signal }),
-  createTalentPool: (name: string, note?: string) =>
-    request<TalentPool>('/talent-pools', { method: 'POST', body: { name, note } }),
-  updateTalentPool: (id: string, body: { name?: string; note?: string }) =>
-    request<TalentPool>(`/talent-pools/${id}`, { method: 'PATCH', body }),
-  deleteTalentPool: (id: string) => request<void>(`/talent-pools/${id}`, { method: 'DELETE' }),
-  addTalentPoolMembers: (id: string, userIds: string[]) =>
-    request<{ added: number; skipped: number }>(`/talent-pools/${id}/members`, { method: 'POST', body: { userIds } }),
-  removeTalentPoolMember: (id: string, userId: string) =>
-    request<void>(`/talent-pools/${id}/members/${userId}`, { method: 'DELETE' }),
 
   // Disputes (admin)
   disputes: (status?: DisputeStatus | 'ALL', signal?: AbortSignal) =>

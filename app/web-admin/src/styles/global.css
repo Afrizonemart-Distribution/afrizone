@@ -150,7 +150,7 @@ a {
    the standard rounded radius elsewhere: a signature asymmetric shape
    used everywhere .glass is used (cards, panels, tables, modals). No
    overflow:hidden here: .glass wraps popovers/menus/dropdowns in several
-   places (e.g. Hiring's kc-menu) that must not be clipped. */
+   places (e.g. a dropdown menu) that must not be clipped. */
 /* No longer literally glass: an opaque white card, separated from the sand
    ground by a warm hairline and a soft shadow rather than by translucency.
    The class name is kept because it has 53 call sites and still means "the
