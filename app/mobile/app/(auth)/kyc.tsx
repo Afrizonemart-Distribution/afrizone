@@ -498,16 +498,16 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
   rail: { gap: 8, marginBottom: 18 },
   railHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  railCount: { color: obColors.goldDeep, fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold' },
-  railLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
+  railCount: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  railLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   railBar: { flexDirection: 'row', gap: 4 },
   railSeg: { flex: 1, height: 5, borderRadius: 100, backgroundColor: obColors.line },
   railSegOn: { backgroundColor: obColors.goldDeep },
 
   h1: { fontSize: 20, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, textAlign: 'center' },
   h2: { fontSize: 16.5, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
-  fieldLabel: { fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
-  muted: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5, lineHeight: 21, textAlign: 'center' },
+  fieldLabel: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
+  muted: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, lineHeight: 21, textAlign: 'center' },
 
   tierCard: { backgroundColor: obColors.white, borderWidth: 1.3, borderColor: obColors.line, borderRadius: 14, padding: 14, gap: 8 },
   tierCardSel: { borderColor: obColors.goldDeep, backgroundColor: obColors.roleSelectedBg },
@@ -532,8 +532,8 @@ const styles = StyleSheet.create({
     borderBottomColor: obColors.line,
     gap: 16,
   },
-  reviewLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5 },
-  reviewValue: { color: obColors.text, fontSize: 13.5, fontFamily: 'PlusJakartaSans_700Bold', flexShrink: 1, textAlign: 'right' },
+  reviewLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14 },
+  reviewValue: { color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold', flexShrink: 1, textAlign: 'right' },
 
   submitted: { alignItems: 'center', gap: 12, paddingTop: 40 },
 
@@ -550,8 +550,8 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 13,
   },
-  bankPickerText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.text, flex: 1 },
-  acctHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut, marginTop: -8 },
+  bankPickerText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.text, flex: 1 },
+  acctHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: -8 },
 
   backdrop: { flex: 1, backgroundColor: obColors.scrim },
   pickerSheet: {
@@ -565,5 +565,5 @@ const styles = StyleSheet.create({
   pickerTitle: { fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginBottom: 8 },
   bankItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 },
   bankItemActive: { backgroundColor: obColors.roleSelectedBg, marginHorizontal: -20, paddingHorizontal: 20 },
-  bankItemText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, color: obColors.text },
+  bankItemText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.text },
 });

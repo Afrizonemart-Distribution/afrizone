@@ -24,5 +24,5 @@ export default function Splash() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingBottom: 56 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tagline: { color: colors.onNavyMuted, fontSize: 14, fontWeight: '500' },
+  tagline: { color: colors.onNavyMuted, fontSize: 16, fontWeight: '500' },
 });

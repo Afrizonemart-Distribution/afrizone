@@ -43,5 +43,5 @@ export default function KycIntroScreen() {
 const styles = StyleSheet.create({
   list: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  rowText: { color: obColors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, flex: 1, lineHeight: 19 },
+  rowText: { color: obColors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, flex: 1, lineHeight: 23 },
 });

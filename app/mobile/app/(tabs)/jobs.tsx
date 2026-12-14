@@ -151,7 +151,7 @@ function OpportunityCard({ o }: { o: Opportunity }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
   title: { fontSize: 19, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
-  sub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, color: obColors.textMut, marginTop: 2 },
+  sub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: 2 },
   card: {
     backgroundColor: obColors.white,
     borderWidth: 1,
@@ -160,13 +160,13 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  cardTitle: { flex: 1, fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  cardTitle: { flex: 1, fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
   pay: { fontSize: 13, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
-  co: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut, marginTop: 2 },
+  co: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, gap: 8 },
   metaRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', flex: 1 },
   tag: {
-    fontSize: 10.5,
+    fontSize: 13,
     fontFamily: 'PlusJakartaSans_700Bold',
     color: obColors.navy,
     backgroundColor: obColors.sand,
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.3,
     borderColor: obColors.navy,
   },
-  applyText: { fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy },
+  applyText: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy },
   applyDone: { borderColor: obColors.forest, backgroundColor: obColors.mgreenBg },
   applyDoneText: { color: obColors.forest },
 });

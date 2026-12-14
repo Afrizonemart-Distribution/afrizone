@@ -115,18 +115,18 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  score: { color: obColors.textMut, fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold' },
-  taskTitle: { color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_800ExtraBold', lineHeight: 19 },
+  score: { color: obColors.textMut, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  taskTitle: { color: obColors.text, fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', lineHeight: 23 },
   note: {
     color: obColors.text,
-    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13,
     lineHeight: 18,
     backgroundColor: obColors.sand,
     borderRadius: 10,
     padding: 10,
     marginTop: 4,
   },
-  date: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, marginTop: 4 },
+  date: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginTop: 4 },
 
   aggCard: {
     alignItems: 'center',
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 12,
   },
-  aggScore: { color: obColors.navy, fontSize: 40, fontFamily: 'PlusJakartaSans_800ExtraBold', lineHeight: 44, marginTop: 6 },
-  aggLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
-  aggCount: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 4 },
+  aggScore: { color: obColors.navy, fontSize: 40, fontFamily: 'PlusJakartaSans_800ExtraBold', lineHeight: 48, marginTop: 6 },
+  aggLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
+  aggCount: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginTop: 4 },
 });

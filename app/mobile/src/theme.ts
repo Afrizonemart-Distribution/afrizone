@@ -149,9 +149,9 @@ export const shadow = {
 export const type = {
   // sizes from the §1.4 scale
   size: {
-    xs: 12,
+    xs: 13,
     sm: 13,
-    base: 14,
+    base: 16,
     md: 16,
     lg: 18,
     xl: 20,

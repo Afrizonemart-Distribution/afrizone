@@ -259,10 +259,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   off: { opacity: 0.5 },
-  cardTitle: { color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_800ExtraBold' },
-  body: { color: obColors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5, lineHeight: 19 },
-  hint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, lineHeight: 17 },
-  warn: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12 },
+  cardTitle: { color: obColors.text, fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  body: { color: obColors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, lineHeight: 19 },
+  hint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 17 },
+  warn: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   link: { color: obColors.navy, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   dates: { flexDirection: 'row', gap: 10 },
   input: {
@@ -272,6 +272,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     color: obColors.text,
-    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14,
   },
 });

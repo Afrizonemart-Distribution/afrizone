@@ -167,10 +167,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { flex: 1, fontSize: 14.5, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  title: { flex: 1, fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#D92D20' },
   body: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 19 },
-  label: { fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
+  label: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: {
     borderWidth: 1,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     padding: 12,
     minHeight: 80,
     color: obColors.text,
-    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14,
     textAlignVertical: 'top',
   },
 });

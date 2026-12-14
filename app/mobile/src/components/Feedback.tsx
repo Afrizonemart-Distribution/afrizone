@@ -134,5 +134,5 @@ const styles = StyleSheet.create({
   },
   bannerBody: { flex: 1, gap: 2 },
   bannerTitle: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: type.size.base },
-  bannerMsg: { color: colors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: type.size.sm, lineHeight: 18 },
+  bannerMsg: { color: colors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: type.size.base, lineHeight: 22 },
 });

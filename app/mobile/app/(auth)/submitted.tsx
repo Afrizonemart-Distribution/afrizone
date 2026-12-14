@@ -43,6 +43,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg, justifyContent: 'space-between', padding: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   title: { fontSize: 20, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, textAlign: 'center' },
-  body: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, color: obColors.textMut, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
+  body: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.textMut, textAlign: 'center', lineHeight: 23, maxWidth: 300 },
   footer: { paddingBottom: 12 },
 });

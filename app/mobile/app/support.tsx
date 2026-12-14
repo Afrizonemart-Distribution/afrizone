@@ -190,8 +190,8 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.card,
     padding: 16,
   },
-  contactTitle: { color: obColors.navy, fontSize: 15.5, fontFamily: 'PlusJakartaSans_800ExtraBold' },
-  contactSub: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 18 },
+  contactTitle: { color: obColors.navy, fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  contactSub: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 18 },
   contactRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   contactBtn: {
     flex: 1,
@@ -203,10 +203,10 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.btn,
     minHeight: 48,
   },
-  contactBtnText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13.5 },
+  contactBtnText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 14 },
   faqHeader: {
     color: obColors.navy,
-    fontSize: 15.5,
+    fontSize: 16,
     fontFamily: 'PlusJakartaSans_800ExtraBold',
     marginTop: 24,
     marginBottom: 10,
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   faqQ: {
     flex: 1,
     color: obColors.text,
-    fontSize: 13.5,
+    fontSize: 14,
     fontFamily: 'PlusJakartaSans_700Bold',
     lineHeight: 19,
   },
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: obColors.textMut,
-    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
   },

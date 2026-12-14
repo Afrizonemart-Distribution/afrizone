@@ -354,9 +354,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24 },
-  eyebrow: { fontSize: 11, fontFamily: 'PlusJakartaSans_600SemiBold', color: obColors.textMut },
+  eyebrow: { fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold', color: obColors.textMut },
   title: { fontSize: 22, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 2 },
-  subtitle: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, color: obColors.textMut, lineHeight: 20, marginTop: 6 },
+  subtitle: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.textMut, lineHeight: 23, marginTop: 6 },
   fields: { gap: 16, marginTop: 22 },
   footer: { paddingHorizontal: 20, paddingTop: 10, gap: 10 },
 
@@ -370,10 +370,10 @@ const styles = StyleSheet.create({
   },
   btnOutline: { borderWidth: 1.5, borderColor: obColors.navy, backgroundColor: 'transparent' },
   btnDisabled: { opacity: 0.5 },
-  btnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 15.5, color: obColors.navy },
+  btnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 16, color: obColors.navy },
   btnTextOutline: { color: obColors.navy },
 
-  fieldLabel: { fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
+  fieldLabel: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   field: {
     backgroundColor: obColors.white,
     borderWidth: 1,
@@ -385,8 +385,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  fieldInput: { flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.text, paddingVertical: 0 },
-  fieldHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut, lineHeight: 16 },
+  fieldInput: { flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.text, paddingVertical: 0 },
+  fieldHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, lineHeight: 19 },
 
   roleCard: {
     flexDirection: 'row',
@@ -407,8 +407,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roleTitle: { fontSize: 15, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
-  roleBlurb: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, color: obColors.textMut, marginTop: 2 },
+  roleTitle: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  roleBlurb: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.textMut, marginTop: 2 },
 
   chip: {
     paddingHorizontal: 13,
@@ -455,5 +455,5 @@ const styles = StyleSheet.create({
   },
   modalClose: { position: 'absolute', top: 12, right: 12, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: obColors.sand },
   modalTitle: { fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, textAlign: 'center', marginTop: 4 },
-  modalMessage: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, textAlign: 'center', lineHeight: 19 },
+  modalMessage: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.textMut, textAlign: 'center', lineHeight: 22 },
 });

@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   },
   metaTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   category: {
-    fontSize: 10.5,
+    fontSize: 13,
     fontFamily: 'PlusJakartaSans_700Bold',
     color: obColors.navy,
     backgroundColor: obColors.sand,
@@ -193,13 +193,13 @@ const styles = StyleSheet.create({
     lineHeight: 23,
   },
   signedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  signedText: { flex: 1, color: obColors.forest, fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold' },
-  pendingText: { flex: 1, color: obColors.amberInk, fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold' },
+  signedText: { flex: 1, color: obColors.forest, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  pendingText: { flex: 1, color: obColors.amberInk, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   sections: { gap: 20 },
   section: { gap: 5 },
   sectionHeading: {
     color: obColors.navy,
-    fontSize: 14.5,
+    fontSize: 16,
     fontFamily: 'PlusJakartaSans_800ExtraBold',
     letterSpacing: 0.1,
   },
@@ -212,8 +212,8 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     gap: 8,
   },
-  footerHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, textAlign: 'center', lineHeight: 16 },
-  label: { color: obColors.textMut, fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold' },
+  footerHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  label: { color: obColors.textMut, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   signatureInput: {
     minHeight: 50,
     backgroundColor: obColors.white,
@@ -232,5 +232,5 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
   },
-  signedFooterText: { color: obColors.forest, fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 14 },
+  signedFooterText: { color: obColors.forest, fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 16 },
 });

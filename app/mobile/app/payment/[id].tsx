@@ -310,11 +310,11 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  rowLabel: { flex: 1, color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5 },
+  rowLabel: { flex: 1, color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14 },
   separator: { height: 1, backgroundColor: obColors.line },
   dividerFull: { height: 2, backgroundColor: obColors.line },
 
-  meta: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 12, marginBottom: 22 },
+  meta: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginTop: 12, marginBottom: 22 },
 
   disputeSection: { gap: 12 },
 
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 2,
   },
-  amountLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, marginBottom: 2 },
+  amountLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginBottom: 2 },
   amountValue: { color: obColors.navy, fontSize: 19, fontFamily: 'PlusJakartaSans_800ExtraBold' },
   inputLabel: { color: obColors.text, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13, marginTop: 2 },
   input: {
@@ -344,13 +344,13 @@ const styles = StyleSheet.create({
     borderColor: obColors.line,
     borderRadius: obRadii.field,
     padding: 14,
-    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16,
     color: obColors.text,
     backgroundColor: obColors.white,
     minHeight: 96,
   },
-  inputHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11.5 },
-  inputError: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
+  inputHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
+  inputError: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   doneWrap: { gap: 10, alignItems: 'center', paddingVertical: 8 },
   doneIcon: {
     width: 64,

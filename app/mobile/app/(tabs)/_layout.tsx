@@ -54,7 +54,7 @@ export default function TabsLayout() {
           // before - nothing else in the restyled app carries that shadow now.
           borderTopWidth: 1,
           borderTopColor: obColors.line,
-          height: 70 + insets.bottom,
+          height: 78 + insets.bottom,
           paddingBottom: 10 + insets.bottom,
           paddingTop: 8,
         },
@@ -72,7 +72,7 @@ export default function TabsLayout() {
         // restyle, with more room than before: the 26px wrap (3px bar + 2px +
         // a 20px icon) plus a 14px label line is 40px inside a 52px content
         // box, where it used to be 42. Keep the explicit lineHeight.
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: 'PlusJakartaSans_700Bold' },
+        tabBarLabelStyle: { fontSize: 13, lineHeight: 17, fontFamily: 'PlusJakartaSans_700Bold' },
       }}
     >
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />

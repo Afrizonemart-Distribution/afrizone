@@ -404,7 +404,7 @@ function SheetGroup({ label, children }: { label: string; children: React.ReactN
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
-  eyebrow: { fontSize: 12.5, color: obColors.textMut, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  eyebrow: { fontSize: 13, color: obColors.textMut, fontFamily: 'PlusJakartaSans_600SemiBold' },
   greetingName: { fontSize: 21, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 2 },
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   stack: { gap: 10, marginBottom: 20 },
@@ -418,9 +418,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  activeChipText: { color: obColors.goldDeep, fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold' },
+  activeChipText: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   clearChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: obColors.line },
-  clearChipText: { color: obColors.textMut, fontSize: 12, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  clearChipText: { color: obColors.textMut, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
 });
 
 const sheetStyles = StyleSheet.create({
@@ -436,7 +436,7 @@ const sheetStyles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   title: { fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
   clearLink: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
-  groupLabel: { fontSize: 11.5, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut, marginLeft: 2 },
+  groupLabel: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut, marginLeft: 2 },
   primaryBtn: {
     minHeight: 50,
     borderRadius: obRadii.btn,
@@ -445,5 +445,5 @@ const sheetStyles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  primaryBtnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 14, color: obColors.navyPress },
+  primaryBtnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 16, color: obColors.navyPress },
 });

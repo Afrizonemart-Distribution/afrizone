@@ -286,10 +286,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  title: { color: obColors.navy, fontSize: 14.5, fontFamily: 'PlusJakartaSans_800ExtraBold' },
-  subtitle: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 2, lineHeight: 17 },
+  title: { color: obColors.navy, fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  subtitle: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginTop: 2, lineHeight: 17 },
   block: { marginTop: 22, gap: 14 },
-  body: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5, lineHeight: 20 },
+  body: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, lineHeight: 20 },
   qrCard: {
     alignItems: 'center',
     gap: 8,
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   qr: { width: 200, height: 200, borderRadius: obRadii.field, backgroundColor: obColors.white },
   secretLabel: {
     color: obColors.textMut,
-    fontSize: 10.5,
+    fontSize: 13,
     fontFamily: 'PlusJakartaSans_700Bold',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   },
   secret: {
     color: obColors.text,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'JetBrainsMono_500Medium',
     letterSpacing: 1,
   },
@@ -326,5 +326,5 @@ const styles = StyleSheet.create({
     backgroundColor: obColors.dangerBg,
   },
   dangerBtnDisabled: { opacity: 0.5 },
-  dangerBtnText: { color: obColors.dangerInk, fontSize: 15, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  dangerBtnText: { color: obColors.dangerInk, fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold' },
 });

@@ -153,5 +153,5 @@ const styles = StyleSheet.create({
     borderBottomColor: obColors.line,
     backgroundColor: obColors.mgreenBg,
   },
-  paymentLinkText: { flex: 1, fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.mgreenInk },
+  paymentLinkText: { flex: 1, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.mgreenInk },
 });
