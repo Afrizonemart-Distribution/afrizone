@@ -7,7 +7,8 @@
 > is handled in the AfriZoneMart storefront instead. What still runs:
 > `stock.low` and `listing.needs_media` intake, the event ledger, and payouts
 > through Mart (services/martPayout.ts). The tables (Organization, Delivery,
-> StoreAudit, CourierProfile, CourierPresence) are kept, unused. The rest of
+> StoreAudit, CourierProfile, CourierPresence) were dropped in migration 0043
+> (2026-12-14), all empty at the time. The rest of
 > this document describes the design as it was built, for the record.
 
 **Status: both halves are built on the PartTime side and neither has been

@@ -59,10 +59,8 @@ see §12.
 | `AuditLog` | Who did what. Actor may be a person **or** a system/webhook/integration |
 
 ### Businesses
-| Model | Purpose |
-|---|---|
-| `Organization` | A store **or** a courier company, discriminated by `kind` |
-| `OrganizationMember` | Which people may act for which business, with `OWNER`/`STAFF` standing |
+None. Partner stores and courier companies were removed (code in #49, tables in
+migration 0043, 2026-12-14). Part Time works with individual Taskers only.
 
 ### Work
 | Model | Purpose |

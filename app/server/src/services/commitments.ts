@@ -56,7 +56,7 @@ export function commitmentLabel(state: string): string {
   return LABELS[state as CommitmentState] ?? state;
 }
 
-export type CommitmentReason = "TASK_PAY" | "ORDER_FULFILMENT" | "DELIVERY_FEE" | "RETAINER";
+export type CommitmentReason = "TASK_PAY" | "RETAINER";
 
 /**
  * Ring-fence pay for an engagement that has just gone live.

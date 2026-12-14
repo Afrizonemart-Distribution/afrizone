@@ -14,7 +14,7 @@ const prisma = new PrismaClient();
 // parents before children, so FK references always exist by insert time.
 const TABLES_CHILD_TO_PARENT = [
   "AuditLog",
-  // Commitment FKs Contract, Organization AND User, so it is the most-child row
+  // Commitment FKs Contract AND User, so it is the most-child row
   // here and clears first.
   //
   // This list doubles as the INSERT order in reverse, and that ordering is
@@ -22,12 +22,6 @@ const TABLES_CHILD_TO_PARENT = [
   // but D1 does NOT honour it - a row inserted before its parent fails with a
   // plain FOREIGN KEY constraint error and takes the whole seed down.
   "Commitment",
-  // StoreAudit FKs Organization, Task AND User, so it clears before all three.
-  "StoreAudit",
-  // Delivery FKs Organization AND Task, so it clears before both. Added with
-  // migration 0019 - see the CourierProfile note below for what leaving a new
-  // foreign-keyed table out of this list costs to diagnose.
-  "Delivery",
   // Task requirements, before Task and before the two catalogues they point at.
   "TaskSkillRequirement",
   "TaskCredentialRequirement",
@@ -39,11 +33,9 @@ const TABLES_CHILD_TO_PARENT = [
   // for the same reason as everything else in this list: without it, a re-seed
   // leaves the previous run's rows behind, which is exactly the kind of
   // leftover that makes a "clean" database behave unaccountably.
-  // CourierProfile FKs User, so it clears before it. Added with migration 0018:
-  // a new table with a foreign key that is missing from this list makes the
+  // A new table with a foreign key that is missing from this list makes the
   // seed fail with a bare "FOREIGN KEY constraint failed" and no table name,
   // which is a genuinely slow thing to diagnose.
-  "CourierProfile",
   "Notification",
   "ClockEvent",
   "Withdrawal",
@@ -57,13 +49,6 @@ const TABLES_CHILD_TO_PARENT = [
   "Timesheet",
   "Application",
   "Task",
-  // OrganizationMember references BOTH Organization and User, so it clears
-  // before either. Organization itself has no FK out, but must still precede
-  // User here only because this list doubles as the dump order in reverse -
-  // Organization rows have to be restored before the memberships pointing at
-  // them.
-  "OrganizationMember",
-  "Organization",
   "PasswordReset",
   "OtpCode",
   "User",
@@ -131,8 +116,7 @@ async function main() {
   // Clear existing data (idempotent re-seed). Order respects FKs.
   await prisma.auditLog.deleteMany();
   // v3 tables (delete before payments/tasks/users they reference)
-  // Commitment FKs Contract, Organization AND User, so it clears before all three.
-  await prisma.storeAudit.deleteMany();
+  // Commitment FKs Contract AND User, so it clears before both.
   await prisma.commitment.deleteMany();
   await prisma.clockEvent.deleteMany();
   await prisma.withdrawal.deleteMany();
@@ -156,10 +140,6 @@ async function main() {
   await prisma.taskSkillRequirement.deleteMany();
   await prisma.taskCredentialRequirement.deleteMany();
   await prisma.task.deleteMany();
-  // organizations: OrganizationMember FKs BOTH Organization and User, so it
-  // clears before either
-  await prisma.organizationMember.deleteMany();
-  await prisma.organization.deleteMany();
   // auth tables (PasswordReset FKs User; OtpCode is standalone but clear too)
   await prisma.passwordReset.deleteMany();
   await prisma.otpCode.deleteMany();
@@ -668,176 +648,8 @@ async function main() {
     await prisma.skill.create({ data: { ...sk, active: true } });
   }
 
-  // ── Demo organizations: one store, one courier company ───────────────────
-  //
-  // Two members on the store on purpose, an OWNER and a STAFF. One member would
-  // demo just as well and would prove nothing: the reason Organization exists as
-  // its own table rather than as a User row is precisely that a business has
-  // several people and one bank account, and a single-member fixture is
-  // indistinguishable from the shape it replaces.
-  //
-  // The courier company exists for the same reason at the other end - it is the
-  // only thing that demonstrates `kind` actually separates two businesses rather
-  // than being a column nobody reads.
-  //
-  // Both ACTIVE so they are usable straight after a seed. Real ones default
-  // PENDING and are approved by Afrizone.
-  const demoStore = await prisma.organization.create({
-    data: {
-      kind: "STORE",
-      name: "Ikeja City Mart",
-      slug: "ikeja-city-mart",
-      phone: "+2348030000101",
-      email: "ikeja@afrizonemart.com",
-      address: "Ikeja City Mall, Alausa, Lagos",
-      lat: 6.6018,
-      lng: 3.3515,
-      // On the STORE, not on either member. This is the whole point.
-      bankAccountNumber: "0123456789",
-      bankCode: "058",
-      bankName: "GTBank",
-      bankMasked: "****6789",
-      status: "ACTIVE",
-    },
-  });
-  const storeOwner = await prisma.user.create({
-    data: {
-      name: "Chidi Nwosu",
-      email: "chidi.nwosu@afrizonemart.com",
-      passwordHash: workerHash,
-      role: "WORKER",
-      accountType: "STORE",
-      tiers: "",
-      kycStatus: "VERIFIED",
-      location: "Lagos, NG",
-    },
-  });
-  const storeStaff = await prisma.user.create({
-    data: {
-      name: "Blessing Adeyemi",
-      email: "blessing.adeyemi@afrizonemart.com",
-      passwordHash: workerHash,
-      role: "WORKER",
-      accountType: "STORE",
-      tiers: "",
-      kycStatus: "VERIFIED",
-      location: "Lagos, NG",
-    },
-  });
-  await prisma.organizationMember.create({
-    data: { organizationId: demoStore.id, userId: storeOwner.id, role: "OWNER" },
-  });
-  await prisma.organizationMember.create({
-    data: { organizationId: demoStore.id, userId: storeStaff.id, role: "STAFF" },
-  });
-
-  const demoCourierCo = await prisma.organization.create({
-    data: {
-      kind: "COURIER",
-      name: "Lagos Swift Riders",
-      slug: "lagos-swift-riders",
-      phone: "+2348030000102",
-      email: "dispatch@lagosswift.ng",
-      address: "12 Allen Avenue, Ikeja, Lagos",
-      lat: 6.6018,
-      lng: 3.3421,
-      bankAccountNumber: "9876543210",
-      bankCode: "058",
-      bankName: "GTBank",
-      bankMasked: "****3210",
-      status: "ACTIVE",
-    },
-  });
-  const courierOwner = await prisma.user.create({
-    data: {
-      name: "Emeka Okafor",
-      email: "emeka.okafor@lagosswift.ng",
-      passwordHash: workerHash,
-      role: "WORKER",
-      accountType: "COURIER",
-      tiers: "DISPATCH",
-      kycStatus: "VERIFIED",
-      location: "Lagos, NG",
-    },
-  });
-  // A rider employed by the company. Note they are a member of an org AND carry
-  // accountType COURIER - the two are independent, and an individual courier
-  // with no company looks exactly the same minus the membership row. Every
-  // courier flow has to work for both.
-  const courierRider = await prisma.user.create({
-    data: {
-      name: "Yusuf Bello",
-      email: "yusuf.bello@lagosswift.ng",
-      passwordHash: workerHash,
-      role: "WORKER",
-      accountType: "COURIER",
-      tiers: "DISPATCH",
-      kycStatus: "VERIFIED",
-      location: "Lagos, NG",
-    },
-  });
-  await prisma.organizationMember.create({
-    data: { organizationId: demoCourierCo.id, userId: courierOwner.id, role: "OWNER" },
-  });
-  await prisma.organizationMember.create({
-    data: { organizationId: demoCourierCo.id, userId: courierRider.id, role: "STAFF" },
-  });
-
-  // ── More of the network, so the map is a map ──────────────────────────────
-  //
-  // These carry no members and no bank details, deliberately: they exist to be
-  // PLACES. One store is not a network, and a map with a single pin cannot show
-  // the two things the screen is for - relative distance, and the gap below.
-  //
-  // Ibadan is 120km out on purpose. Every fixture inside Lagos makes any
-  // distance bug look like a rounding error; one far node makes it obvious.
-  await prisma.organization.createMany({
-    data: [
-      {
-        kind: "STORE",
-        name: "Yaba Market Hub",
-        slug: "yaba-market-hub",
-        address: "6 Commercial Avenue, Yaba, Lagos",
-        lat: 6.5095,
-        lng: 3.3711,
-        status: "ACTIVE",
-      },
-      {
-        kind: "STORE",
-        name: "Lekki Phase 1 Depot",
-        slug: "lekki-phase-1-depot",
-        address: "14 Admiralty Way, Lekki Phase 1, Lagos",
-        lat: 6.4433,
-        lng: 3.4726,
-        status: "ACTIVE",
-      },
-      {
-        kind: "STORE",
-        name: "Ibadan Gate Store",
-        slug: "ibadan-gate-store",
-        address: "Ring Road, Ibadan, Oyo",
-        lat: 7.3775,
-        lng: 3.947,
-        status: "ACTIVE",
-      },
-      {
-        // APPROVED AND UNPLACEABLE, and that is the fixture. It can take work,
-        // it just cannot be navigated to, and it is invisible on the map. The
-        // seed carries one so the "not shown" warning is exercised by default
-        // rather than discovered when a courier cannot find a shop.
-        kind: "STORE",
-        name: "Apapa Wharf Store",
-        slug: "apapa-wharf-store",
-        address: "Wharf Road, Apapa, Lagos",
-        status: "ACTIVE",
-      },
-    ],
-  });
-
-  // Credential types, including the auditor accreditation that
-  // services/storeAudit.ts looks up BY SLUG when generating an inspection task.
-  // Without that row the task is created ungated, which is worse than not
-  // creating one, and the service says so loudly in the audit trail.
+  // Credential types, so the review desk and the task requirements picker
+  // are not empty on first run.
   for (const ct of CREDENTIAL_TYPES) {
     await prisma.credentialType.create({ data: { ...ct, active: true } });
   }
@@ -897,8 +709,6 @@ async function main() {
     candidates: await prisma.jobApplication.count(),
     taxRates: await prisma.taxRate.count(),
     categories: await prisma.category.count(),
-    organizations: await prisma.organization.count(),
-    orgMembers: await prisma.organizationMember.count(),
     settings: await prisma.setting.count(),
     clockEvents: await prisma.clockEvent.count(),
     withdrawals: await prisma.withdrawal.count(),
