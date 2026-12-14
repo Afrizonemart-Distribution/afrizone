@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  fieldBoxText: { fontSize: 15, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  fieldBoxText: { fontSize: 15, fontFamily: 'JetBrainsMono_500Medium', color: obColors.text },
   amountBox: {
     flexDirection: 'row',
     alignItems: 'center',

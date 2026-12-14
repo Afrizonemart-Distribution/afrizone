@@ -51,7 +51,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How long does a withdrawal take?',
-    a: 'Withdrawals are processed via Paystack and typically arrive within 1 business day (T+1). You\'ll receive a notification when the transfer is complete.',
+    a: 'Once a withdrawal is approved, we send it to your bank through Squad, AfriZoneMart\'s payment partner. It usually arrives within 1 business day. We tell you as soon as the money is paid into your account.',
   },
   {
     q: 'I forgot my password. What do I do?',

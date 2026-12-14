@@ -15,12 +15,12 @@
  *
  * Legibility rules still hold:
  *   - FILL-ONLY tokens (never small text on light): `clay`/`gold`, `money`
- *     (Loom Green, 2.3:1 on white), `amber`, `danger` is safe (6.6:1) but
+ *     (Loom Green, 2.11:1 on Paper), `amber`, `danger` is safe (6.6:1) but
  *     keep using `dangerInk` for type.
- *   - Their ink twins carry words: `moneyInk` (Field Green, 5.4:1 on white),
- *     `goldInk` (Amber Deep, 5.0:1), `dangerInk`.
- *   - `textMuted` (#4A5068) is the one secondary tone on light: 7.9:1 on
- *     Paper, 8.5:1 on white.
+ *   - Their ink twins carry words: `moneyInk` (Field Green, 4.95:1 on Paper),
+ *     `goldInk` (Amber Deep, 4.59:1 on Paper), `dangerInk`.
+ *   - `textMuted` is Graphite #3B4257, the one secondary tone on light:
+ *     9.16:1 on Paper.
  *   - Ink on amber is navy, never white.
  */
 
@@ -53,7 +53,7 @@ export const colors = {
   white: '#FFFFFF',
   line: '#E4E0D3', // hairline, decorative - never a state
   text: '#14143A', // primary ink
-  textMuted: '#4A5068', // the ONLY secondary tone on light
+  textMuted: '#3B4257', // Graphite: the ONLY secondary tone on light (9.16:1 on Paper)
   onNavyMuted: '#B4B7D3', // secondary ink on navy grounds only
   scrim: 'rgba(10,10,40,0.45)', // behind sheets and modals
   moneyVeil: 'rgba(47,194,122,0.18)', // Loom Green on a dark ground
@@ -63,7 +63,7 @@ export const colors = {
   amberSoft: '#FCEFD9',
   pendingSoft: '#E6E6F3',
   pendingInk: '#000066',
-  pendingInkMuted: '#4A5068',
+  pendingInkMuted: '#3B4257',
   pendingLine: '#D5D6EA', // decorative edge, never a state
   indigoSoft: '#E6E6F3',
   moneySoft: '#E2F2E9',
@@ -190,6 +190,8 @@ export const fontFamily = {
   semibold: 'PlusJakartaSans_600SemiBold',
   medium: 'PlusJakartaSans_500Medium',
   regular: 'PlusJakartaSans_400Regular',
+  /** JetBrains Mono (brand book §11): references, IDs, bank details, codes. */
+  mono: 'JetBrainsMono_500Medium',
 } as const;
 
 export type Theme = {

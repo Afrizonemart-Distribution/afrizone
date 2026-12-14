@@ -23,7 +23,7 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.root}>
       <View style={styles.center}>
-        <Logo size={56} tone="dark" overlap />
+        <Logo size={42} layout="stacked" ground="dark" />
         <Text style={styles.title}>Let's get started!</Text>
         <Text style={styles.sub}>Pick up paid shifts near you, clock in from your phone and get paid to your bank.</Text>
       </View>

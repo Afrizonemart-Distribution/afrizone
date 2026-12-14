@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   codeLabel: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut },
-  code: { fontSize: 32, letterSpacing: 6, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  code: { fontSize: 30, letterSpacing: 4, fontFamily: 'JetBrainsMono_500Medium', color: obColors.navy },
   section: { fontSize: 15, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 20, marginBottom: 8 },
   card: { backgroundColor: obColors.white, borderWidth: 1, borderColor: obColors.line, borderRadius: obRadii.card, padding: 14, gap: 8 },
   line: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5, color: obColors.text, lineHeight: 20 },

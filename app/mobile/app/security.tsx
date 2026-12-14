@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   secret: {
     color: obColors.text,
     fontSize: 15,
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: 'JetBrainsMono_500Medium',
     letterSpacing: 1,
   },
   dangerBtn: {
