@@ -295,7 +295,7 @@ export default function ProfileScreen() {
         <View style={{ marginTop: 24 }}>
           <AppPrimaryButton label="Log out" icon="logout" variant="outline" onPress={confirmLogout} />
         </View>
-        <Text style={styles.version}>AfriZone PartTime · v1.0.0</Text>
+        <Text style={styles.version}>AZM Part Time · v1.0.0</Text>
       </ScrollView>
 
       <EditProfileSheet visible={editProfileOpen} user={user} onClose={() => setEditProfileOpen(false)} onSaved={onSaved} />
@@ -474,7 +474,7 @@ function EditBankSheet({ visible, user, onClose, onSaved }: { visible: boolean; 
             keyExtractor={(b) => b.code}
             renderItem={({ item }) => (
               <Pressable onPress={() => { setBankCode(item.code); setPickerOpen(false); }} style={[styles.bankItem, bankCode === item.code && styles.bankItemActive]}>
-                <Text style={[styles.bankItemText, bankCode === item.code && { color: obColors.goldDeep, fontWeight: '700' }]}>{item.name}</Text>
+                <Text style={[styles.bankItemText, bankCode === item.code && { color: obColors.goldDeep, fontFamily: 'PlusJakartaSans_700Bold' }]}>{item.name}</Text>
                 {bankCode === item.code ? <Icon name="check" size={17} color={obColors.gold} /> : null}
               </Pressable>
             )}
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
   pfHead: { alignItems: 'center', marginBottom: 18 },
   avatarWrap: { marginBottom: 4 },
   avatar: { width: 78, height: 78, borderRadius: 39, backgroundColor: obColors.navy, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: obColors.white, fontSize: 26, fontFamily: 'Raleway_800ExtraBold' },
+  avatarText: { color: obColors.white, fontSize: 26, fontFamily: 'PlusJakartaSans_800ExtraBold' },
   editBadge: {
     position: 'absolute',
     bottom: -2,
@@ -561,41 +561,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontSize: 17, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, marginTop: 10 },
+  name: { fontSize: 17, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 10 },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
-  starsText: { fontSize: 12.5, color: obColors.textMut, fontWeight: '700' },
+  starsText: { fontSize: 12.5, color: obColors.textMut, fontFamily: 'PlusJakartaSans_700Bold' },
 
   infoCard: { backgroundColor: obColors.white, borderWidth: 1, borderColor: obColors.line, borderRadius: obRadii.card, paddingHorizontal: 14, marginBottom: 20 },
   infoHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
-  infoHeadTitle: { fontSize: 13, fontWeight: '700', color: obColors.navy },
-  infoHeadEdit: { fontSize: 12.5, fontWeight: '700', color: obColors.goldDeep },
+  infoHeadTitle: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy },
+  infoHeadEdit: { fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.goldDeep },
   infoRow: { paddingVertical: 9 },
   infoRowDivider: { borderBottomWidth: 1, borderBottomColor: obColors.line },
-  infoLabel: { fontSize: 11, color: obColors.textMut },
-  infoValue: { fontSize: 13.5, fontWeight: '600', color: obColors.text, marginTop: 2 },
+  infoLabel: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: obColors.textMut },
+  infoValue: { fontSize: 13.5, fontFamily: 'PlusJakartaSans_600SemiBold', color: obColors.text, marginTop: 2 },
 
   notifRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   notifRowDivider: { borderBottomWidth: 1, borderBottomColor: obColors.line },
   notifIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: obColors.sand, alignItems: 'center', justifyContent: 'center' },
-  notifLabel: { flex: 1, fontSize: 13.5, fontWeight: '600', color: obColors.text },
-  notifError: { color: obColors.dangerInk, fontSize: 12.5, marginTop: 8 },
+  notifLabel: { flex: 1, fontSize: 13.5, fontFamily: 'PlusJakartaSans_600SemiBold', color: obColors.text },
+  notifError: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 8 },
 
-  version: { color: obColors.textMut, fontSize: 12.5, textAlign: 'center', marginTop: 16 },
+  version: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, textAlign: 'center', marginTop: 16 },
 
   // sheets
   backdrop: { flex: 1, backgroundColor: obColors.scrim },
   sheet: { backgroundColor: obColors.bg, borderTopLeftRadius: obRadii.hero, borderTopRightRadius: obRadii.hero, padding: 20, gap: 12 },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 4, backgroundColor: obColors.line, marginBottom: 8 },
-  sheetTitle: { color: obColors.navy, fontSize: 18, fontFamily: 'Raleway_800ExtraBold' },
-  sheetSub: { color: obColors.textMut, fontSize: 13, marginTop: -4 },
+  sheetTitle: { color: obColors.navy, fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  sheetSub: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginTop: -4 },
   fields: { gap: 12 },
-  fieldLabel: { color: obColors.textMut, fontSize: 12, fontWeight: '600' },
-  fieldHint: { color: obColors.textMut, fontSize: 12 },
-  input: { minHeight: 48, backgroundColor: obColors.white, borderColor: obColors.line, borderWidth: 1, borderRadius: obRadii.field, paddingHorizontal: 14, fontSize: 15, color: obColors.text },
+  fieldLabel: { color: obColors.textMut, fontSize: 12, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  fieldHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12 },
+  input: { minHeight: 48, backgroundColor: obColors.white, borderColor: obColors.line, borderWidth: 1, borderRadius: obRadii.field, paddingHorizontal: 14, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.text },
   pickerTrigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pickerTriggerText: { fontSize: 15, color: obColors.text, flex: 1 },
+  pickerTriggerText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.text, flex: 1 },
   pickerSheet: { backgroundColor: obColors.bg, borderTopLeftRadius: obRadii.card, borderTopRightRadius: obRadii.card, padding: 20, maxHeight: '70%' },
   bankItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 },
   bankItemActive: { backgroundColor: obColors.roleSelectedBg, marginHorizontal: -20, paddingHorizontal: 20 },
-  bankItemText: { fontSize: 14, color: obColors.text },
+  bankItemText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, color: obColors.text },
 });

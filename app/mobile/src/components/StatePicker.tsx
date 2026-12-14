@@ -56,7 +56,7 @@ export function StatePicker({ value, onChange }: { value: string | null; onChang
                       setOpen(false);
                     }}
                   >
-                    <Text style={[styles.rowText, item.state === value && { fontWeight: '700' }]}>{item.label}</Text>
+                    <Text style={[styles.rowText, item.state === value && { fontFamily: 'PlusJakartaSans_700Bold' }]}>{item.label}</Text>
                   </Pressable>
                 ) : (
                   <Text style={styles.heading}>{item.label}</Text>
@@ -75,7 +75,7 @@ export function StatePicker({ value, onChange }: { value: string | null; onChang
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: obColors.navy },
+  label: { fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold', color: obColors.navy },
   field: {
     borderWidth: 1,
     borderColor: obColors.line,
@@ -84,13 +84,13 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: '#fff',
   },
-  value: { fontSize: 15, color: obColors.navy },
+  value: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.navy },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '80%' },
-  title: { fontSize: 17, fontWeight: '700', color: obColors.navy, marginBottom: 8 },
-  heading: { fontSize: 12, color: obColors.textMut, marginTop: 12, marginBottom: 4 },
+  title: { fontSize: 17, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy, marginBottom: 8 },
+  heading: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut, marginTop: 12, marginBottom: 4 },
   row: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: obColors.line },
-  rowText: { fontSize: 15, color: obColors.navy },
+  rowText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.navy },
   close: { alignItems: 'center', paddingTop: 14 },
-  closeText: { fontSize: 15, color: obColors.goldDeep, fontWeight: '600' },
+  closeText: { fontSize: 15, color: obColors.goldDeep, fontFamily: 'PlusJakartaSans_600SemiBold' },
 });

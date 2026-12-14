@@ -167,7 +167,7 @@ function Row({
 }) {
   return (
     <View style={styles.row}>
-      <Text style={[styles.rowLabel, bold && { fontWeight: '700', color: obColors.text }]}>{label}</Text>
+      <Text style={[styles.rowLabel, bold && { fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text }]}>{label}</Text>
       <MoneyText
         amount={Math.abs(value)}
         size={bold ? 18 : 15}
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   taskTitle: {
     color: obColors.navy,
     fontSize: 19,
-    fontFamily: 'Raleway_800ExtraBold',
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
     lineHeight: 25,
   },
   statusRow: { flexDirection: 'row', marginTop: 10 },
@@ -305,17 +305,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.card,
-    borderTopRightRadius: obRadii.cardCut,
     padding: 16,
     gap: 12,
     marginTop: 18,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  rowLabel: { flex: 1, color: obColors.textMut, fontSize: 13.5 },
+  rowLabel: { flex: 1, color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5 },
   separator: { height: 1, backgroundColor: obColors.line },
   dividerFull: { height: 2, backgroundColor: obColors.line },
 
-  meta: { color: obColors.textMut, fontSize: 12.5, marginTop: 12, marginBottom: 22 },
+  meta: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 12, marginBottom: 22 },
 
   disputeSection: { gap: 12 },
 
@@ -329,29 +328,29 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 4, backgroundColor: obColors.line, marginBottom: 8 },
-  sheetTitle: { color: obColors.navy, fontSize: 18, fontFamily: 'Raleway_800ExtraBold' },
-  sheetSub: { color: obColors.textMut, fontSize: 13 },
+  sheetTitle: { color: obColors.navy, fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  sheetSub: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   amountRow: {
     backgroundColor: obColors.sand,
     borderRadius: obRadii.card,
     padding: 14,
     marginTop: 2,
   },
-  amountLabel: { color: obColors.textMut, fontSize: 11, marginBottom: 2 },
-  amountValue: { color: obColors.navy, fontSize: 19, fontFamily: 'Raleway_800ExtraBold' },
-  inputLabel: { color: obColors.text, fontWeight: '700', fontSize: 13, marginTop: 2 },
+  amountLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, marginBottom: 2 },
+  amountValue: { color: obColors.navy, fontSize: 19, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  inputLabel: { color: obColors.text, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13, marginTop: 2 },
   input: {
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.field,
     padding: 14,
-    fontSize: 14,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14,
     color: obColors.text,
     backgroundColor: obColors.white,
     minHeight: 96,
   },
-  inputHint: { color: obColors.textMut, fontSize: 11.5 },
-  inputError: { color: obColors.dangerInk, fontSize: 12.5 },
+  inputHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11.5 },
+  inputError: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
   doneWrap: { gap: 10, alignItems: 'center', paddingVertical: 8 },
   doneIcon: {
     width: 64,

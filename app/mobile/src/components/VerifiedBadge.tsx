@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   small: { paddingHorizontal: 7, paddingVertical: 3 },
-  label: { fontSize: 11, fontWeight: '700' },
-  labelSmall: { fontSize: 10 },
+  label: { fontSize: 11, fontFamily: 'PlusJakartaSans_700Bold' },
+  labelSmall: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10 },
 });

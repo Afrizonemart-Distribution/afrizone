@@ -185,7 +185,7 @@ export default function WalletScreen() {
                 <View key={group.key} style={{ marginBottom: 16 }}>
                   <View style={styles.dayHeader}>
                     <Text style={styles.dayLabel}>{group.label}</Text>
-                    <Text style={[styles.dayNet, { color: group.net >= 0 ? obColors.mgreen : obColors.text }]}>
+                    <Text style={[styles.dayNet, { color: group.net >= 0 ? obColors.mgreenInk : obColors.text }]}>
                       {group.net >= 0 ? '+' : '−'}{formatNaira(Math.abs(group.net))}
                     </Text>
                   </View>
@@ -229,7 +229,7 @@ function TransactionRow({ tx, onPress }: { tx: Transaction; onPress?: () => void
         <Text style={styles.txTitle} numberOfLines={1}>{tx.title}</Text>
         <Text style={styles.txSub}>{formatDate(tx.createdAt)} · {out ? 'Withdrawal' : 'Earning'}</Text>
       </View>
-      <Text style={[styles.txAmt, { color: out ? obColors.text : obColors.mgreen }]}>
+      <Text style={[styles.txAmt, { color: out ? obColors.text : obColors.mgreenInk }]}>
         {out ? '−' : '+'}{formatNaira(tx.amount)}
       </Text>
     </View>
@@ -445,11 +445,11 @@ function YearSheet({ visible, onClose, onSelect }: { visible: boolean; onClose: 
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
-  title: { fontSize: 19, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  minNote: { color: obColors.textMut, fontSize: 12.5, marginTop: 8, textAlign: 'center' },
+  title: { fontSize: 19, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  minNote: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 8, textAlign: 'center' },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 },
-  dayLabel: { fontSize: 11.5, color: obColors.textMut, fontWeight: '700' },
-  dayNet: { fontSize: 11.5, fontWeight: '700' },
+  dayLabel: { fontSize: 11.5, color: obColors.textMut, fontFamily: 'PlusJakartaSans_700Bold' },
+  dayNet: { fontSize: 11.5, fontFamily: 'PlusJakartaSans_700Bold' },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -462,9 +462,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   txIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  txTitle: { fontSize: 13, fontWeight: '700', color: obColors.text },
-  txSub: { fontSize: 11, color: obColors.textMut, marginTop: 1 },
-  txAmt: { fontSize: 13, fontWeight: '800', fontFamily: 'Raleway_800ExtraBold' },
+  txTitle: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  txSub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: obColors.textMut, marginTop: 1 },
+  txAmt: { fontSize: 13, fontFamily: 'PlusJakartaSans_800ExtraBold' },
   statement: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -476,8 +476,8 @@ const styles = StyleSheet.create({
     borderColor: obColors.line,
     backgroundColor: obColors.white,
   },
-  statementText: { flex: 1, color: obColors.text, fontWeight: '600', fontSize: 13.5 },
-  dlError: { color: obColors.dangerInk, fontSize: 12.5, marginTop: 6 },
+  statementText: { flex: 1, color: obColors.text, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 13.5 },
+  dlError: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 6 },
   // sheet
   backdrop: { flex: 1, backgroundColor: obColors.scrim },
   sheet: {
@@ -488,10 +488,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 4, backgroundColor: obColors.line, marginBottom: 8 },
-  sheetTitle: { color: obColors.navy, fontSize: 18, fontFamily: 'Raleway_800ExtraBold' },
-  sheetSub: { color: obColors.textMut, fontSize: 13 },
+  sheetTitle: { color: obColors.navy, fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  sheetSub: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   field: { marginTop: 12 },
-  fieldLabel: { fontSize: 12, fontWeight: '700', color: obColors.textMut, marginBottom: 6 },
+  fieldLabel: { fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut, marginBottom: 6 },
   fieldBox: {
     backgroundColor: obColors.white,
     borderWidth: 1,
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  fieldBoxText: { fontSize: 15, fontWeight: '700', color: obColors.text },
+  fieldBoxText: { fontSize: 15, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
   amountBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -510,10 +510,10 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.field,
     paddingHorizontal: 16,
   },
-  naira: { fontSize: 22, fontWeight: '800', color: obColors.text },
-  amountInput: { flex: 1, fontSize: 26, fontWeight: '800', color: obColors.text, paddingVertical: 12 },
-  errText: { color: obColors.dangerInk, fontSize: 12.5 },
-  warnText: { color: obColors.amberInk, fontSize: 12.5 },
+  naira: { fontSize: 22, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.text },
+  amountInput: { flex: 1, fontSize: 26, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.text, paddingVertical: 12 },
+  errText: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
+  warnText: { color: obColors.amberInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
   yearRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     minHeight: 50,
   },
-  yearText: { color: obColors.text, fontSize: 15, fontWeight: '700' },
+  yearText: { color: obColors.text, fontSize: 15, fontFamily: 'PlusJakartaSans_700Bold' },
   sheetDone: { alignItems: 'center', gap: 10, paddingVertical: 12 },
   doneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: obColors.mgreenBg, alignItems: 'center', justifyContent: 'center' },
 });

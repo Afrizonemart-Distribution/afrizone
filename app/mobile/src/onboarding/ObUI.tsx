@@ -13,13 +13,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconName } from '../components/Icon';
 import { obColors, obRadii } from './onboardingTheme';
 
 /**
  * Shared flat-design shell for the onboarding screens restyled to match
- * afrizone-onboarding-screens.html: warm peach ground, a small back chevron
+ * afrizone-onboarding-screens.html, now on the Part Time app UI kit: Paper ground, a back tile
  * instead of the app's navy hero, eyebrow/heading/subtitle block, scrollable
  * body, and a bottom-pinned primary action (the mock's `.btn.cut-sm`).
  */
@@ -67,7 +66,7 @@ export function ObScreen({
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.body, { paddingTop: insets.top + 56 }]}
+        contentContainerStyle={[styles.body, { paddingTop: insets.top + 68 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -95,7 +94,7 @@ export function ObScreen({
   );
 }
 
-/** The mock's `.btn` (gold gradient) / `.btn-out` (navy outline). */
+/** The kit's `.btn` (flat amber) / `.btn.out` (navy outline). */
 export function ObButton({
   label,
   onPress,
@@ -123,14 +122,6 @@ export function ObButton({
         pressed && !isDisabled && { opacity: 0.85 },
       ]}
     >
-      {variant === 'gold' && (
-        <LinearGradient
-          colors={[obColors.gold, obColors.goldDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFillObject}
-        />
-      )}
       <Text style={[styles.btnText, variant === 'outline' && styles.btnTextOutline]}>
         {loading ? 'Please wait…' : label}
       </Text>
@@ -348,37 +339,41 @@ export function ObBackButton() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
+  // The kit's `.back`: a white 44px tile with a hairline and 14px corners.
   backBtn: {
     position: 'absolute',
-    left: 12,
+    left: 20,
     zIndex: 2,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: obColors.white,
+    borderWidth: 1,
+    borderColor: obColors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
   body: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24 },
-  eyebrow: { fontSize: 11, fontWeight: '600', color: obColors.textMut },
-  title: { fontSize: 22, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, marginTop: 2 },
-  subtitle: { fontSize: 14, color: obColors.textMut, lineHeight: 20, marginTop: 6 },
+  eyebrow: { fontSize: 11, fontFamily: 'PlusJakartaSans_600SemiBold', color: obColors.textMut },
+  title: { fontSize: 22, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 2 },
+  subtitle: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, color: obColors.textMut, lineHeight: 20, marginTop: 6 },
   fields: { gap: 16, marginTop: 22 },
   footer: { paddingHorizontal: 20, paddingTop: 10, gap: 10 },
 
   btn: {
-    minHeight: 50,
+    minHeight: 52,
     borderRadius: obRadii.btn,
-    borderTopRightRadius: obRadii.btnCut,
+    backgroundColor: obColors.gold,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  btnOutline: { borderWidth: 1.3, borderColor: obColors.navy, backgroundColor: 'transparent' },
+  btnOutline: { borderWidth: 1.5, borderColor: obColors.navy, backgroundColor: 'transparent' },
   btnDisabled: { opacity: 0.5 },
-  btnText: { fontFamily: 'Raleway_800ExtraBold', fontSize: 15, color: obColors.navyPress },
+  btnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 15.5, color: obColors.navy },
   btnTextOutline: { color: obColors.navy },
 
-  fieldLabel: { fontSize: 12, fontWeight: '700', color: obColors.textMut },
+  fieldLabel: { fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   field: {
     backgroundColor: obColors.white,
     borderWidth: 1,
@@ -390,8 +385,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  fieldInput: { flex: 1, fontSize: 15, color: obColors.text, paddingVertical: 0 },
-  fieldHint: { fontSize: 12, color: obColors.textMut, lineHeight: 16 },
+  fieldInput: { flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, color: obColors.text, paddingVertical: 0 },
+  fieldHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut, lineHeight: 16 },
 
   roleCard: {
     flexDirection: 'row',
@@ -412,8 +407,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roleTitle: { fontSize: 15, fontWeight: '700', color: obColors.text },
-  roleBlurb: { fontSize: 12.5, color: obColors.textMut, marginTop: 2 },
+  roleTitle: { fontSize: 15, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  roleBlurb: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, color: obColors.textMut, marginTop: 2 },
 
   chip: {
     paddingHorizontal: 13,
@@ -426,7 +421,7 @@ const styles = StyleSheet.create({
     borderColor: obColors.line,
   },
   chipOn: { backgroundColor: obColors.navy, borderColor: obColors.navy },
-  chipText: { fontSize: 13, fontWeight: '700', color: obColors.textMut },
+  chipText: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   chipTextOn: { color: obColors.white },
 
   checkCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
@@ -440,7 +435,7 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.pill,
   },
   pillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: obColors.indigo },
-  pillText: { color: obColors.indigo, fontSize: 13, fontWeight: '700' },
+  pillText: { color: obColors.indigo, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
 
   modalBackdrop: {
     flex: 1,
@@ -459,6 +454,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalClose: { position: 'absolute', top: 12, right: 12, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: obColors.sand },
-  modalTitle: { fontSize: 18, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, textAlign: 'center', marginTop: 4 },
-  modalMessage: { fontSize: 13, color: obColors.textMut, textAlign: 'center', lineHeight: 19 },
+  modalTitle: { fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, textAlign: 'center', marginTop: 4 },
+  modalMessage: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, textAlign: 'center', lineHeight: 19 },
 });

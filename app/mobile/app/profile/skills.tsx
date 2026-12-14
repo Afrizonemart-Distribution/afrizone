@@ -200,7 +200,7 @@ export default function SkillsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
-  subtitle: { fontSize: 13, color: obColors.textMut, marginTop: -8, marginBottom: 16 },
+  subtitle: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: -8, marginBottom: 16 },
   explainer: {
     flexDirection: 'row',
     gap: 9,
@@ -210,17 +210,17 @@ const styles = StyleSheet.create({
     padding: 13,
     marginBottom: 16,
   },
-  explainerText: { flex: 1, color: obColors.text, fontSize: 12.5, lineHeight: 18 },
+  explainerText: { flex: 1, color: obColors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 18 },
   group: { marginBottom: 20 },
   groupTitle: {
     color: obColors.textMut,
     fontSize: 10.5,
-    fontWeight: '700',
+    fontFamily: 'PlusJakartaSans_700Bold',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     marginBottom: 8,
   },
-  retiredNote: { color: obColors.textMut, fontSize: 11.5, marginBottom: 8 },
+  retiredNote: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11.5, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     flexDirection: 'row',
@@ -236,9 +236,9 @@ const styles = StyleSheet.create({
   },
   chipOn: { borderColor: obColors.goldDeep, backgroundColor: obColors.roleSelectedBg },
   chipRetired: { opacity: 0.6, borderStyle: 'dashed' },
-  chipText: { color: obColors.text, fontSize: 13, fontWeight: '600' },
-  chipTextOn: { color: obColors.navy, fontWeight: '800' },
-  error: { color: obColors.dangerInk, fontSize: 12.5, marginBottom: 8 },
-  saved: { color: obColors.forest, fontSize: 12.5, fontWeight: '700', marginBottom: 8 },
+  chipText: { color: obColors.text, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  chipTextOn: { color: obColors.navy, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  error: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginBottom: 8 },
+  saved: { color: obColors.forest, fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold', marginBottom: 8 },
   actions: { gap: 10, marginTop: 12 },
 });

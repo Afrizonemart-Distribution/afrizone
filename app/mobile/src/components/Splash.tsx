@@ -3,17 +3,12 @@ import Logo from './Logo';
 import { colors } from '../theme';
 
 /**
- * Branded full-screen splash shown while the session + first-launch flag
- * load (AuthGate). Navy ground, per explicit direction - reverting the
- * earlier white/mint attempt. docs/design-decisions.md already covers why
- * navy is correct here: the mark's cart sits navy-on-orange regardless of
- * what's behind it, and its own reversed variant note says outright "the
- * default [mark] variant is correct on the navy rail and the navy splash."
- * tone="dark" pairs it with a white wordmark, the correct half of that pair.
+ * Full-screen splash shown while the session and fonts load: navy ground,
+ * the Shift and the AZM parttime wordmark, as on the design canvas.
  */
 export default function Splash() {
   return (
-    <View style={styles.root} accessibilityLabel="Loading Afrizone" accessibilityRole="progressbar">
+    <View style={styles.root} accessibilityLabel="Loading AZM Part Time" accessibilityRole="progressbar">
       <View style={styles.inner}>
         <Logo size={60} tone="dark" tagline overlap />
         <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 28 }} />

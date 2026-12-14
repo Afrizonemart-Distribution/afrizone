@@ -33,7 +33,7 @@ export default function ReferScreen() {
   async function share() {
     if (!s) return;
     await Share.share({
-      message: `Join me on AfriZone PartTime and find paid work near you. Use my code ${s.code} when you sign up.`,
+      message: `Join me on AZM Part Time and find paid work near you. Use my code ${s.code} when you sign up.`,
     });
   }
 
@@ -105,7 +105,7 @@ export default function ReferScreen() {
                         Partimer · since {formatDate(r.createdAt)}
                       </Text>
                     </View>
-                    <Text style={[styles.rowStatus, r.status === 'EARNED' && { color: obColors.mgreen }]}>
+                    <Text style={[styles.rowStatus, r.status === 'EARNED' && { color: obColors.mgreenInk }]}>
                       {r.status === 'EARNED'
                         ? `+${formatNaira(r.net)}`
                         : r.status === 'VOID'
@@ -159,16 +159,16 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
   },
-  codeLabel: { fontSize: 12, color: obColors.textMut },
-  code: { fontSize: 32, letterSpacing: 6, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  section: { fontSize: 15, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, marginTop: 20, marginBottom: 8 },
+  codeLabel: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut },
+  code: { fontSize: 32, letterSpacing: 6, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  section: { fontSize: 15, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 20, marginBottom: 8 },
   card: { backgroundColor: obColors.white, borderWidth: 1, borderColor: obColors.line, borderRadius: obRadii.card, padding: 14, gap: 8 },
-  line: { fontSize: 13.5, color: obColors.text, lineHeight: 20 },
-  hint: { fontSize: 12, color: obColors.textMut, lineHeight: 17 },
+  line: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5, color: obColors.text, lineHeight: 20 },
+  hint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: obColors.textMut, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 10 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: obColors.line },
-  rowName: { fontSize: 13.5, fontWeight: '700', color: obColors.text },
-  rowStatus: { fontSize: 12.5, fontWeight: '700', color: obColors.textMut },
+  rowName: { fontSize: 13.5, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  rowStatus: { fontSize: 12.5, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   input: {
     minHeight: 46,
     backgroundColor: obColors.bg,
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: obRadii.field,
     paddingHorizontal: 14,
-    fontSize: 16,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16,
     letterSpacing: 3,
     color: obColors.text,
   },

@@ -253,7 +253,7 @@ export default function HomeScreen() {
 
         <View style={styles.kpiRow}>
           <AppKpiCard icon="wallet" iconColor={obColors.navy} iconBg={obColors.sand} label="Available balance" value={wallet.available} money />
-          <AppKpiCard icon="star" iconColor={obColors.goldDeep} iconBg={obColors.roleSelectedBg} label="Your rating" value={user?.rating ?? 0} decimals={1} />
+          <AppKpiCard icon="star" iconColor={obColors.amberInk} iconBg={obColors.roleSelectedBg} label="Your rating" value={user?.rating ?? 0} decimals={1} />
         </View>
         <View style={styles.kpiRow}>
           <AppKpiCard icon="clock" iconColor={obColors.violet} iconBg={obColors.violetBg} label="Pending" value={wallet.pending} money />
@@ -404,8 +404,8 @@ function SheetGroup({ label, children }: { label: string; children: React.ReactN
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
-  eyebrow: { fontSize: 12.5, color: obColors.textMut, fontWeight: '600' },
-  greetingName: { fontSize: 21, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, marginTop: 2 },
+  eyebrow: { fontSize: 12.5, color: obColors.textMut, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  greetingName: { fontSize: 21, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 2 },
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   stack: { gap: 10, marginBottom: 20 },
   activeChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -4, marginBottom: 18 },
@@ -418,9 +418,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  activeChipText: { color: obColors.goldDeep, fontSize: 12, fontWeight: '700' },
+  activeChipText: { color: obColors.goldDeep, fontSize: 12, fontFamily: 'PlusJakartaSans_700Bold' },
   clearChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: obColors.line },
-  clearChipText: { color: obColors.textMut, fontSize: 12, fontWeight: '600' },
+  clearChipText: { color: obColors.textMut, fontSize: 12, fontFamily: 'PlusJakartaSans_600SemiBold' },
 });
 
 const sheetStyles = StyleSheet.create({
@@ -434,17 +434,16 @@ const sheetStyles = StyleSheet.create({
   },
   grabber: { width: 36, height: 4, backgroundColor: obColors.line, borderRadius: 4, alignSelf: 'center', marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  title: { fontSize: 16, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  clearLink: { color: obColors.goldDeep, fontSize: 13, fontWeight: '700' },
-  groupLabel: { fontSize: 11.5, fontWeight: '700', color: obColors.textMut, marginLeft: 2 },
+  title: { fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  clearLink: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  groupLabel: { fontSize: 11.5, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut, marginLeft: 2 },
   primaryBtn: {
     minHeight: 50,
     borderRadius: obRadii.btn,
-    borderTopRightRadius: obRadii.btnCut,
     backgroundColor: obColors.gold,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
-  primaryBtnText: { fontFamily: 'Raleway_800ExtraBold', fontSize: 14, color: obColors.navyPress },
+  primaryBtnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 14, color: obColors.navyPress },
 });

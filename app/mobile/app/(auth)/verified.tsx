@@ -34,7 +34,7 @@ export default function VerifiedScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.splashBg, justifyContent: 'space-between', padding: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  title: { fontSize: 20, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, textAlign: 'center' },
-  body: { fontSize: 14, color: obColors.textMut, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
+  title: { fontSize: 20, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, textAlign: 'center' },
+  body: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, color: obColors.textMut, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
   footer: { paddingBottom: 12 },
 });

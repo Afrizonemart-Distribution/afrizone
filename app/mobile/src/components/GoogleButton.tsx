@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     alignSelf: 'stretch',
   },
-  label: { fontSize: type.size.md, fontWeight: '700', color: colors.text },
+  label: { fontSize: type.size.md, fontFamily: 'PlusJakartaSans_700Bold', color: colors.text },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.55 },
-  note: { color: colors.textMuted, fontSize: type.size.sm, textAlign: 'center' },
+  note: { color: colors.textMuted, fontFamily: 'PlusJakartaSans_400Regular', fontSize: type.size.sm, textAlign: 'center' },
 });

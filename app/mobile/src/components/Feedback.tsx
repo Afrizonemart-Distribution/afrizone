@@ -101,13 +101,13 @@ const styles = StyleSheet.create({
   // stretched edge to edge on a wider phone - it is explanation, not a title.
   muted: {
     color: colors.textMuted,
-    fontSize: type.size.base,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: type.size.base,
     textAlign: 'center',
     lineHeight: 21,
     maxWidth: 280,
   },
   // fontFamily, not the raw fontWeight this carried before: every other
-  // title in the app sets Raleway's weight through fontFamily, and a numeric
+  // title in the app sets the brand font's weight through fontFamily, and a numeric
   // fontWeight does not reliably select the matching custom weight face on
   // every platform the way the named family does.
   errorTitle: { color: colors.text, fontSize: type.size.md, fontFamily: fontFamily.extrabold },
@@ -119,7 +119,6 @@ const styles = StyleSheet.create({
     // "Sunrise Cut": the sharp corner every surface in this app pairs with a
     // rounded radius on the opposite one. The icon well had been a plain
     // rounded square - the one shape nothing else here uses.
-    borderTopRightRadius: radii.cut,
     backgroundColor: colors.claySoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -134,6 +133,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
   },
   bannerBody: { flex: 1, gap: 2 },
-  bannerTitle: { fontWeight: '700', fontSize: type.size.base },
-  bannerMsg: { color: colors.text, fontSize: type.size.sm, lineHeight: 18 },
+  bannerTitle: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: type.size.base },
+  bannerMsg: { color: colors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: type.size.sm, lineHeight: 18 },
 });

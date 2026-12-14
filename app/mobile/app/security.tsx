@@ -275,7 +275,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.card,
-    borderTopRightRadius: obRadii.cardCut,
     padding: 16,
   },
   iconWrap: {
@@ -287,10 +286,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  title: { color: obColors.navy, fontSize: 14.5, fontFamily: 'Raleway_800ExtraBold' },
-  subtitle: { color: obColors.textMut, fontSize: 12.5, marginTop: 2, lineHeight: 17 },
+  title: { color: obColors.navy, fontSize: 14.5, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  subtitle: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, marginTop: 2, lineHeight: 17 },
   block: { marginTop: 22, gap: 14 },
-  body: { color: obColors.textMut, fontSize: 13.5, lineHeight: 20 },
+  body: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13.5, lineHeight: 20 },
   qrCard: {
     alignItems: 'center',
     gap: 8,
@@ -304,7 +303,7 @@ const styles = StyleSheet.create({
   secretLabel: {
     color: obColors.textMut,
     fontSize: 10.5,
-    fontWeight: '700',
+    fontFamily: 'PlusJakartaSans_700Bold',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginTop: 4,
@@ -312,7 +311,7 @@ const styles = StyleSheet.create({
   secret: {
     color: obColors.text,
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: 'PlusJakartaSans_700Bold',
     letterSpacing: 1,
   },
   dangerBtn: {
@@ -322,11 +321,10 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 50,
     borderRadius: obRadii.btn,
-    borderTopRightRadius: obRadii.btnCut,
     borderWidth: 1.3,
     borderColor: obColors.danger,
     backgroundColor: obColors.dangerBg,
   },
   dangerBtnDisabled: { opacity: 0.5 },
-  dangerBtnText: { color: obColors.dangerInk, fontSize: 15, fontFamily: 'Raleway_800ExtraBold' },
+  dangerBtnText: { color: obColors.dangerInk, fontSize: 15, fontFamily: 'PlusJakartaSans_800ExtraBold' },
 });

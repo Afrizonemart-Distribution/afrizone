@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "AfriZone PartTime",
+    "name": "AZM Part Time",
     "slug": "afrizone-part-time",
     "owner": "afrizone",
     "scheme": "afrizone",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F7F7F7",
+    "backgroundColor": "#F7F5EF",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -23,11 +24,13 @@
     "android": {
       "package": "work.afrizone.parttime",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000066"
       }
     },
     "web": {
       "bundler": "metro",
+      "favicon": "./assets/favicon.png",
       "output": "single"
     },
     "plugins": [
@@ -37,8 +40,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AfriZone PartTime uses your location to check you in on site, to show where your proof-of-work photos were taken, and to record your route during tasks that ask for it.",
-          "locationAlwaysAndWhenInUsePermission": "On tasks that record a route, AfriZone PartTime records where you go from Start task until you tap Finish, even with your phone locked. Nothing is recorded outside a task.",
+          "locationWhenInUsePermission": "AZM Part Time uses your location to check you in on site, to show where your proof-of-work photos were taken, and to record your route during tasks that ask for it.",
+          "locationAlwaysAndWhenInUsePermission": "On tasks that record a route, AZM Part Time records where you go from Start task until you tap Finish, even with your phone locked. Nothing is recorded outside a task.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
@@ -46,7 +49,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo-mark-reversed.png",
+          "image": "./assets/splash-mark.png",
+          "imageWidth": 120,
           "backgroundColor": "#000066",
           "resizeMode": "contain"
         }

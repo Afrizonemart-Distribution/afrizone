@@ -140,6 +140,6 @@ export default function AfrizoneSignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  footnote: { color: obColors.textMut, fontSize: 13, textAlign: 'center', lineHeight: 19 },
-  link: { color: obColors.goldDeep, fontWeight: '700' },
+  footnote: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  link: { color: obColors.goldDeep, fontFamily: 'PlusJakartaSans_700Bold' },
 });

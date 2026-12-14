@@ -27,7 +27,7 @@ export function TierBadge({ tier, small }: { tier: Tier; small?: boolean }) {
       style={[styles.badge, { backgroundColor: m.bg }, small && styles.small]}
       accessibilityLabel={`Tier: ${m.label}`}
     >
-      <Text style={[styles.text, { color: m.color, fontSize: small ? 11 : 12 }]}>{m.label}</Text>
+      <Text style={[styles.text, { color: m.color, fontFamily: 'PlusJakartaSans_400Regular', fontSize: small ? 11 : 12 }]}>{m.label}</Text>
     </View>
   );
 }
@@ -44,5 +44,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
   },
   small: { paddingVertical: 2, paddingHorizontal: 7 },
-  text: { fontWeight: '700', letterSpacing: 0.2 },
+  text: { fontFamily: 'PlusJakartaSans_700Bold', letterSpacing: 0.2 },
 });

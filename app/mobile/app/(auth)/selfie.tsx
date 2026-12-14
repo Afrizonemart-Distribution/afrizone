@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   oval: { width: '64%', height: '78%', borderWidth: 2.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.55)', borderRadius: 999 },
-  tip: { position: 'absolute', bottom: 10, fontSize: 11, color: obColors.white, opacity: 0.85 },
+  tip: { position: 'absolute', bottom: 10, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: obColors.white, opacity: 0.85 },
 });

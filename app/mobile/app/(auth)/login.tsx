@@ -102,6 +102,16 @@ export default function LoginScreen() {
     >
       {error ? <Banner tone="danger" icon="alert" title="Couldn't sign in" message={error} /> : null}
 
+      <ObField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" />
+      <ObPasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="password" onSubmitEditing={onSignIn} returnKeyType="go" />
+      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/forgot')}>Forgot password?</Text>
+
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>Or login with</Text>
+        <View style={styles.dividerLine} />
+      </View>
+
       {!phoneOpen ? (
         <ObButton label="Continue with phone" variant="outline" onPress={() => { setError(null); setPhoneOpen(true); }} />
       ) : (
@@ -119,27 +129,10 @@ export default function LoginScreen() {
           <ObButton label="Send code" onPress={onPhoneContinue} loading={phoneBusy} disabled={!phoneOk || phoneBusy} />
         </View>
       )}
-
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>Or login with</Text>
-        <View style={styles.dividerLine} />
-      </View>
-
       <GoogleButton onSuccess={routeAfterAuth} onError={setError} />
       <ObButton label="Continue with AfriZone" variant="outline" onPress={() => router.push('/(auth)/afrizone')} />
 
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>or sign in with email</Text>
-        <View style={styles.dividerLine} />
-      </View>
-
-      <ObField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" />
-      <ObPasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="password" onSubmitEditing={onSignIn} returnKeyType="go" />
-
-      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/forgot')}>Forgot password?</Text>
-      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/staff')}>AfriZone staff? Open your workspace</Text>
+      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/staff')}>AZM staff? Open your workspace</Text>
     </ObScreen>
   );
 }
@@ -148,8 +141,8 @@ const styles = StyleSheet.create({
   phoneBlock: { gap: 12 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dividerLine: { flex: 1, height: 1, backgroundColor: obColors.line },
-  dividerText: { color: obColors.textMut, fontSize: 13 },
-  forgotText: { color: obColors.goldDeep, fontSize: 13, fontWeight: '700', alignSelf: 'flex-end' },
-  footnoteText: { color: obColors.textMut, fontSize: 13, textAlign: 'center' },
-  footnoteLink: { color: obColors.goldDeep, fontWeight: '700' },
+  dividerText: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
+  forgotText: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', alignSelf: 'flex-end' },
+  footnoteText: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center' },
+  footnoteLink: { color: obColors.goldDeep, fontFamily: 'PlusJakartaSans_700Bold' },
 });

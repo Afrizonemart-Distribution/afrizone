@@ -390,7 +390,7 @@ function AddCredentialSheet({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
-  subtitle: { fontSize: 13, color: obColors.textMut, marginTop: -8, marginBottom: 16 },
+  subtitle: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: -8, marginBottom: 16 },
   explainer: {
     flexDirection: 'row',
     gap: 9,
@@ -400,21 +400,20 @@ const styles = StyleSheet.create({
     padding: 13,
     marginBottom: 16,
   },
-  explainerText: { flex: 1, color: obColors.text, fontSize: 12.5, lineHeight: 18 },
+  explainerText: { flex: 1, color: obColors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 18 },
   card: {
     backgroundColor: obColors.white,
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.card,
-    borderTopRightRadius: obRadii.cardCut,
     padding: 14,
     gap: 8,
   },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cardTitle: { color: obColors.text, fontSize: 14, fontFamily: 'Raleway_800ExtraBold' },
-  cardType: { color: obColors.textMut, fontSize: 11.5, marginTop: 2 },
-  meta: { color: obColors.textMut, fontSize: 12.5 },
-  metaWarn: { color: obColors.amberInk, fontWeight: '700' },
+  cardTitle: { color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  cardType: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11.5, marginTop: 2 },
+  meta: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
+  metaWarn: { color: obColors.amberInk, fontFamily: 'PlusJakartaSans_700Bold' },
   reason: {
     flexDirection: 'row',
     gap: 8,
@@ -423,11 +422,11 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.field,
     padding: 10,
   },
-  reasonText: { flex: 1, color: obColors.dangerInk, fontSize: 12.5, lineHeight: 18 },
-  actionHint: { color: obColors.textMut, fontSize: 11.5 },
+  reasonText: { flex: 1, color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 18 },
+  actionHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11.5 },
   removeBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
-  removeText: { color: obColors.dangerInk, fontSize: 12.5, fontWeight: '800' },
-  error: { color: obColors.dangerInk, fontSize: 12.5 },
+  removeText: { color: obColors.dangerInk, fontSize: 12.5, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  error: { color: obColors.dangerInk, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5 },
   backdrop: { flex: 1, backgroundColor: obColors.scrim },
   sheet: {
     backgroundColor: obColors.bg,
@@ -440,7 +439,7 @@ const styles = StyleSheet.create({
   sheetTitle: {
     color: obColors.navy,
     fontSize: 18,
-    fontFamily: 'Raleway_800ExtraBold',
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
     marginBottom: 8,
   },
   typeRow: {
@@ -451,12 +450,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: obColors.line,
   },
-  typeName: { color: obColors.text, fontSize: 14, fontWeight: '700' },
-  typeHint: { color: obColors.textMut, fontSize: 11.5, marginTop: 2 },
+  typeName: { color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold' },
+  typeHint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11.5, marginTop: 2 },
   label: {
     color: obColors.textMut,
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: 'PlusJakartaSans_700Bold',
     marginTop: 14,
     marginBottom: 6,
   },
@@ -468,7 +467,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     color: obColors.text,
     backgroundColor: obColors.white,
-    fontSize: 15,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15,
   },
   uploadRow: { flexDirection: 'row', gap: 10 },
   attached: {
@@ -479,5 +478,5 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.field,
     padding: 12,
   },
-  attachedText: { color: obColors.forest, fontSize: 13, fontWeight: '800' },
+  attachedText: { color: obColors.forest, fontSize: 13, fontFamily: 'PlusJakartaSans_800ExtraBold' },
 });

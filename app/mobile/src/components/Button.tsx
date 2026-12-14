@@ -8,7 +8,6 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radii, layout, type, fontFamily } from '../theme';
 import { Icon, IconName } from './Icon';
 
@@ -41,10 +40,6 @@ export function Button({
 }: ButtonProps) {
   const isDisabled = disabled || loading;
   const v = VARIANTS[variant];
-  // Primary CTAs use the clay→gold brand gradient (matching web-admin's
-  // .btn-primary) instead of a flat fill: bolder, and keeps the two apps
-  // visually consistent. `premium` keeps the same treatment as an alias.
-  const isGradient = variant === 'premium' || variant === 'primary';
 
   return (
     <Pressable
@@ -62,14 +57,6 @@ export function Button({
         style,
       ]}
     >
-      {isGradient && (
-        <LinearGradient
-          colors={[colors.gold, colors.clayDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFillObject}
-        />
-      )}
       {loading ? (
         <ActivityIndicator color={v.fg} />
       ) : (
@@ -91,11 +78,11 @@ export function Button({
  * The raw gold was 1.90:1 there.
  */
 const VARIANTS: Record<Variant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: 'transparent', fg: colors.onGold, border: 'transparent' },
+  primary: { bg: colors.gold, fg: colors.onGold, border: colors.gold },
   secondary: { bg: colors.surface, fg: colors.text, border: colors.line },
   ghost: { bg: 'transparent', fg: colors.goldInk, border: 'transparent' },
   danger: { bg: colors.danger, fg: colors.white, border: colors.danger },
-  premium: { bg: 'transparent', fg: colors.onGold, border: 'transparent' },
+  premium: { bg: colors.gold, fg: colors.onGold, border: colors.gold },
 };
 
 const styles = StyleSheet.create({
@@ -104,7 +91,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     // "Sunrise Cut": sharp top-right corner, rounded elsewhere. Matches Card.
     borderRadius: radii.button,
-    borderTopRightRadius: radii.cut,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

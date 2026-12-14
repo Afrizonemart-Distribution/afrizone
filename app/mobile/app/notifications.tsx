@@ -186,7 +186,7 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
-  subtitle: { fontSize: 13, color: obColors.textMut, marginTop: -8, marginBottom: 16 },
+  subtitle: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: -8, marginBottom: 16 },
   pressed: { opacity: 0.7 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: obColors.line },
@@ -202,16 +202,16 @@ const styles = StyleSheet.create({
   iconWrapUnread: { backgroundColor: obColors.orangeInkBg },
   body: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { flex: 1, color: obColors.text, fontSize: 14, fontWeight: '700' },
-  titleUnread: { fontFamily: 'Raleway_800ExtraBold' },
+  title: { flex: 1, color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold' },
+  titleUnread: { fontFamily: 'PlusJakartaSans_800ExtraBold' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: obColors.goldDeep },
-  message: { color: obColors.textMut, fontSize: 12.5, lineHeight: 18 },
-  when: { color: obColors.textMut, fontSize: 11, marginTop: 2 },
-  markAll: { color: obColors.goldDeep, fontSize: 13, fontWeight: '700' },
+  message: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 18 },
+  when: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, marginTop: 2 },
+  markAll: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   markAllBusy: { opacity: 0.5 },
   actionError: {
     color: obColors.dangerInk,
-    fontSize: 13,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13,
     marginBottom: 10,
   },
 });

@@ -47,14 +47,14 @@ export default function AcceptTermsScreen() {
       primaryDisabled={!accepted || busy}
       primaryLoading={busy}
       footnote={
-        <Text style={{ color: obColors.textMut, fontSize: 12.5, textAlign: 'center' }}>
+        <Text style={{ color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, textAlign: 'center' }}>
           Not now?{' '}
-          <Text style={{ color: obColors.navy, fontWeight: '700' }} onPress={() => void signOut()}>Sign out</Text>
+          <Text style={{ color: obColors.navy, fontFamily: 'PlusJakartaSans_700Bold' }} onPress={() => void signOut()}>Sign out</Text>
         </Text>
       }
     >
       {error ? <Banner tone="danger" icon="alert" title="Not saved" message={error} /> : null}
-      <Text style={{ color: obColors.navy, fontWeight: '700', fontSize: 14 }} onPress={() => openLegal('')}>
+      <Text style={{ color: obColors.navy, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 14 }} onPress={() => openLegal('')}>
         Read all docs and policies
       </Text>
       <TermsTick checked={accepted} onChange={setAccepted} />
