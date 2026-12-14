@@ -38,6 +38,7 @@ import healthRouter from "./routes/health";
 import fundingRouter from "./routes/funding";
 import { checkDueProofPhotos } from "./services/proofCheck";
 import { prisma as cronPrisma } from "./prisma";
+import taskAttachmentsRouter, { handleTaskAttachmentUpload, handleTaskFileGet } from "./routes/taskAttachments";
 import evidenceRouter, {
   adminRouter as adminEvidenceRouter,
   handleEvidenceUpload,
@@ -206,6 +207,7 @@ app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/search", searchRouter);
 app.use("/api/dashboard", dashboardRouter);
+app.use("/api/tasks/:id/attachments", taskAttachmentsRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/task-templates", taskTemplatesRouter);
 app.use("/api/admin/identity-flags", identityFlagsRouter);
@@ -282,6 +284,15 @@ export default {
     // documents as supported (their own file-upload examples always use
     // request.formData(), never multer). See routes/kycDocuments.ts.
     const url = new URL(request.url);
+    // Files staff attach to a task (an order invoice), same reasons again.
+    const taskUpload = request.method === "POST" && url.pathname.match(/^\/api\/tasks\/([a-z0-9]{10,40})\/attachments$/i);
+    if (taskUpload) {
+      return handleTaskAttachmentUpload(request, taskUpload[1]);
+    }
+    const taskFile = request.method === "GET" && url.pathname.match(/^\/api\/task-files\/([^/]+)$/);
+    if (taskFile) {
+      return handleTaskFileGet(request, taskFile[1]);
+    }
     // Proof-of-work photos, for the same reasons as the KYC routes below.
     if (url.pathname === "/api/me/evidence" && request.method === "POST") {
       return handleEvidenceUpload(request);

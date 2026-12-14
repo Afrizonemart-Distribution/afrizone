@@ -128,6 +128,7 @@ model User {
   notifications       Notification[]
   skills              WorkerSkill[]
   evidence            Evidence[]
+  taskFilesUploaded   TaskAttachment[]
   signatures          Signature[]
   credentials         Credential[]         @relation("WorkerCredentials")
   credentialsReviewed Credential[]         @relation("CredentialsReviewed")
@@ -213,6 +214,7 @@ model Task {
   credentialRequirements TaskCredentialRequirement[]
   evidence               Evidence[]
   signatures             Signature[]
+  attachments            TaskAttachment[]
 
   @@index([status])
 }
@@ -981,6 +983,33 @@ model Evidence {
   @@index([sha256])
   /// The cron's "not looked at yet" sweep.
   @@index([aiCheckedAt, createdAt])
+}
+
+/// A file staff attach to a task when they create it, such as the invoice of
+/// the order a Partimer is sent to source (routes/taskAttachments.ts).
+///
+/// Bytes live in R2 under task-files/<objectKey>. Staff see every file; a
+/// Partimer sees them only once accepted for the task, because an invoice can
+/// carry the customer's name and address.
+model TaskAttachment {
+  id           String @id @default(cuid())
+  taskId       String
+  uploadedById String
+
+  /// Server-generated, never from the client.
+  objectKey   String @unique
+  /// The name it had on the uploader's computer, for display only.
+  filename    String
+  /// The SNIFFED type, never the declared one.
+  contentType String
+  sizeBytes   Int
+
+  createdAt DateTime @default(now())
+
+  task       Task @relation(fields: [taskId], references: [id])
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+
+  @@index([taskId])
 }
 
 /// A signature taken on the Tasker's phone at a handover (services/evidence.ts):

@@ -1,26 +1,14 @@
-// Auto-task generation (Blueprint §5).
+// Mart events (Blueprint §5).
 //
-// "The feature that makes PartTime powerful rather than just another gig board
-// is that the Afrizonemart platform creates work automatically." What that
-// actually requires is three things being right, and this file is mostly about
-// those three:
-//
-//   A retry must be FREE. Mart retries on timeouts and 500s, and an event
-//   processed twice is two people sent to do one job.
-//
-//   A repeated FACT must not become repeated WORK. A shelf that stays empty
-//   emits stock.low every time the threshold is checked; without a per-type
-//   de-duplication rule, an hour of that is an hour of tasks.
-//
-//   Nothing may be silently dropped. A payload we cannot act on is recorded
-//   FAILED with the reason, not lost.
+// Since 2026-12-14 no event creates a task: every task is created by hand.
+// Events are still accepted, signed and logged (as IGNORED), and a retry is
+// still free, so Mart's sender keeps working.
 import { describe, it, expect, beforeAll } from "vitest";
 import crypto from "crypto";
 import { SELF } from "cloudflare:test";
 import { apiGet } from "./http";
 import { createUserWithToken, testPrisma } from "./helpers";
 import { decodePayload, intakeMartEvent, verifyMartSignature } from "../src/services/martEvents";
-import { ruleFor } from "../src/services/taskRules";
 
 const prisma = () => testPrisma() as any;
 
@@ -138,73 +126,21 @@ describe("the endpoint", () => {
   });
 });
 
-describe("stock.low becomes a sourcing task", () => {
-  it("creates a gated sourcing task", async () => {
-    const res = await postSigned(
-      evt("stock.low", {
-        sku: `SKU-${Date.now()}`,
-        productName: "Peak Milk 400g",
-        currentQty: 0,
-        reorderThreshold: 24,
-        targetQty: 120,
-        region: "lagos-mainland",
-      })
-    );
-    expect(res.status).toBe(201);
-    expect(res.body.status).toBe("PROCESSED");
-
-    const task = await prisma().task.findUnique({ where: { id: res.body.taskId } });
-    expect(task.kind).toBe("SOURCING");
-    const rule = await ruleFor("SOURCING");
-    // Mart sent no budget, no deadline and no tier. Those are ours - a pay band
-    // in Mart's payload would mean changing Mart's code to pay sourcers more.
-    expect(task.budget).toBe(rule.fee);
-    expect(task.tier).toBe(rule.tier);
-    expect(task.requiresIdentityVerified).toBe(true);
-  });
-
-  it("does not create a second task while one is still open", async () => {
-    const sku = `SKU-DUP-${Date.now()}`;
-    const payload = { sku, productName: "Repeated Item", region: "lagos-mainland" };
-
-    const first = await postSigned(evt("stock.low", payload));
-    // A DIFFERENT event id describing the SAME situation - which is exactly what
-    // a shelf that stays empty produces every time the threshold is checked.
-    const second = await postSigned(evt("stock.low", payload));
-
-    expect(first.status).toBe(201);
-    expect(second.status).toBe(202);
-    expect(second.body.status).toBe("IGNORED");
-    expect(second.body.taskId).toBe(first.body.taskId);
-
-    const tasks = await prisma().task.findMany({
-      where: { kind: "SOURCING", title: "Source Repeated Item (lagos-mainland)" },
-    });
-    expect(tasks).toHaveLength(1);
-  });
-
-  it("refuses an event with no sku", async () => {
-    const res = await postSigned(evt("stock.low", { productName: "Nameless" }));
-    expect(res.status).toBe(400);
-    // Recorded as FAILED rather than lost, so somebody can see what Mart sent.
-    const row = await prisma().martEvent.findFirst({ where: { status: "FAILED" } });
-    expect(row).not.toBeNull();
-  });
-});
-
-describe("listing.needs_media becomes a photography task", () => {
-  it("creates one", async () => {
-    const res = await postSigned(
-      evt("listing.needs_media", {
-        listingId: `LST-${Date.now()}`,
-        productName: "Indomie Chicken 70g",
-        need: ["HERO", "PACK_SHOT"],
-      })
-    );
-    expect(res.status).toBe(201);
-    const task = await prisma().task.findUnique({ where: { id: res.body.taskId } });
-    expect(task.kind).toBe("MEDIA");
-    expect(task.title).toContain("Indomie");
+describe("events never create a task", () => {
+  it("logs stock.low and listing.needs_media as IGNORED, with no task", async () => {
+    const before = await prisma().task.count();
+    for (const e of [
+      evt("stock.low", { sku: `SKU-${Date.now()}`, productName: "Peak Milk 400g", region: "lagos-mainland" }),
+      evt("listing.needs_media", { listingId: `LST-${Date.now()}`, productName: "Indomie Chicken 70g" }),
+    ]) {
+      const res = await postSigned(e);
+      expect(res.status).toBe(202);
+      expect(res.body.status).toBe("IGNORED");
+      expect(res.body.taskId).toBeNull();
+      const row = await prisma().martEvent.findUnique({ where: { eventId: e.eventId } });
+      expect(row.status).toBe("IGNORED");
+    }
+    expect(await prisma().task.count()).toBe(before);
   });
 });
 
@@ -219,90 +155,40 @@ describe("event types that went with stores and deliveries", () => {
 });
 
 describe("a retry is free", () => {
-  it("answers 200 and does no work the second time", async () => {
+  it("answers 200 and logs the event once", async () => {
     const e = evt("stock.low", { sku: `SKU-RETRY-${Date.now()}`, productName: "Retried Item" });
 
     const first = await postSigned(e);
     // The SAME eventId - Mart retrying after a timeout.
     const retry = await postSigned(e);
 
-    expect(first.status).toBe(201);
+    expect(first.status).toBe(202);
     expect(retry.status).toBe(200);
     expect(retry.body.duplicate).toBe(true);
-    expect(retry.body.taskId).toBe(first.body.taskId);
 
     const rows = await prisma().martEvent.findMany({ where: { eventId: e.eventId } });
     expect(rows).toHaveLength(1);
-    const tasks = await prisma().task.findMany({ where: { title: "Source Retried Item" } });
-    expect(tasks).toHaveLength(1);
   });
 });
 
 describe("what an operator can see", () => {
   it("lists events with a tally of what happened to them", async () => {
     const admin = await createUserWithToken("SUPER_ADMIN");
-    // A stock.low with no sku: understood, and refused. The tally is what
-    // makes that visible as something other than silence.
-    await postSigned(evt("stock.low", { productName: `No SKU ${Date.now()}` }));
+    await postSigned(evt("stock.low", { sku: `SKU-TALLY-${Date.now()}`, productName: "Tallied" }));
 
     const res = await apiGet("/api/admin/mart/events", admin.token);
     expect(res.status).toBe(200);
-    // Without this screen, "Mart never sent it", "we de-duplicated it" and
-    // "we could not place it" are indistinguishable - and each is a different
-    // bug with a different fix.
-    expect(res.body.counts.FAILED).toBeGreaterThanOrEqual(1);
+    expect(res.body.counts.IGNORED).toBeGreaterThanOrEqual(1);
     expect(res.body.events.length).toBeGreaterThan(0);
   });
 
-  it("shows what the generators will do next", async () => {
+  it("no longer serves generation rules", async () => {
     const admin = await createUserWithToken("SUPER_ADMIN");
-    const res = await apiGet("/api/admin/mart/rules", admin.token);
-    expect(res.status).toBe(200);
-    expect(res.body.kinds.SOURCING.fee).toBeGreaterThan(0);
-    expect(res.body.kinds.STORE_AUDIT).toBeUndefined();
-    expect(res.body.kinds.DELIVERY).toBeUndefined();
+    expect((await apiGet("/api/admin/mart/rules", admin.token)).status).toBe(404);
   });
 
   it("keeps the operations screen away from workers", async () => {
     const worker = await createUserWithToken("WORKER");
     expect((await apiGet("/api/admin/mart/events", worker.token)).status).toBe(403);
-    expect((await apiGet("/api/admin/mart/rules", worker.token)).status).toBe(403);
-  });
-});
-
-describe("rules are configurable, not compiled in", () => {
-  it("uses a fee an admin has set", async () => {
-    await prisma().setting.upsert({
-      where: { key: "rules.MEDIA.fee" },
-      update: { value: "9999" },
-      create: { key: "rules.MEDIA.fee", value: "9999" },
-    });
-    try {
-      const res = await postSigned(
-        evt("listing.needs_media", {
-          listingId: `LST-FEE-${Date.now()}`,
-          productName: "Configurable Item",
-        })
-      );
-      const task = await prisma().task.findUnique({ where: { id: res.body.taskId } });
-      // Blueprint §5: raising a pay band should be a screen, not a deploy.
-      expect(task.budget).toBe(9999);
-    } finally {
-      await prisma().setting.deleteMany({ where: { key: "rules.MEDIA.fee" } });
-    }
-  });
-
-  it("lets an admin turn a credential gate off with an empty value", async () => {
-    // An explicitly empty setting is a real answer, distinct from "not
-    // configured" - which is why the reader treats them differently.
-    const key = "rules.MEDIA.credentialSlug";
-    await prisma().setting.upsert({ where: { key }, update: { value: "photo-kit" }, create: { key, value: "photo-kit" } });
-    try {
-      expect((await ruleFor("MEDIA")).credentialSlug).toBe("photo-kit");
-      await prisma().setting.update({ where: { key }, data: { value: "" } });
-      expect((await ruleFor("MEDIA")).credentialSlug).toBe("");
-    } finally {
-      await prisma().setting.deleteMany({ where: { key } });
-    }
   });
 });

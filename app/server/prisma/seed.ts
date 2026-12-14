@@ -22,6 +22,8 @@ const TABLES_CHILD_TO_PARENT = [
   // but D1 does NOT honour it - a row inserted before its parent fails with a
   // plain FOREIGN KEY constraint error and takes the whole seed down.
   "Commitment",
+  // Files staff attached to a task (FK Task and User).
+  "TaskAttachment",
   // Task requirements, before Task and before the two catalogues they point at.
   "TaskSkillRequirement",
   "TaskCredentialRequirement",
@@ -135,6 +137,7 @@ async function main() {
   // requirement rows the ordering never mattered, and the first re-seed after
   // they appeared failed with a foreign-key error on Task. A delete order is
   // only exercised by the SECOND run.
+  await prisma.taskAttachment.deleteMany();
   await prisma.taskSkillRequirement.deleteMany();
   await prisma.taskCredentialRequirement.deleteMany();
   await prisma.task.deleteMany();

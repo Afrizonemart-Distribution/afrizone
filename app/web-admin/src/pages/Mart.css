@@ -9,17 +9,6 @@
   padding: 18px 20px;
 }
 
-/* Rule cards hold five labelled controls each, so they need real width - below
-   about 300px the fee input and its caption start wrapping onto three lines. */
-.mart-rules {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-}
-.mart-rule {
-  padding: 20px;
-}
-
 @media (max-width: 1100px) {
   .mart-counts {
     grid-template-columns: 1fr 1fr;

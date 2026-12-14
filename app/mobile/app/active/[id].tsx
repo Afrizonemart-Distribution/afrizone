@@ -16,6 +16,7 @@ import EvidencePanel, { capturePhoto } from '../../src/components/EvidencePanel'
 import { cachedCall } from '../../src/lib/offlineCache';
 import { newClientId, sendOrQueue, useOutbox } from '../../src/lib/outbox';
 import { OfflineNote, OutboxBanner } from '../../src/components/OfflineStatus';
+import { TaskFiles } from '../../src/components/TaskFiles';
 
 /**
  * Restyled onto the navy/gold palette. Every piece of behaviour below - the
@@ -345,6 +346,8 @@ export default function ActiveTaskScreen() {
             ) : null}
           </View>
         ) : null}
+
+        {t?.attachments?.length ? <TaskFiles files={t.attachments} /> : null}
 
         {/* Timer */}
         <View style={styles.timerWrap}>

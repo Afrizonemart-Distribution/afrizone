@@ -1,8 +1,12 @@
 /**
  * Receiving what AfriZoneMart tells us (Blueprint §5, MART_INTEGRATION.md §2-3).
  *
- * Mart sends facts. This decides what work each one creates, records what it
- * did, and makes a retry free.
+ * Mart sends facts. This records each one and makes a retry free.
+ *
+ * NO TASK IS CREATED FROM AN EVENT (2026-12-14). Every task is created by hand
+ * by Part Time staff. stock.low and listing.needs_media are still accepted and
+ * logged, as IGNORED, so Mart's sender keeps working and the history stays
+ * readable.
  *
  * TWO KINDS OF DUPLICATE, AND THEY NEED DIFFERENT ANSWERS. `eventId` stops the
  * same DELIVERY being processed twice - Mart retrying after a timeout. A
@@ -12,7 +16,6 @@
  */
 import crypto from "crypto";
 import { prisma } from "../prisma";
-import { generateTask } from "./taskGenerator";
 import { userActor, type AuditActor } from "../util/audit";
 
 /**
@@ -203,65 +206,8 @@ async function handle(
   data: Record<string, any>,
   actor: AuditActor
 ): Promise<{ status: string; taskId: string | null; note: string | null }> {
-  switch (type) {
-    case "stock.low":
-      return handleStockLow(data, actor);
-    case "listing.needs_media":
-      return handleNeedsMedia(data, actor);
-  }
-}
-
-/** A shelf is empty. Send somebody to find stock. */
-async function handleStockLow(data: Record<string, any>, actor: AuditActor) {
-  const sku = String(data.sku ?? "").trim();
-  const productName = String(data.productName ?? sku).trim();
-  if (!sku) throw new Error("stock.low needs a sku");
-  const region = String(data.region ?? "").trim();
-
-  // De-duplicated on sku + region: one open sourcing task per product per area.
-  // Without this a shelf that stays empty for a day produces a task an hour.
-  const res = await generateTask({
-    kind: "SOURCING",
-    title: `Source ${productName}${region ? ` (${region})` : ""}`,
-    description: `${productName} is out of stock${
-      data.currentQty != null ? ` (${data.currentQty} on hand` : ""
-    }${data.reorderThreshold != null ? `, reorder at ${data.reorderThreshold})` : data.currentQty != null ? ")" : ""}. Find and secure replacement stock${
-      data.targetQty != null ? `, target ${data.targetQty} units` : ""
-    }.`,
-    category: "Sourcing",
-    locationType: "PHYSICAL",
-    dedupe: { field: "title", value: `Source ${productName}${region ? ` (${region})` : ""}` },
-    actor,
-  });
-  return toOutcome(res, "sourcing");
-}
-
-/** A listing has no pictures. */
-async function handleNeedsMedia(data: Record<string, any>, actor: AuditActor) {
-  const listingId = String(data.listingId ?? "").trim();
-  const productName = String(data.productName ?? listingId).trim();
-  if (!listingId) throw new Error("listing.needs_media needs a listingId");
-  const need = Array.isArray(data.need) ? data.need.join(", ") : "photographs";
-
-  const title = `Photograph ${productName}`;
-  const res = await generateTask({
-    kind: "MEDIA",
-    title,
-    description: `${productName} needs ${need} for its AfriZoneMart listing.`,
-    category: "Media",
-    dedupe: { field: "title", value: title },
-    actor,
-  });
-  return toOutcome(res, "media");
-}
-
-function toOutcome(
-  res: Awaited<ReturnType<typeof generateTask>>,
-  what: string
-): { status: string; taskId: string | null; note: string | null } {
-  if (res.created) return { status: "PROCESSED", taskId: res.taskId, note: null };
-  if (res.reason === "DUPLICATE") {
-    return { status: "IGNORED", taskId: res.taskId, note: `An open ${what} task already covers this` };
-  }
-  return { status: "FAILED", taskId: null, note: `Could not create a ${what} task: ${res.reason}` };
+  void type;
+  void data;
+  void actor;
+  return { status: "IGNORED", taskId: null, note: "Tasks are created by hand, not from Mart events" };
 }

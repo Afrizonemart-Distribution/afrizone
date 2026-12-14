@@ -1,4 +1,5 @@
 import { Router, Response } from "express";
+import { attachmentView, canSeeTaskFiles } from "./taskAttachments";
 import { prisma } from "../prisma";
 import { requireAuth, requireRole, isAdmin, AuthedRequest } from "../auth";
 import { tiersToArray } from "../types";
@@ -475,10 +476,19 @@ router.get("/:id", requireAuth, async (req: AuthedRequest, res: Response) => {
     asWorker ? loadWorkerProfile(prisma, req.user!.id) : Promise.resolve(null),
   ]);
   const reqs = requirements.get(task.id)!;
+  // Attached files (an order invoice): listed to staff and to the accepted
+  // Partimer; everyone else learns only how many there are.
+  const files = await prisma.taskAttachment.findMany({
+    where: { taskId: task.id },
+    orderBy: { createdAt: "asc" },
+  });
+  const seesFiles = await canSeeTaskFiles(req.user!.id, req.user?.role, task.id);
   const base = {
     ...counts,
     requirements: requirementsPayload(reqs),
     eligibility: profile ? decide(profile, reqs) : null,
+    attachmentCount: files.length,
+    attachments: seesFiles ? files.map(attachmentView) : [],
   };
 
   // Workers legitimately read this route (the mobile task-detail screen), but

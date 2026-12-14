@@ -86,6 +86,8 @@
 }
 .tcard .tc-foot {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   margin-top: 9px;
@@ -392,4 +394,31 @@
   flex-basis: 100%;
   font-size: 12px;
   color: var(--bad, #B42318);
+}
+
+/* Task files: the order invoice picker in the new-task form and the Files dialog. */
+.taskfiles-pick {
+  display: grid;
+  gap: 8px;
+}
+.taskfile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, #e4e4ee);
+  border-radius: 16px;
+  background: #fff;
+}
+.taskfile-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskfile-meta {
+  font-size: 11px;
+  color: var(--muted);
 }

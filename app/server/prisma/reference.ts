@@ -56,9 +56,7 @@ export const CATEGORIES: CategorySeed[] = [
   { name: "Remote", tier: "REMOTE", defaultPayModel: "HOURLY" },
   { name: "Trade", tier: "TRADE", defaultPayModel: "FIXED" },
   { name: "Student", tier: "STUDENT", defaultPayModel: "HOURLY" },
-  // Named to match the generators in services/taskRules.ts, which create tasks
-  // in these categories from Mart events. A category the generator writes but
-  // the admin filter does not list is a task that appears to belong nowhere.
+  // Sourcing: find a product in a state we do not cover, buy it, deliver it.
   { name: "Sourcing", tier: "SOURCING", defaultPayModel: "FIXED" },
   { name: "Media", tier: "PROMO", defaultPayModel: "FIXED" },
 ];

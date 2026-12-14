@@ -14,7 +14,6 @@ import { Router, Request, Response } from "express";
 import { prisma } from "../prisma";
 import { requireAuth, requireRole, AuthedRequest } from "../auth";
 import { intakeMartEvent, verifyMartSignature } from "../services/martEvents";
-import { allRules } from "../services/taskRules";
 
 const router = Router();
 export const adminRouter = Router();
@@ -113,22 +112,6 @@ adminRouter.get(
         receivedAt: e.receivedAt,
       })),
     });
-  }
-);
-
-/**
- * GET /api/admin/mart/rules → what the generators will do with the next event.
- *
- * Blueprint §5 asks that these stay Admin-editable. They are Settings, written
- * through the existing PUT /api/settings/templates/:key, so this is the read
- * side that makes them discoverable rather than folklore.
- */
-adminRouter.get(
-  "/rules",
-  requireAuth,
-  requireRole("SUPER_ADMIN", "TASK_MANAGER"),
-  async (_req: AuthedRequest, res: Response) => {
-    res.json({ kinds: await allRules() });
   }
 );
 

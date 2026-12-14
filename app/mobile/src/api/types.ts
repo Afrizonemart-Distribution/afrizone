@@ -86,8 +86,19 @@ export interface TaskQuestion {
   options?: string[];
 }
 
+/** A file staff attached to a task, e.g. the order invoice (server/src/routes/taskAttachments.ts). */
+export interface TaskAttachment {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  url: string;
+}
+
 export interface Task {
   id: string;
+  /** Only sent to staff and the Partimer accepted for the task. */
+  attachments?: TaskAttachment[];
   title: string;
   description: string;
   category: string;

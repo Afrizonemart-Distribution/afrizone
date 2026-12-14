@@ -142,6 +142,17 @@ export interface TaskTemplate {
   updatedAt: string
 }
 
+/** A file staff attached to a task, such as an order invoice (server: routes/taskAttachments.ts). */
+export interface TaskAttachment {
+  id: string
+  filename: string
+  contentType: string
+  sizeBytes: number
+  createdAt: string
+  /** Path under the API origin; fetch it with fetchAuthedObjectUrl. */
+  url: string
+}
+
 export interface Task {
   id: string
   title: string
@@ -684,17 +695,6 @@ export interface MartEventsResponse {
   events: MartEvent[]
 }
 
-/** What a generator will do with the next event of a given kind. */
-export interface TaskRule {
-  fee: number
-  tier: string
-  credentialSlug: string
-  windowDays: number
-  requiresIdentityVerified: boolean
-}
-
-export type TaskRules = Record<string, TaskRule>
-
 /* ===== Proof of work (server: services/evidence.ts) ===== */
 export interface EvidenceItem {
   id: string
@@ -744,10 +744,6 @@ export interface EvidenceReview {
   evidence: EvidenceItem[]
   signatures?: SignatureItem[]
   flaggedCount: number
-}
-
-export interface MartRules {
-  kinds: TaskRules
 }
 
 /* ===== Referrals (server: services/referrals.ts) ===== */

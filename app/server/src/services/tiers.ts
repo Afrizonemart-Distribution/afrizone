@@ -1,7 +1,7 @@
 /**
  * Tiers of work, from the Tier table (Settings > Tiers). The first five are
  * built in, seeded by migration 0041, and some rules key off them by name
- * (services/eligibility.ts, services/taskRules.ts). An admin can add more; a
+ * (services/eligibility.ts). An admin can add more; a
  * tier is never deleted, only switched off, because tasks and Partimers keep
  * pointing at it.
  */
