@@ -34,6 +34,8 @@ export type ContractStatus =
   | 'CANCELLED'
   | 'DISPUTED';
 
+export type Verification = 'NOT_STARTED' | 'IN_REVIEW' | 'VERIFIED' | 'NEEDS_FIX';
+
 export interface User {
   id: string;
   /** Workers who sign up via phone OTP may have a null name until KYC step 1. */
@@ -46,6 +48,15 @@ export interface User {
   kycStatus: KycStatus;
   /** Reason for the latest REJECTED verdict (from Smile ID or an admin note), if any. */
   kycNote?: string | null;
+  /**
+   * NOT_STARTED is "Your account is not verified": the identity check is not
+   * all handed in yet (server/src/services/kycRules.ts).
+   */
+  verification?: Verification;
+  kycSubmittedAt?: string | null;
+  dateOfBirth?: string | null;
+  /** Only the last four digits of the NIN ever reach the app. */
+  ninLast4?: string | null;
   location?: string | null;
   rating?: number | null;
   completedCount?: number;

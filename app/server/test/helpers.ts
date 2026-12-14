@@ -35,7 +35,7 @@ function uniqueEmail(prefix: string): string {
 // only self-serve WORKER accounts) and returns a ready-to-use auth token.
 export async function createUserWithToken(
   role: Role,
-  overrides: Partial<{ name: string; email: string; kycStatus: string; bankMasked: string }> = {}
+  overrides: Partial<{ name: string; email: string; kycStatus: string; bankMasked: string; kycSubmittedAt: Date }> = {}
 ) {
   const user = await testPrisma().user.create({
     data: {
@@ -46,6 +46,7 @@ export async function createUserWithToken(
       tiers: "",
       kycStatus: overrides.kycStatus || "PENDING",
       bankMasked: overrides.bankMasked,
+      kycSubmittedAt: overrides.kycSubmittedAt,
     },
   });
   const token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, TEST_JWT_SECRET, {

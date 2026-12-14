@@ -86,8 +86,9 @@ describe("identity guard", () => {
 
   it("catches a second account on an ID number a reviewer typed", async () => {
     const admin = await createUserWithToken("SUPER_ADMIN");
-    const a = await createUserWithToken("WORKER");
-    const b = await createUserWithToken("WORKER");
+    // Handed in, so staff may decide on them.
+    const a = await createUserWithToken("WORKER", { kycSubmittedAt: new Date() });
+    const b = await createUserWithToken("WORKER", { kycSubmittedAt: new Date() });
     const nin = `9${Date.now()}`.slice(0, 11);
 
     await apiPost(`/api/workers/${a.user.id}/kyc`, { decision: "TIER_APPROVED", idNumber: nin }, admin.token);

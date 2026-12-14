@@ -33,7 +33,7 @@ export function KycUploadStep({
   icon: 'id' | 'camera';
   title: string;
   sub: string;
-  docType: 'ID' | 'SELFIE' | 'DOCS';
+  docType: 'ID' | 'SELFIE' | 'DOCS' | 'CV';
   preferCamera?: boolean;
   /** Supporting documents may be a PDF (a CV, a certificate); ID photos may not. */
   allowPdf?: boolean;

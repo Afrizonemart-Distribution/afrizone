@@ -98,7 +98,8 @@ router.get(
       prisma.withdrawal.aggregate({ where: { status: "PAID", createdAt: { gte: monthStart } }, _sum: { amount: true } }),
       prisma.application.count({ where: { status: "APPLIED" } }),
       prisma.timesheet.count({ where: { status: "SUBMITTED" } }),
-      prisma.user.count({ where: { ...partimer, kycStatus: "PENDING" } }),
+      // Waiting on staff: handed everything in, not yet decided.
+      prisma.user.count({ where: { ...partimer, kycStatus: "PENDING", kycSubmittedAt: { not: null } } }),
       prisma.withdrawal.aggregate({ where: { status: "REVIEW" }, _count: true, _sum: { amount: true } }),
       prisma.identityFlag.count({ where: { status: "OPEN" } }),
       prisma.dispute.count({ where: { status: "OPEN" } }),
