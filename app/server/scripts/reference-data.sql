@@ -35,12 +35,6 @@ WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Sourcing');
 INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
 SELECT 'ref_cat_media', 'Media', 'PROMO', 'FIXED', 1
 WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Media');
-INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
-SELECT 'ref_cat_store-audit', 'Store audit', 'TRADE', 'FIXED', 1
-WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Store audit');
-INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
-SELECT 'ref_cat_delivery', 'Delivery', 'DISPATCH', 'FIXED', 1
-WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Delivery');
 
 -- ------------------------------------------------------------------------
 -- Tax rates (keyed on jurisdiction + category)
@@ -124,7 +118,4 @@ VALUES ('ref_cred_cv', 'CV', 'cv', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, NULL,
 ON CONFLICT ("slug") DO NOTHING;
 INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
 VALUES ('ref_cred_afrizone-verified-dispatch', 'Afrizone verified dispatch rider', 'afrizone-verified-dispatch', 'ADMIN_REVIEW', 'AFRIZONE', 0, 0, 0, NULL, 1, 7, CURRENT_TIMESTAMP)
-ON CONFLICT ("slug") DO NOTHING;
-INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_auditor-accreditation', 'Auditor accreditation', 'auditor-accreditation', 'ADMIN_REVIEW', 'AFRIZONE', 1, 0, 0, NULL, 1, 8, CURRENT_TIMESTAMP)
 ON CONFLICT ("slug") DO NOTHING;

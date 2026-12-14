@@ -128,15 +128,11 @@ model User {
   jobAlerts           JobAlert[]
   talentPools         TalentPoolMember[]
   skills              WorkerSkill[]
-  courierProfile      CourierProfile?
-  courierPresence     CourierPresence?
   evidence            Evidence[]
   signatures          Signature[]
   credentials         Credential[]         @relation("WorkerCredentials")
   credentialsReviewed Credential[]         @relation("CredentialsReviewed")
-  orgMemberships      OrganizationMember[]
   commitments         Commitment[]         @relation("WorkerCommitments")
-  auditsCarriedOut    StoreAudit[]         @relation("AuditorAudits")
 }
 
 model Task {
@@ -178,11 +174,6 @@ model Task {
   /// behaviour.
   kind String @default("GENERAL")
 
-  /// The business this task is ABOUT, when it is about one - the store being
-  /// audited, or later the store an order is collected from. Not who created
-  /// it and not who is paid for it.
-  organizationId String?
-
   // ── Requirements (Phase 4) ──
   //
   // DEFAULTS FALSE, deliberately. Defaulting true would silently gate every
@@ -221,18 +212,10 @@ model Task {
 
   skillRequirements      TaskSkillRequirement[]
   credentialRequirements TaskCredentialRequirement[]
-  organization           Organization?               @relation(fields: [organizationId], references: [id])
-  storeAudits            StoreAudit[]
-  /// The order this posting exists to deliver, when it is a DELIVERY task.
-  /// At most one: a delivery posting has one slot and one order behind it.
-  delivery               Delivery?
   evidence               Evidence[]
   signatures             Signature[]
 
   @@index([status])
-  /// "Which audit tasks are open?" and "what is this store's task?" are both
-  /// lookups the admin approval screen makes.
-  @@index([kind, organizationId])
 }
 
 // Requirements are two narrow join tables rather than one polymorphic table or
@@ -907,135 +890,8 @@ model Credential {
   @@index([workerId, status])
 }
 
-// ── Organizations: AfriZoneMart stores and courier companies ─────────────────
 
-/// A business that works with Afrizone: a store that fulfils orders, or a
-/// courier company whose riders deliver them.
-///
-/// ONE MODEL WITH A `kind`, NOT TWO TABLES. Both need exactly the same things -
-/// several staff who log in as themselves, one bank account belonging to the
-/// business rather than to any employee, one location, and an Afrizone approval
-/// gate. Building them separately means writing membership, approval,
-/// verification and payout twice and then maintaining two of each. What differs
-/// between a store and a courier company is what they DO, which lives in the
-/// routes and the work they receive, not in who they are.
-///
-/// An individual courier is NOT an Organization. Someone delivering on their own
-/// bike is a plain User with accountType COURIER and no business behind them, so
-/// every flow that touches a courier has to work for a bare user as well as for
-/// an org member. That is a real cost, taken deliberately: the alternative is a
-/// one-person "organization" wrapped around every rider, which is a fiction the
-/// payout and approval flows would then have to keep up.
-/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
-/// Time; no code reads or writes this. The table is kept so nothing is lost and
-/// a revert of that change works. Drop it in its own migration if it stays dead.
-model Organization {
-  id   String @id @default(cuid())
-  /// STORE | COURIER. What kind of business this is.
-  kind String @default("STORE")
-  name String
-  /// Stable identifier for code, imports and the AfriZoneMart side of the
-  /// integration. `name` is deliberately NOT unique - renaming must never
-  /// orphan the rows pointing at it (same rule as Skill.slug).
-  slug String @unique
 
-  phone   String?
-  email   String?
-  address String?
-  lat     Float?
-  lng     Float?
-
-  /// Payout details live HERE, not on any member's User row. Money owed goes to
-  /// the business regardless of which staff member touched the work, and a
-  /// member leaving must not take the payout account with them.
-  bankAccountNumber String?
-  bankCode          String?
-  bankName          String?
-  bankMasked        String?
-  tin               String?
-
-  /// CAC registration - Nigeria's company registry (Blueprint §15).
-  ///
-  /// A STATUS, NOT A BOOLEAN. `cacVerified` cannot express the state a real
-  /// queue spends most of its time in - supplied, not yet decided - and a store
-  /// waiting for review would be indistinguishable from one that never gave a
-  /// number. Those need different people to act on them.
-  ///
-  /// UNVERIFIED | PENDING | VERIFIED | REJECTED. Defaults UNVERIFIED, which is
-  /// the honest value for every row that predates the check, and **gates
-  /// nothing today** - stores are live in the pilot without a number, and a
-  /// column added on Tuesday must not suspend them on Wednesday.
-  /// Unique where present. SQLite counts NULLs as distinct, so stores without
-  /// a number are unaffected by the constraint.
-  cacNumber    String?   @unique
-  cacStatus    String    @default("UNVERIFIED")
-  /// The name the registry returns, which is the whole reason to check a number
-  /// rather than merely store it. A mismatch against `name` is shown to the
-  /// reviewer as a warning and never actioned automatically: "Mama Nkechi
-  /// Provisions" against "M. NKECHI PROVISIONS LTD" is the normal case.
-  cacName      String?
-  cacCheckedAt DateTime?
-  cacNote      String?
-
-  /// PENDING | ACTIVE | SUSPENDED.
-  ///
-  /// Defaults PENDING: a business must be approved by Afrizone before it can
-  /// receive work. One that could take orders the moment somebody typed its
-  /// name in would be a hole, not a convenience.
-  status String @default("PENDING")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  members     OrganizationMember[]
-  referral    Referral?
-  commitments Commitment[]
-  tasks       Task[]
-  audits      StoreAudit[]
-  deliveries  Delivery[]
-
-  /// "Which stores are live?" and "which courier companies are waiting for
-  /// approval?" are both list screens, and both filter on exactly this pair.
-  @@index([kind, status])
-  /// The CAC review queue filters on exactly this.
-  @@index([cacStatus])
-}
-
-/// Which people may act for which business.
-///
-/// A join table rather than `User.organizationId` because the relationship is
-/// genuinely many-to-many: one person can run more than one branch, and a rider
-/// can work for two companies. A column would force a migration the first time
-/// that happens and would make "which business am I acting as?" unanswerable
-/// rather than merely awkward.
-///
-/// The unique pair is what makes the row-level guard cheap: "is this user a
-/// member of THIS organization" is one indexed lookup, which is the question
-/// every org-scoped endpoint has to ask (see util/organization.ts).
-/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
-/// Time; no code reads or writes this. The table is kept so nothing is lost and
-/// a revert of that change works. Drop it in its own migration if it stays dead.
-model OrganizationMember {
-  id             String @id @default(cuid())
-  organizationId String
-  userId         String
-
-  /// OWNER | STAFF. OWNER may manage members and the payout account; STAFF does
-  /// the work - shelf staff in a store, a rider in a courier company.
-  /// Deliberately separate from User.role, which is about Afrizone staff, and
-  /// from User.accountType, which is about what kind of party the person is.
-  /// This one is about standing WITHIN one business.
-  role String @default("STAFF")
-
-  createdAt DateTime @default(now())
-
-  organization Organization @relation(fields: [organizationId], references: [id])
-  user         User         @relation(fields: [userId], references: [id])
-
-  @@unique([organizationId, userId])
-  /// "Which businesses can this person act for?" - the sign-in picker.
-  @@index([userId])
-}
 
 /// Money ring-fenced against a piece of work. Blueprint §10's escrow.
 ///
@@ -1048,9 +904,7 @@ model OrganizationMember {
 ///
 /// WHY THIS IS NOT Payment. Payment is created at acceptance, is worker-only,
 /// and carries withholding tax because it is wages. A Commitment is created
-/// when the contract goes LIVE, can be owed to an organization as easily as a
-/// person, and carries no tax because a store selling goods is not earning
-/// wages. They coexist: the Commitment is the promise, the Payment is the wage
+/// when the contract goes LIVE and carries no tax. They coexist: the Commitment is the promise, the Payment is the wage
 /// calculation.
 model Commitment {
   id String @id @default(cuid())
@@ -1059,14 +913,12 @@ model Commitment {
   /// services/commitmentState.ts, which is the only thing that should move one.
   status String @default("COMMITTED")
 
-  /// Who is owed. EXACTLY ONE of these is set - a commitment owed to nobody, or
-  /// to two parties, is a bug rather than a state.
-  workerId       String?
-  organizationId String?
+  /// Who is owed.
+  workerId String?
 
   /// What it is owed for. At most one.
   contractId  String?
-  /// An AfriZoneMart order, for store fulfilment that has no Contract behind it.
+  /// An AfriZoneMart order, for work that has no Contract behind it.
   martOrderId String?
 
   /// Whole Naira, and NULLABLE on purpose.
@@ -1077,7 +929,7 @@ model Commitment {
   /// a number in front of a worker that nobody promised them.
   amount Int?
 
-  /// TASK_PAY | ORDER_FULFILMENT | DELIVERY_FEE | RETAINER
+  /// TASK_PAY | RETAINER
   reason String
   note   String?
 
@@ -1087,7 +939,6 @@ model Commitment {
   cancelledAt DateTime?
 
   worker       User?         @relation("WorkerCommitments", fields: [workerId], references: [id])
-  organization Organization? @relation(fields: [organizationId], references: [id])
   contract     Contract?     @relation(fields: [contractId], references: [id])
 
   /// One commitment per engagement per reason: a contract must not accumulate
@@ -1095,48 +946,8 @@ model Commitment {
   @@unique([contractId, reason])
   /// "What is ring-fenced for me?" - the wallet asks this on every load.
   @@index([workerId, status])
-  @@index([organizationId, status])
 }
 
-/// The result of somebody physically visiting a store (Blueprint §8).
-///
-/// A store goes apply -> audit -> approve -> live on the map, and this is the
-/// middle step made durable: a qualified Auditor visits, scores the premises,
-/// and their finding is what an admin approves or refuses on. Without a row like
-/// this, "why was this store approved?" is answerable only by whoever clicked.
-///
-/// The audit is itself a Task - it is paid work that has to be claimed by
-/// somebody carrying an auditor credential - so this row records the OUTCOME and
-/// the Task records the work.
-/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
-/// Time; no code reads or writes this. The table is kept so nothing is lost and
-/// a revert of that change works. Drop it in its own migration if it stays dead.
-model StoreAudit {
-  id             String  @id @default(cuid())
-  organizationId String
-  /// The inspection task an Auditor claimed. Nullable because an admin may
-  /// record an audit they carried out themselves without generating one.
-  taskId         String?
-  auditorId      String?
-
-  /// 0-100. Blueprint §8 asks the premises to be "verified and scored".
-  score   Int
-  /// PASS | FAIL. Kept separate from the score on purpose: the threshold is a
-  /// policy that will move, and a stored outcome means an old audit still says
-  /// what it meant when it was made.
-  outcome String
-  notes   String?
-
-  createdAt DateTime @default(now())
-
-  organization Organization @relation(fields: [organizationId], references: [id])
-  task         Task?        @relation(fields: [taskId], references: [id])
-  auditor      User?        @relation("AuditorAudits", fields: [auditorId], references: [id])
-
-  /// "What is the latest finding for this store?" - the question the admin
-  /// approval screen asks every time it loads.
-  @@index([organizationId, createdAt])
-}
 
 /// Every fact AfriZoneMart has told us, and what we did about it.
 ///
@@ -1186,41 +997,6 @@ model MartEvent {
   @@index([receivedAt])
 }
 
-/// The vehicle a courier actually rides (Blueprint §3.2).
-///
-/// What a courier has that a Tasker does not is a vehicle, and everything that
-/// follows from one - a licence, papers, insurance. Those three are already
-/// `Credential` rows: reviewed by a person, expiring on their own schedule, and
-/// gating work through the eligibility engine. This is the vehicle itself,
-/// which had nowhere to live.
-///
-/// ON THE USER, NOT THE ORGANIZATION. A rider on their own bike has no
-/// organization at all, and a company's rider still rides one specific machine
-/// with one plate. Hanging this off the business would leave independents - the
-/// majority - with nowhere to record it, and make a company's fleet a list
-/// nobody can attribute to whoever is carrying the parcel.
-/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
-/// Time; no code reads or writes this. The table is kept so nothing is lost and
-/// a revert of that change works. Drop it in its own migration if it stays dead.
-model CourierProfile {
-  id     String @id @default(cuid())
-  userId String @unique
-
-  /// MOTORCYCLE | TRICYCLE | CAR | VAN | BICYCLE | FOOT.
-  ///
-  /// FOOT is not a joke entry. Inner-city drops on foot are real work, and a
-  /// courier forced to invent a vehicle to finish sign-up will type something
-  /// false into the plate field, which is worse than the truth.
-  vehicleType String
-  /// Null where the vehicle has no plate - which FOOT and BICYCLE never do.
-  /// Unique where present: two couriers cannot be riding the same machine.
-  plateNumber String? @unique
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id])
-}
 
 /// One photo a worker took to show the work was done (Blueprint §14,
 /// services/evidence.ts).
@@ -1336,174 +1112,8 @@ model Signature {
   @@unique([taskId, workerId, stage])
 }
 
-/// A courier who is online, and where they last were (services/ranking.ts).
-///
-/// THE ONLY STORED COURIER POSITION ON THE PLATFORM, and it is held as tightly
-/// as it can be while still answering "who is nearest?" before anybody asks.
-/// One row per courier, overwritten in place, so there is never a trail - only
-/// the latest point. Going offline deletes the row. A row whose `seenAt` is
-/// older than PRESENCE_TTL_MINUTES counts as offline at read time and is
-/// deleted by the per-minute cron, so a phone that dies, or a courier who
-/// forgets to go offline, does not stay on the map.
-///
-/// Not shown to staff, stores or other couriers. It is read for one purpose:
-/// deciding who gets an order first.
-/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
-/// Time; no code reads or writes this. The table is kept so nothing is lost and
-/// a revert of that change works. Drop it in its own migration if it stays dead.
-model CourierPresence {
-  userId String @id
-
-  lat Float
-  lng Float
-
-  /// When this online session began. Not a position history.
-  onlineSince DateTime @default(now())
-  /// The last heartbeat. Whether this row is live is arithmetic on this.
-  seenAt      DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  /// The sweep deletes on exactly this.
-  @@index([seenAt])
-}
 
 
-/// One Mart order, from confirmed to delivered (MART_INTEGRATION.md §3.1, §4).
-///
-/// This is what `order.confirmed` becomes. Everything Mart sends about an order
-/// lands here; what the work is worth and who may do it comes from
-/// `rules.DELIVERY`, not from the payload - see services/taskRules.ts.
-///
-/// A THIRD STATUS AXIS, AND WHY IT HAS TO BE. `Task.status` is the posting.
-/// `Contract.status` is one person's engagement with it. Neither can hold "the
-/// store has not accepted this yet" - a state that exists before any courier
-/// does and can end the order without one. Overloading a courier's work
-/// lifecycle with a shop's decision would make "did the rider fail, or did the
-/// store refuse?" unanswerable, and those need different people to act on them.
-/// UNUSED since 2026-12-02. Partner stores and couriers were removed from Part
-/// Time; no code reads or writes this. The table is kept so nothing is lost and
-/// a revert of that change works. Drop it in its own migration if it stays dead.
-model Delivery {
-  id String @id @default(cuid())
-
-  /// Mart's order number, and the de-duplication key: one order, one fulfilment
-  /// job, forever. Deliberately not the event id - Mart may re-confirm an order
-  /// under a new one, and that must find this row rather than make a second.
-  martOrderId String @unique
-
-  /// The store fulfilling, resolved from `fulfilment.storeSlug` at intake.
-  organizationId String
-  /// The courier posting, once there is one. Null until the store accepts:
-  /// posting work to collect from a shop that has not agreed to pack it sends a
-  /// rider to a closed door.
-  taskId         String? @unique
-
-  /// CONSIGNMENT | OWN_STOCK - the field the integration document exists for.
-  /// It decides whether the store is owed a settlement line, PartTime cannot
-  /// infer it, and an absent value is rejected rather than defaulted.
-  stockSource String
-  /// The line items as sent, JSON, verbatim. PartTime never reasons about them;
-  /// it hands a courier a list.
-  items       String @default("[]")
-
-  /// Copied from the store at intake, not joined. A store that moves or is
-  /// renamed must not rewrite where deliveries already made actually went.
-  pickupAddress String?
-  pickupLat     Float?
-  pickupLng     Float?
-
-  /// Nullable, which is not the same as optional: an order with no destination
-  /// is refused at intake. It is nullable because §5 commits us to DELETING the
-  /// customer's door seven days after the order finishes, and a NOT NULL column
-  /// would force the purge to write a placeholder instead. The coordinates are
-  /// optional for a different reason - a rider can find a street name, and a
-  /// wrong pin is worse than no pin.
-  dropoffAddress      String?
-  dropoffLat          Float?
-  dropoffLng          Float?
-  dropoffInstructions String?
-
-  /// The whole of what §5 permits us to hold about somebody with no PartTime
-  /// account. Nullable because the purge empties them, not because they start
-  /// absent.
-  customerName     String?
-  customerPhone    String?
-  /// When the purge ran. Not a "hidden" flag - the columns above are actually
-  /// emptied - so a purge that never ran is distinguishable from one that ran
-  /// and found nothing.
-  customerPurgedAt DateTime?
-
-  /// Whole Naira. `deliveryFee` is what MART charged the customer and is NOT
-  /// what the courier is paid: that comes from `rules.DELIVERY.fee`, which an
-  /// admin sets. Mart changing its pricing must never change our payroll.
-  goodsTotal  Int       @default(0)
-  deliveryFee Int       @default(0)
-  expectedBy  DateTime?
-
-  /// RECEIVED | STORE_ACCEPTED | PREPARED | COURIER_ASSIGNED | PICKED_UP |
-  /// DELIVERED | STORE_REJECTED | FAILED | CANCELLED. Legal moves live in
-  /// services/delivery.ts.
-  status String @default("RECEIVED")
-
-  /// One timestamp per leg rather than a status-history table. "How long did
-  /// the store take" and "how long did it sit unclaimed" are the questions
-  /// operations actually asks, and they are arithmetic here. The full trail is
-  /// in AuditLog, which every transition writes to.
-  storeDecidedAt DateTime?
-  storeNote      String?
-  preparedAt     DateTime?
-  /// When this order went onto the board for couriers, and NULL once one holds
-  /// it. Not derivable from anything else: `Task.createdAt` is when the posting
-  /// was first minted, and a re-opened order (§6 D5) reuses that same posting,
-  /// so after one courier vanishes `createdAt` would say the order had been
-  /// waiting since before the courier who abandoned it ever took it. Every
-  /// escalation number in services/deliveryOffer.ts is arithmetic on this, so a
-  /// wrong value here is a circle that opens too wide and an operations board
-  /// flagging orders that only just arrived.
-  offeredAt      DateTime?
-  /// Who gets this order first, best first, frozen when it goes on the board
-  /// (services/ranking.ts). JSON: [{ workerId, score, distanceMetres }].
-  /// Null or "[]" means nobody was online to rank, and the order goes straight
-  /// to the open circle. Whose turn it is is arithmetic on `offeredAt`, the same
-  /// way the circle is - see services/deliveryOffer.ts.
-  rankedCandidates String?
-  /// How many of those candidates have been told it is their turn. The only
-  /// thing about the ranked phase that is stored rather than derived, because a
-  /// push notification is an event, not a state: the per-minute cron uses it so
-  /// nobody is told twice.
-  rankedNotified   Int       @default(0)
-  /// Seconds of ranked windows cut short by couriers who passed. Added to the
-  /// clock the turns are read from, so a pass moves the order straight to the
-  /// next candidate without anything becoming a queue. Escalation still reads
-  /// the real time waited. Reset with the ranking on a re-open.
-  rankedSkippedSeconds Int     @default(0)
-  /// Surge locked into the task budget at the claim (services/surge.ts), so a
-  /// re-open can take it back off. 0 when the order was taken at its base fee.
-  surgeAmount    Int       @default(0)
-  assignedAt     DateTime?
-  pickedUpAt     DateTime?
-  deliveredAt    DateTime?
-  failedAt       DateTime?
-  failureReason  String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  organization Organization @relation(fields: [organizationId], references: [id])
-  task         Task?        @relation(fields: [taskId], references: [id])
-
-  /// "What is waiting on my store?" - the portal queue is exactly this pair.
-  @@index([organizationId, status])
-  /// "What is stuck?" - the operations board, across every store.
-  @@index([status])
-  /// The purge sweeps finished orders by age; without this it is a full scan
-  /// that grows for as long as the platform runs.
-  @@index([status, updatedAt])
-  /// "What is on the board, and how long has it been there?" - the operations
-  /// board's escalation view, and the same reasoning about scans applies.
-  @@index([status, offeredAt])
-}
 
 /// Somebody brought in by somebody else (services/referrals.ts). TASKER | STORE.
 /// PENDING until the newcomer proves real, then EARNED with a fixed reward; VOID if cancelled.
@@ -1512,7 +1122,6 @@ model Referral {
   kind                   String
   referrerId             String
   referredUserId         String?   @unique
-  referredOrganizationId String?   @unique
   status                 String    @default("PENDING")
   gross                  Int       @default(0)
   whtAmount              Int       @default(0)
@@ -1522,7 +1131,6 @@ model Referral {
 
   referrer             User          @relation("ReferralReferrer", fields: [referrerId], references: [id])
   referredUser         User?         @relation("ReferralReferred", fields: [referredUserId], references: [id], onDelete: SetNull)
-  referredOrganization Organization? @relation(fields: [referredOrganizationId], references: [id], onDelete: SetNull)
 
   @@index([referrerId, status])
 }

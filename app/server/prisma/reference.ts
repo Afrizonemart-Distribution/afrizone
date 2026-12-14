@@ -62,8 +62,6 @@ export const CATEGORIES: CategorySeed[] = [
   // the admin filter does not list is a task that appears to belong nowhere.
   { name: "Sourcing", tier: "DISPATCH", defaultPayModel: "FIXED" },
   { name: "Media", tier: "PROMO", defaultPayModel: "FIXED" },
-  { name: "Store audit", tier: "TRADE", defaultPayModel: "FIXED" },
-  { name: "Delivery", tier: "DISPATCH", defaultPayModel: "FIXED" },
 ];
 
 export const TAX_RATES: TaxRateSeed[] = [
@@ -168,19 +166,5 @@ export const CREDENTIAL_TYPES: CredentialTypeSeed[] = [
     requiresReference: false,
     requiresFile: false,
     sortOrder: 7,
-  },
-  {
-    // Blueprint §3.1: "a store audit requires a verified auditor credential".
-    // services/storeAudit.ts looks this up BY SLUG when generating an
-    // inspection task - without it the task is created ungated, which is worse
-    // than not creating one. This row is why that path works.
-    name: "Auditor accreditation",
-    slug: "auditor-accreditation",
-    reviewMode: "ADMIN_REVIEW",
-    issuerMode: "AFRIZONE",
-    requiresExpiry: true,
-    requiresReference: false,
-    requiresFile: false,
-    sortOrder: 8,
   },
 ];

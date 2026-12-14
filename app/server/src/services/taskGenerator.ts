@@ -22,7 +22,6 @@ export interface GenerateInput {
   description: string;
   category: string;
   /** The business this task is about, if any. */
-  organizationId?: string | null;
   address?: string | null;
   lat?: number | null;
   lng?: number | null;
@@ -31,7 +30,7 @@ export interface GenerateInput {
    * What makes this task a duplicate of another. Two events describing the same
    * situation must not put two people to work on it.
    */
-  dedupe: { field: "organizationId" | "title"; value: string };
+  dedupe: { field: "title"; value: string };
   actor: AuditActor;
 }
 
@@ -74,7 +73,6 @@ export async function generateTask(input: GenerateInput): Promise<GenerateResult
   const task = await prisma.task.create({
     data: {
       kind: input.kind,
-      organizationId: input.organizationId ?? null,
       title: input.title,
       description: input.description,
       category: input.category,
@@ -131,7 +129,6 @@ export async function generateTask(input: GenerateInput): Promise<GenerateResult
     kind: input.kind,
     fee: rule.fee,
     tier: rule.tier,
-    organizationId: input.organizationId ?? null,
   });
 
   return { created: true, taskId: task.id };

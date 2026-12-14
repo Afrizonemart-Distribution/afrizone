@@ -35,8 +35,8 @@ approved stores; two-way ratings.*
 | Phase 1 item | Status | Where it stands |
 |---|---|---|
 | Tasker sign-up & KYC | **Built** | Phone-OTP and email sign-up, an 8-step KYC stepper, document upload to R2, Smile Identity when configured, manual admin review otherwise |
-| Courier sign-up & KYC | **Built** | A readiness checklist in both the portal and the app, `CourierProfile` for the vehicle and plate, and `Vehicle insurance` as the third credential type. What is asked for follows the vehicle: nobody on foot is asked for a licence |
-| Store sign-up & KYC | **Built** | `Organization`, membership, admin approval, `tin`, a premises audit raised as gated paid work (§8), and CAC registration with a four-state review. The registry lookup is env-gated: with no provider, it is a manual check and the screen says so |
+| Courier sign-up & KYC | **Removed** | Built, then removed (code #49, tables migration 0043). Delivery lives in the storefront. |
+| Store sign-up & KYC | **Removed** | Built, then removed (code #49, tables migration 0043). No partner stores. |
 | Manual task creation | **Built** | Two-step admin form with a live qualifying-worker count |
 | Basic auto task creation | **Built** | One signed inbound endpoint, an event ledger, per-type de-duplication, and admin-editable generation rules. All four event types now generate; `order.confirmed` creates a delivery the store answers for |
 | Contract lifecycle | **Built** | An explicit state machine — nine states and a table of legal moves, against the two it had. The blueprint names eleven; the two absent are stages this build reaches through the task, not the contract |
@@ -538,8 +538,8 @@ AfriZoneMart storefront rather than Part Time. Part Time launches for Taskers
 only. `server/src/util/held.ts` switches both off in one place: sign-up takes
 only INDIVIDUAL, the organization, audit, delivery, courier and presence routes
 answer 404, and Mart's `store.applied` and `order.confirmed` events are logged
-as IGNORED. The portal, admin and mobile hide their screens. The code and
-tables stay; production had no store or courier data when this went in. The
+as IGNORED. The portal, admin and mobile hide their screens. The code went in #49 (2026-12-02) and the tables in migration 0043
+(2026-12-14); production had no store or courier data at either point. The
 storefront's "Send to Part Time" panel was removed with it.
 
 ### Removed: partner stores and couriers (2 December 2026)
