@@ -369,3 +369,27 @@
     order: -1;
   }
 }
+
+/* "Not in the list? Add it here." (InlineAdd in Tasks.tsx) */
+.chip.chip-add {
+  border-style: dashed;
+  color: var(--muted);
+}
+.chip.chip-add:hover {
+  color: var(--text);
+}
+.inline-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.inline-add > input {
+  flex: 1 1 160px;
+}
+.inline-add-err {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--bad, #B42318);
+}

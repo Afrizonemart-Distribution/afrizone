@@ -3,6 +3,7 @@ import { prisma } from "../prisma";
 import { requireAuth, requireRole, AuthedRequest } from "../auth";
 import { REVIEW_MODES, ISSUER_MODES, slugify } from "../types";
 import { isTierKey } from "../services/tiers";
+import { writeAudit, userActor } from "../util/audit";
 
 const router = Router();
 
@@ -144,11 +145,11 @@ router.get("/skills", requireAuth, async (req: AuthedRequest, res: Response) => 
   res.json(skills);
 });
 
-// POST /api/settings/skills -> create (SUPER_ADMIN)
+// POST /api/settings/skills -> create (SUPER_ADMIN, TASK_MANAGER from the task form)
 router.post(
   "/skills",
   requireAuth,
-  requireRole("SUPER_ADMIN"),
+  requireRole("SUPER_ADMIN", "TASK_MANAGER"),
   async (req: AuthedRequest, res: Response) => {
     const b = req.body || {};
     const name = String(b.name ?? "").trim();
@@ -171,6 +172,7 @@ router.post(
         sortOrder: Number.isFinite(Number(b.sortOrder)) ? Number(b.sortOrder) : 0,
       },
     });
+    await writeAudit(userActor(req.user!.id), "skill.created", "Skill", skill.id, { name, group });
     res.status(201).json(skill);
   }
 );
@@ -218,11 +220,11 @@ router.get("/credential-types", requireAuth, async (req: AuthedRequest, res: Res
   res.json(types);
 });
 
-// POST /api/settings/credential-types -> create (SUPER_ADMIN)
+// POST /api/settings/credential-types -> create (SUPER_ADMIN, TASK_MANAGER from the task form)
 router.post(
   "/credential-types",
   requireAuth,
-  requireRole("SUPER_ADMIN"),
+  requireRole("SUPER_ADMIN", "TASK_MANAGER"),
   async (req: AuthedRequest, res: Response) => {
     const b = req.body || {};
     const name = String(b.name ?? "").trim();
@@ -263,6 +265,7 @@ router.post(
         sortOrder: Number.isFinite(Number(b.sortOrder)) ? Number(b.sortOrder) : 0,
       },
     });
+    await writeAudit(userActor(req.user!.id), "credentialType.created", "CredentialType", type.id, { name });
     res.status(201).json(type);
   }
 );

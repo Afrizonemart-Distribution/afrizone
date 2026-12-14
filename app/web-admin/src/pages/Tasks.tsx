@@ -260,8 +260,110 @@ function ChipPicker<T extends { id: string; name: string }>({
   )
 }
 
+/**
+ * "Not in the list? Add it here." A small chip that opens into a name field,
+ * so whoever is posting a task never has to leave the form for Settings.
+ * Enter adds; it never submits the task form around it.
+ */
+function InlineAdd({
+  label,
+  placeholder,
+  onAdd,
+  extra,
+}: {
+  label: string
+  placeholder: string
+  /** Resolves once the new item exists (or a same-named one was picked). */
+  onAdd: (name: string, extraValue: string) => Promise<void>
+  /** An optional second field, e.g. a skill's group. */
+  extra?: { placeholder: string; initial: string; suggestions: string[] }
+}) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [extraValue, setExtraValue] = useState(extra?.initial ?? '')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const listId = useMemo(() => `ia-${Math.random().toString(36).slice(2, 8)}`, [])
+
+  async function add() {
+    const n = name.trim().replace(/\s+/g, ' ')
+    if (n.length < 2) return setErr('Give it a name')
+    if (extra && !extraValue.trim()) return setErr(`Add ${extra.placeholder.toLowerCase()}`)
+    setBusy(true)
+    setErr(null)
+    try {
+      await onAdd(n, extraValue.trim())
+      setName('')
+      setOpen(false)
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : 'Could not add it')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      void add()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setOpen(false)
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="chip chip-add" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={13} />
+        {label}
+      </button>
+    )
+  }
+  return (
+    <div className="inline-add">
+      <Input
+        autoFocus
+        maxLength={60}
+        value={name}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={onKey}
+      />
+      {extra && (
+        <>
+          <Input
+            list={listId}
+            maxLength={40}
+            value={extraValue}
+            placeholder={extra.placeholder}
+            aria-label={extra.placeholder}
+            onChange={(e) => setExtraValue(e.target.value)}
+            onKeyDown={onKey}
+          />
+          <datalist id={listId}>
+            {extra.suggestions.map((g) => (
+              <option key={g} value={g} />
+            ))}
+          </datalist>
+        </>
+      )}
+      <Button type="button" size="sm" variant="primary" onClick={() => void add()} disabled={busy}>
+        {busy ? 'Adding…' : 'Add'}
+      </Button>
+      <Button type="button" size="sm" variant="glass" onClick={() => setOpen(false)} disabled={busy}>
+        Cancel
+      </Button>
+      {err && <span className="inline-add-err" role="alert">{err}</span>}
+    </div>
+  )
+}
+
 /** The category dropdown's "make a new one" choice. */
 const NEW_CATEGORY = '__new__'
+/** The tier dropdown's "make a new one" choice. */
+const NEW_TIER = '__new_tier__'
 const FALLBACK_COUNTRIES = [{ code: 'NG', name: 'Nigeria', live: true, sortOrder: 0 }]
 
 interface FormState {
@@ -422,6 +524,7 @@ function NewTaskModal({
   const categories = useApi((signal) => api.categories(signal))
   const places = useApi((signal) => api.places(signal))
   const [newCategory, setNewCategory] = useState(false)
+  const [newTier, setNewTier] = useState(false)
   const templates = useApi((signal) => api.taskTemplates(signal))
 
   const activeCategories = useMemo(
@@ -661,12 +764,29 @@ function NewTaskModal({
           </div>
           <div className="field">
             <Label htmlFor="t-tier">Tier</Label>
-            <Select
-              id="t-tier"
-              value={form.tier}
-              onChange={(v) => set('tier', v as Tier)}
-              options={tiers.active.map((t) => ({ value: t.key, label: t.label }))}
-            />
+            {!newTier ? (
+              <Select
+                id="t-tier"
+                value={form.tier}
+                onChange={(v) => (v === NEW_TIER ? setNewTier(true) : set('tier', v as Tier))}
+                options={[
+                  ...tiers.active.map((t) => ({ value: t.key, label: t.label })),
+                  { value: NEW_TIER, label: '+ New tier…' },
+                ]}
+              />
+            ) : (
+              <InlineAdd
+                label="New tier"
+                placeholder="Name the new tier"
+                onAdd={async (label) => {
+                  const same = tiers.all.find((t) => t.label.toLowerCase() === label.toLowerCase())
+                  const key = same ? same.key : (await api.createTier({ label })).key
+                  if (!same) tiers.reload()
+                  set('tier', key as Tier)
+                  setNewTier(false)
+                }}
+              />
+            )}
           </div>
           <div className="field">
             <Label htmlFor="t-pm">Pay model</Label>
@@ -932,8 +1052,31 @@ function NewTaskModal({
                   items={docs}
                   selected={form.credentialTypeIds}
                   onToggle={(id) => toggleId('credentialTypeIds', id)}
-                  empty="No document types set up yet. Add them in Settings."
+                  empty="No document types yet."
                 />
+                <div className="chiprow" style={{ marginTop: 7 }}>
+                  <InlineAdd
+                    label="Add a document"
+                    placeholder="e.g. Market trader's pass"
+                    onAdd={async (name) => {
+                      const same = docs.find((d) => d.name.toLowerCase() === name.toLowerCase())
+                      const id =
+                        same?.id ??
+                        (
+                          await api.createCredentialType({
+                            name,
+                            reviewMode: 'ADMIN_REVIEW',
+                            issuerMode: 'THIRD_PARTY',
+                            requiresFile: true,
+                          })
+                        ).id
+                      if (!same) credTypes.reload()
+                      setForm((f) =>
+                        f.credentialTypeIds.includes(id) ? f : { ...f, credentialTypeIds: [...f.credentialTypeIds, id] }
+                      )
+                    }}
+                  />
+                </div>
               </div>
 
               <div className="reqblock">
@@ -947,7 +1090,7 @@ function NewTaskModal({
                   </div>
                 </div>
                 {skillGroups.length === 0 ? (
-                  <p className="req-empty">No skills set up yet. Add them in Settings.</p>
+                  <p className="req-empty">No skills yet.</p>
                 ) : (
                   skillGroups.map(([group, items]) => (
                     <div key={group} className="reqgroup">
@@ -961,6 +1104,23 @@ function NewTaskModal({
                     </div>
                   ))
                 )}
+                <div className="chiprow" style={{ marginTop: 7 }}>
+                  <InlineAdd
+                    label="Add a skill"
+                    placeholder="Skill, e.g. Haggling"
+                    extra={{
+                      placeholder: 'Group',
+                      initial: 'Other',
+                      suggestions: skillGroups.map(([g]) => g),
+                    }}
+                    onAdd={async (name, group) => {
+                      const same = (skills.data ?? []).find((sk) => sk.name.toLowerCase() === name.toLowerCase())
+                      const id = same?.id ?? (await api.createSkill({ name, group })).id
+                      if (!same) skills.reload()
+                      setForm((f) => (f.skillIds.includes(id) ? f : { ...f, skillIds: [...f.skillIds, id] }))
+                    }}
+                  />
+                </div>
               </div>
             </div>
 

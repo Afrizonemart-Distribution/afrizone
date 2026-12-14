@@ -32,10 +32,12 @@ router.get(
   })
 );
 
+// Task managers may add one too, straight from the task form; changing or
+// retiring a tier stays with a super admin.
 router.post(
   "/tiers",
   requireAuth,
-  requireRole("SUPER_ADMIN"),
+  requireRole("SUPER_ADMIN", "TASK_MANAGER"),
   wrap(async (req: AuthedRequest, res) => {
     const label = text(req.body?.label, 40);
     if (label.length < 2) return res.status(400).json({ error: "Give the tier a name" });
