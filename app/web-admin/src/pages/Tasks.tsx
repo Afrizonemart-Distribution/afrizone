@@ -302,7 +302,7 @@ const EMPTY_FORM: FormState = {
   title: '',
   description: '',
   category: '',
-  tier: 'DISPATCH',
+  tier: 'SOURCING',
   payModel: 'HOURLY',
   rate: '',
   budget: '',

@@ -28,13 +28,13 @@ async function fixture(payModel: "FIXED" | "HOURLY" = "FIXED") {
   seq += 1;
   const admin = await createUserWithToken("SUPER_ADMIN");
   const worker = await createUserWithToken("WORKER");
-  await prisma().user.update({ where: { id: worker.user.id }, data: { tiers: "DISPATCH" } });
+  await prisma().user.update({ where: { id: worker.user.id }, data: { tiers: "SOURCING" } });
   const task = await prisma().task.create({
     data: {
       title: `Commit task ${seq}`,
       description: "x",
       category: "Logistics",
-      tier: "DISPATCH",
+      tier: "SOURCING",
       payModel,
       budget: payModel === "FIXED" ? 20000 : null,
       rate: payModel === "HOURLY" ? 2500 : null,

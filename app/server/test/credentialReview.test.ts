@@ -326,9 +326,9 @@ describe("admin-editable tiers", () => {
     const { token: admin } = await createUserWithToken("SUPER_ADMIN");
     const { user: w, token: workerToken } = await createUserWithToken("WORKER");
 
-    const res = await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["DISPATCH", "PROMO"] }, admin);
+    const res = await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["SOURCING", "PROMO"] }, admin);
     expect(res.status).toBe(200);
-    expect(res.body.tiers.sort()).toEqual(["DISPATCH", "PROMO"]);
+    expect(res.body.tiers.sort()).toEqual(["PROMO", "SOURCING"]);
 
     const inbox = await apiGet("/api/me/notifications", workerToken);
     expect(inbox.body.unreadCount).toBe(1);
@@ -339,7 +339,7 @@ describe("admin-editable tiers", () => {
     const { user: w } = await createUserWithToken("WORKER");
     // `as Tier` is a compile-time cast that does nothing at runtime, and this
     // column is what task eligibility is gated on.
-    const res = await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["DISPATCH_RIDER"] }, admin);
+    const res = await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["SOURCING_RIDER"] }, admin);
     expect(res.status).toBe(400);
 
     const stored = await prisma().user.findUnique({ where: { id: w.id } });
@@ -349,7 +349,7 @@ describe("admin-editable tiers", () => {
   it("revokes as well as grants", async () => {
     const { token: admin } = await createUserWithToken("SUPER_ADMIN");
     const { user: w } = await createUserWithToken("WORKER");
-    await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["DISPATCH", "PROMO"] }, admin);
+    await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["SOURCING", "PROMO"] }, admin);
     const res = await apiPatch(`/api/workers/${w.id}/tiers`, { tiers: ["PROMO"] }, admin);
     expect(res.body.tiers).toEqual(["PROMO"]);
   });

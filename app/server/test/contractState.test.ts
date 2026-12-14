@@ -36,7 +36,7 @@ async function makeContract(status: ContractState = "CLAIMED") {
       title: `State test ${seq}`,
       description: "x",
       category: "Logistics",
-      tier: "DISPATCH",
+      tier: "SOURCING",
       payModel: "HOURLY",
       rate: 1000,
       startDate: new Date(),

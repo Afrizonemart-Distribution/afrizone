@@ -52,7 +52,6 @@ export interface CredentialTypeSeed {
 }
 
 export const CATEGORIES: CategorySeed[] = [
-  { name: "Dispatch", tier: "DISPATCH", defaultPayModel: "HOURLY" },
   { name: "Promo", tier: "PROMO", defaultPayModel: "FIXED" },
   { name: "Remote", tier: "REMOTE", defaultPayModel: "HOURLY" },
   { name: "Trade", tier: "TRADE", defaultPayModel: "FIXED" },
@@ -60,7 +59,7 @@ export const CATEGORIES: CategorySeed[] = [
   // Named to match the generators in services/taskRules.ts, which create tasks
   // in these categories from Mart events. A category the generator writes but
   // the admin filter does not list is a task that appears to belong nowhere.
-  { name: "Sourcing", tier: "DISPATCH", defaultPayModel: "FIXED" },
+  { name: "Sourcing", tier: "SOURCING", defaultPayModel: "FIXED" },
   { name: "Media", tier: "PROMO", defaultPayModel: "FIXED" },
 ];
 
@@ -89,42 +88,6 @@ export const SKILLS: SkillSeed[] = [
 
 export const CREDENTIAL_TYPES: CredentialTypeSeed[] = [
   {
-    name: "Driver's licence",
-    slug: "drivers-licence",
-    reviewMode: "ADMIN_REVIEW",
-    issuerMode: "THIRD_PARTY",
-    requiresExpiry: true,
-    requiresReference: true,
-    requiresFile: true,
-    issuerHint: "FRSC",
-    sortOrder: 1,
-  },
-  {
-    name: "Vehicle registration",
-    slug: "vehicle-registration",
-    reviewMode: "ADMIN_REVIEW",
-    issuerMode: "THIRD_PARTY",
-    requiresExpiry: true,
-    requiresReference: true,
-    requiresFile: true,
-    sortOrder: 2,
-  },
-  {
-    // The third of the courier papers. A CredentialType rather than a column for
-    // the same reason a licence is: it expires, a person has to look at it, and
-    // expiry is computed from the clock rather than stored - so a lapsed policy
-    // cannot keep reading as valid because a background job did not run.
-    name: "Vehicle insurance",
-    slug: "vehicle-insurance",
-    reviewMode: "ADMIN_REVIEW",
-    issuerMode: "THIRD_PARTY",
-    requiresExpiry: true,
-    requiresReference: true,
-    requiresFile: true,
-    issuerHint: "Insurer",
-    sortOrder: 3,
-  },
-  {
     name: "Student enrolment",
     slug: "student-enrolment",
     reviewMode: "ADMIN_REVIEW",
@@ -132,7 +95,7 @@ export const CREDENTIAL_TYPES: CredentialTypeSeed[] = [
     requiresExpiry: true,
     requiresReference: true,
     requiresFile: true,
-    sortOrder: 4,
+    sortOrder: 1,
   },
   {
     name: "Trade certification",
@@ -142,7 +105,7 @@ export const CREDENTIAL_TYPES: CredentialTypeSeed[] = [
     requiresExpiry: false,
     requiresReference: false,
     requiresFile: true,
-    sortOrder: 5,
+    sortOrder: 2,
   },
   {
     name: "CV",
@@ -152,19 +115,6 @@ export const CREDENTIAL_TYPES: CredentialTypeSeed[] = [
     requiresExpiry: false,
     requiresReference: false,
     requiresFile: true,
-    sortOrder: 6,
-  },
-  {
-    // Issued by Afrizone on the evidence of platform history rather than any
-    // third-party paper. This is the route by which a worker who is plainly
-    // competent, but holds no formal certificate, can still pass a gate.
-    name: "Afrizone verified dispatch rider",
-    slug: "afrizone-verified-dispatch",
-    reviewMode: "ADMIN_REVIEW",
-    issuerMode: "AFRIZONE",
-    requiresExpiry: false,
-    requiresReference: false,
-    requiresFile: false,
-    sortOrder: 7,
+    sortOrder: 3,
   },
 ];

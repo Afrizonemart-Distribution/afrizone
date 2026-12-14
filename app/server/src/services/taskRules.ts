@@ -55,7 +55,7 @@ const DEFAULTS: Record<TaskKind, TaskRule> = {
   },
   SOURCING: {
     fee: 6000,
-    tier: "DISPATCH",
+    tier: "SOURCING",
     credentialSlug: "",
     windowDays: 2,
     // Sourcing means handling stock on Afrizone's behalf, so we want to know

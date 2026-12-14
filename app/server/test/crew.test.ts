@@ -210,7 +210,7 @@ describe("a crew job, end to end", () => {
     const admin = await createUserWithToken("SUPER_ADMIN");
     const task = await makeTask(admin.user.id);
     const lead = await makeTasker();
-    const wrongTier = await makeTasker({ tiers: "DISPATCH" });
+    const wrongTier = await makeTasker({ tiers: "SOURCING" });
 
     const blocked = await apiPost(
       "/api/applications",

@@ -19,7 +19,7 @@ import Switch from '../components/ui/Switch'
 import { ErrorState, LoadingState } from '../components/ui/StateView'
 import { Label } from '@/components/shadcn/label'
 
-const BUILT_IN = ['STUDENT', 'DISPATCH', 'REMOTE', 'PROMO', 'TRADE']
+const BUILT_IN = ['STUDENT', 'SOURCING', 'REMOTE', 'PROMO', 'TRADE']
 
 export function TiersTab({ canEdit }: { canEdit: boolean }) {
   const { all, reload } = useTiers()

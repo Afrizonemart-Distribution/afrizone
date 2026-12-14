@@ -5,16 +5,16 @@ import { colors, radii } from '../theme';
 import type { Tier } from '../api/types';
 
 /**
- * Tier display names + tones. Tiers: Student/Dispatch/Remote/Promo/Trade.
+ * Tier display names + tones. Tiers: Student/Sourcing/Remote/Promo/Trade.
  *
  * `color` is the *ink* variant wherever the brand fill is illegible as 11-12px
  * text on its own tint, which is the same correction StatusPill carries: raw
- * fills gave Dispatch 1.76:1, Promo 1.70:1 and Trade 3.01:1. Student and Remote
+ * fills gave Sourcing 1.76:1, Promo 1.70:1 and Trade 3.01:1. Student and Remote
  * clear AA on their own fills, so they keep them.
  */
 const TIER_META: Partial<Record<Tier, { label: string; color: string; bg: string }>> = {
   STUDENT: { label: 'Student', color: colors.indigo, bg: colors.indigoSoft },
-  DISPATCH: { label: 'Dispatch', color: colors.goldInk, bg: colors.claySoft },
+  SOURCING: { label: 'Sourcing', color: colors.goldInk, bg: colors.claySoft },
   REMOTE: { label: 'Remote', color: colors.forest, bg: colors.forestSoft },
   PROMO: { label: 'Promo', color: colors.goldInk, bg: colors.amberSoft },
   TRADE: { label: 'Trade', color: colors.moneyInk, bg: colors.moneySoft },

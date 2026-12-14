@@ -212,7 +212,7 @@ export function decide(profile: WorkerProfile, req: TaskRequirements): Eligibili
   return { eligible: blockers.length === 0, blockers, met, checks };
 }
 
-/** "Dispatch" from "DISPATCH". Tier names are shown to workers; SHOUTING is not. */
+/** "Sourcing" from "SOURCING". Tier names are shown to workers; SHOUTING is not. */
 export function tierLabel(tier: string): string {
   if (!tier) return "";
   return tier.charAt(0) + tier.slice(1).toLowerCase();

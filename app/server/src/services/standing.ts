@@ -3,7 +3,7 @@
  * it (Blueprint §9).
  *
  * NOT A TIER. "Tier" in this codebase is the kind of work somebody is cleared
- * for (STUDENT, DISPATCH...), granted by an admin. Standing is how well they
+ * for (STUDENT, SOURCING...), granted by an admin. Standing is how well they
  * have done the work they took, earned and never granted. The two must never
  * share a name, a column or a check.
  *

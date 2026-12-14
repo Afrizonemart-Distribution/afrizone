@@ -280,7 +280,7 @@ interface CatForm {
   tier: Tier
   defaultPayModel: PayModel
 }
-const EMPTY_CAT: CatForm = { name: '', tier: 'DISPATCH', defaultPayModel: 'HOURLY' }
+const EMPTY_CAT: CatForm = { name: '', tier: 'SOURCING', defaultPayModel: 'FIXED' }
 
 function AddCategoryModal({
   open,
@@ -327,7 +327,7 @@ function AddCategoryModal({
               id="c-name"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Dispatch"
+              placeholder="Sourcing"
               required
             />
           </div>

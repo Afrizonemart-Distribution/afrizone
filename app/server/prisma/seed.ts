@@ -192,7 +192,7 @@ async function main() {
       bankName: "GTBank",
     },
   });
-  // Tunde Bello (DISPATCH, VERIFIED, 89, 4.8)
+  // Tunde Bello (SOURCING, VERIFIED, 89, 4.8)
   const tunde = await prisma.user.create({
     data: {
       name: "Tunde Bello",
@@ -200,7 +200,7 @@ async function main() {
       phone: "+2348030000002",
       passwordHash: workerHash,
       role: "WORKER",
-      tiers: "DISPATCH",
+      tiers: "SOURCING",
       kycStatus: "VERIFIED",
       location: "Yaba, Lagos",
       rating: 4.8,
@@ -224,7 +224,7 @@ async function main() {
       bankMasked: "****9012",
     },
   });
-  // Ibrahim Kola (DISPATCH, VERIFIED)
+  // Ibrahim Kola (SOURCING, VERIFIED)
   const ibrahim = await prisma.user.create({
     data: {
       name: "Ibrahim Kola",
@@ -232,7 +232,7 @@ async function main() {
       phone: "+2348030000004",
       passwordHash: workerHash,
       role: "WORKER",
-      tiers: "DISPATCH",
+      tiers: "SOURCING",
       kycStatus: "VERIFIED",
       location: "Surulere, Lagos",
       rating: 4.6,
@@ -282,12 +282,12 @@ async function main() {
   const dh = (offsetDays: number, offsetHours = 0) => new Date(now + offsetDays * day + offsetHours * hour);
 
   // ── Tasks (from contract Seed data) ───────────────────────────────────────
-  const tDispatch = await prisma.task.create({
+  const tSourcing = await prisma.task.create({
     data: {
-      title: "Same-day parcel runs, Yaba",
-      description: "Pick up and deliver same-day parcels around Yaba. Own bike preferred.",
-      category: "Dispatch",
-      tier: "DISPATCH",
+      title: "Source an order, Yaba",
+      description: "Find the items on the attached order invoice in Yaba and deliver them to the customer.",
+      category: "Sourcing",
+      tier: "SOURCING",
       payModel: "HOURLY",
       rate: 2500,
       startDate: d(1),
@@ -388,11 +388,11 @@ async function main() {
     data: { taskId: tPromo.id, workerId: amaka.id, pitch: "Done 47 activations, top-rated promo.", status: "APPROVED", createdAt: dh(-3, 8) },
   });
   await prisma.application.create({
-    data: { taskId: tDispatch.id, workerId: tunde.id, pitch: "Yaba local, own bike, 89 deliveries.", status: "APPROVED", createdAt: dh(-2, 5) },
+    data: { taskId: tSourcing.id, workerId: tunde.id, pitch: "Yaba local, knows the markets, 89 orders sourced.", status: "APPROVED", createdAt: dh(-2, 5) },
   });
   await prisma.application.create({
     // APPROVED (not APPLIED), matches the APPROVED payment he already has for this task below.
-    data: { taskId: tDispatch.id, workerId: ibrahim.id, pitch: "Reliable dispatch rider.", status: "APPROVED", createdAt: dh(-2, 20) },
+    data: { taskId: tSourcing.id, workerId: ibrahim.id, pitch: "Reliable, quick sourcer.", status: "APPROVED", createdAt: dh(-2, 20) },
   });
   await prisma.application.create({
     data: { taskId: tRemote.id, workerId: ngozi.id, pitch: "Strong with spreadsheets and data tools.", status: "APPLIED" },
@@ -411,7 +411,7 @@ async function main() {
   // ── Timesheets (a couple submitted, for the approval queue) ───────────────
   await prisma.timesheet.create({
     data: {
-      taskId: tDispatch.id,
+      taskId: tSourcing.id,
       workerId: tunde.id,
       periodStart: d(-2),
       periodEnd: d(-1),
@@ -443,11 +443,11 @@ async function main() {
   // Amaka ₦18,000 (RELEASED, she has a withdrawal against it, so the wallet is coherent)
   await mkPay(amaka.id, tPromo.id, 18000, "RELEASED");
   // Tunde ₦12,500 (review/PENDING)
-  await mkPay(tunde.id, tDispatch.id, 12500, "PENDING");
+  await mkPay(tunde.id, tSourcing.id, 12500, "PENDING");
   // Ngozi ₦36,000 (APPROVED)
   await mkPay(ngozi.id, tRemote.id, 36000, "APPROVED");
   // Ibrahim ₦9,000 (APPROVED)
-  await mkPay(ibrahim.id, tDispatch.id, 9000, "APPROVED");
+  await mkPay(ibrahim.id, tSourcing.id, 9000, "APPROVED");
   // Funke ₦24,000 (DISPUTED)
   const funkePayment = await mkPay(funke.id, tPromo.id, 24000, "DISPUTED");
   await prisma.dispute.create({
@@ -662,28 +662,28 @@ async function main() {
   // or test against. A feature that only appears once somebody hand-builds a
   // task is a feature that gets reported as missing.
   //
-  // The dispatch task is the right one to gate: riding parcels around Lagos is
-  // exactly the work that should need a licence, so the fixture reads as
+  // The sourcing task is the right one to gate: a Partimer handling a
+  // customer's order should have their CV checked, so the fixture reads as
   // plausible rather than as a demo prop.
   //
   // Requirements are attached HERE rather than at task creation because the
   // catalogues they point at are only created further down this file.
-  const licence = await prisma.credentialType.findUnique({ where: { slug: "drivers-licence" } });
-  const riding = await prisma.skill.findUnique({ where: { slug: "motorcycle-riding" } });
+  const licence = await prisma.credentialType.findUnique({ where: { slug: "cv" } });
+  const riding = await prisma.skill.findUnique({ where: { slug: "customer-service" } });
   if (licence && riding) {
     await prisma.taskCredentialRequirement.create({
-      data: { taskId: tDispatch.id, credentialTypeId: licence.id },
+      data: { taskId: tSourcing.id, credentialTypeId: licence.id },
     });
     await prisma.taskSkillRequirement.create({
-      data: { taskId: tDispatch.id, skillId: riding.id },
+      data: { taskId: tSourcing.id, skillId: riding.id },
     });
     await prisma.task.update({
-      where: { id: tDispatch.id },
+      where: { id: tSourcing.id },
       data: {
         requiresIdentityVerified: true,
         // Same string services/eligibility.ts summarise() would produce. Kept in
         // sync by hand only because the seed cannot import from src/.
-        requirementsSummary: "ID confirmed · Driver's licence · Motorcycle riding",
+        requirementsSummary: "ID confirmed · CV · Customer service",
         requirementsVersion: 1,
       },
     });
