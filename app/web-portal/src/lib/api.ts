@@ -83,10 +83,11 @@ export const api = {
     }),
 
   /** accountType is always INDIVIDUAL now; the server ignores anything else. */
-  register: (name: string, email: string, password: string, accountType: AccountType) =>
+  register: (name: string, email: string, password: string, accountType: AccountType, acceptTerms: boolean) =>
     request<AuthResponse>('/auth/register', {
       method: 'POST',
-      body: { name, email, password, accountType },
+      // The sign-up tick box; the server refuses an account without it.
+      body: { name, email, password, accountType, acceptTerms },
       auth: false,
     }),
 

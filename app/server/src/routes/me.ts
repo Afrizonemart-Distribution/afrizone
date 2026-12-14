@@ -14,7 +14,8 @@ import { getFileBuffer } from "../services/storage";
 import { requireAssignedTask } from "../util/assignment";
 import { closeIfBothSidesRated, isRateable } from "../services/ratings";
 import { commitmentLabel, commitmentSummary } from "../services/commitments";
-import { userActor } from "../util/audit";
+import { userActor, writeAudit } from "../util/audit";
+import { TERMS_VERSION, acceptedNow } from "../services/terms";
 
 const router = Router();
 
@@ -48,6 +49,11 @@ function formatUser(user: any) {
     email: user.email,
     phone: user.phone ?? null,
     tiers: tiersToArray(user.tiers),
+    // The sign-up tick box (services/terms.ts). False sends the app to ask.
+    termsCurrent: user.termsVersion === TERMS_VERSION,
+    termsVersion: user.termsVersion ?? null,
+    termsAcceptedAt: user.termsAcceptedAt ?? null,
+    currentTermsVersion: TERMS_VERSION,
     // INDIVIDUAL | STORE | COURIER. The client's own User type has declared this
     // since the account-type work landed, and this endpoint never sent it - so
     // every screen branching on it silently took the INDIVIDUAL path. A field
@@ -181,6 +187,19 @@ router.patch("/", requireAuth, async (req: AuthedRequest, res: Response) => {
  * session starts. A shared phone is shown to staff, never enforced: families
  * share phones (services/identityGuard.ts).
  */
+// POST /api/me/accept-terms  { version }
+// The tick box for anyone who joined before it existed, on an old app build,
+// or before the terms last changed. `version` must be the current one, so an
+// app that showed an older text cannot record consent to the newer one.
+router.post("/accept-terms", requireAuth, async (req: AuthedRequest, res: Response) => {
+  if (req.body?.version !== TERMS_VERSION) {
+    return res.status(409).json({ error: "These terms have changed. Please reload and read the current version.", currentTermsVersion: TERMS_VERSION });
+  }
+  const user = await prisma.user.update({ where: { id: req.user!.id }, data: acceptedNow() });
+  await writeAudit(userActor(user.id), "terms.accepted", "User", user.id, { version: TERMS_VERSION });
+  res.json({ ok: true, termsVersion: TERMS_VERSION, termsAcceptedAt: user.termsAcceptedAt });
+});
+
 router.post("/device", requireAuth, async (req: AuthedRequest, res: Response) => {
   const deviceId = typeof req.body?.deviceId === "string" ? req.body.deviceId : "";
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(deviceId)) return res.status(400).json({ error: "Invalid deviceId" });

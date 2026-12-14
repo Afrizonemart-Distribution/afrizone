@@ -124,12 +124,13 @@ export function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [accepted, setAccepted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   if (user) return <Navigate to={homeFor(user.accountType)} replace />
 
-  const valid = name.trim().length >= 2 && /^\S+@\S+\.\S+$/.test(email.trim()) && password.length >= 8
+  const valid = name.trim().length >= 2 && /^\S+@\S+\.\S+$/.test(email.trim()) && password.length >= 8 && accepted
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -137,7 +138,7 @@ export function Register() {
     setBusy(true)
     setError(null)
     try {
-      const u = await register(name.trim(), email.trim(), password, accountType)
+      const u = await register(name.trim(), email.trim(), password, accountType, accepted)
       nav(homeFor(u.accountType), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not create your account.')
@@ -178,6 +179,16 @@ export function Register() {
               <input id="pw" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               <span className="hint">At least 8 characters.</span>
             </div>
+            <label className="tick">
+              <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              <span>
+                I accept the{' '}
+                <a href="https://parttime.afrizonemart.com/legal/terms/" target="_blank" rel="noopener">Terms of Service</a>,{' '}
+                <a href="https://parttime.afrizonemart.com/legal/privacy/" target="_blank" rel="noopener">Privacy Policy</a>,{' '}
+                <a href="https://parttime.afrizonemart.com/legal/payments/" target="_blank" rel="noopener">Payment Terms</a> and{' '}
+                <a href="https://parttime.afrizonemart.com/legal/conduct/" target="_blank" rel="noopener">Code of Conduct</a>, and I am 18 or older.
+              </span>
+            </label>
             <button className="btn" type="submit" disabled={busy || !valid}>
               {busy ? 'Creating…' : 'Create account'}
             </button>

@@ -152,10 +152,17 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const onKyc = inAuthGroup && (segments as string[])[1] === 'kyc';
     // The staff workspace is for AfriZone staff, signed in to Part Time or not.
     const onStaff = inAuthGroup && (segments as string[])[1] === 'staff';
-    if (!user && !inAuthGroup) {
+    // A Partimer who has not accepted the current terms is asked once, before
+    // anything else. `=== false` so an older server that never sends the
+    // field doesn't lock everyone out.
+    const onAcceptTerms = inAuthGroup && (segments as string[])[1] === 'accept-terms';
+    const needsTerms = !!user && user.role === 'WORKER' && user.termsCurrent === false;
+    if (needsTerms && !onAcceptTerms) {
+      router.replace('/(auth)/accept-terms' as never);
+    } else if (!user && !inAuthGroup) {
       // Front door for signed-out users → welcome carousel (→ Sign in).
       router.replace('/(auth)/welcome');
-    } else if (user && inAuthGroup && !onKyc && !onStaff) {
+    } else if (user && inAuthGroup && !onKyc && !onStaff && !(onAcceptTerms && needsTerms)) {
       // Decided by the account type the SERVER returned, never by whatever was
       // tapped on the front-door picker. Someone who chose the wrong card there
       // lands where their account actually belongs rather than being stranded

@@ -155,11 +155,11 @@ describe("a Partimer referral", () => {
     const referrer = await tasker();
     const code = await codeOf(referrer);
     const email = `ref-${Date.now()}@afrizone.work`;
-    const ok = await apiPost("/api/auth/register", { name: "Ngozi A", email, password: "longenough123", referralCode: code });
+    const ok = await apiPost("/api/auth/register", { acceptTerms: true, name: "Ngozi A", email, password: "longenough123", referralCode: code });
     expect(ok.status).toBe(200);
     expect(ok.body.referral).toEqual({ referredBy: referrer.user.name });
 
-    const bad = await apiPost("/api/auth/register", {
+    const bad = await apiPost("/api/auth/register", { acceptTerms: true,
       name: "Femi B",
       email: `ref2-${Date.now()}@afrizone.work`,
       password: "longenough123",

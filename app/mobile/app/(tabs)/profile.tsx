@@ -34,6 +34,7 @@ import { useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/auth/AuthContext';
 import { NIGERIAN_BANKS } from '../../src/lib/banks';
 import type { User, Contract, KycStatus } from '../../src/api/types';
+import { openLegal } from '../../src/lib/legal';
 
 /**
  * Restyled to match afrizone-mobile-prototype (1).html's Profile screen -
@@ -279,7 +280,8 @@ export default function ProfileScreen() {
           <AppListRow icon="dollar" title="Refer and earn" subtitle="Your code, and who you have brought in" onPress={() => router.push('/refer')} />
           <AppListRow icon="briefcase" title="Crew invites" subtitle="Jobs another Partimer wants you on" onPress={() => router.push('/crew')} />
           <AppListRow icon="star" title="My ratings" subtitle="See feedback from task managers" onPress={() => router.push('/ratings')} />
-          <AppListRow icon="bell" title="Help & support" onPress={() => router.push('/support')} last />
+          <AppListRow icon="bell" title="Help & support" onPress={() => router.push('/support')} />
+          <AppListRow icon="shield" title="Docs and policies" subtitle="How Part Time works, terms, privacy and pay" onPress={() => openLegal('')} last />
         </AppListCard>
 
         <View style={{ marginTop: 24 }}>

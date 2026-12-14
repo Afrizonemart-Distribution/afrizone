@@ -145,10 +145,11 @@ export const api = {
   },
 
   /** POST /api/auth/otp/verify: verify the code; returns {token, user, isNewUser}. */
-  verifyOtp(phone: string, code: string): Promise<VerifyOtpResponse> {
+  verifyOtp(phone: string, code: string, acceptTerms?: boolean): Promise<VerifyOtpResponse> {
     return request<VerifyOtpResponse>('/auth/otp/verify', {
       method: 'POST',
-      body: { phone, code },
+      // Only a real tick is sent; the server records it on a new account.
+      body: acceptTerms ? { phone, code, acceptTerms: true } : { phone, code },
       auth: false,
     });
   },
@@ -420,6 +421,11 @@ export const api = {
   /** GET /api/me: the authed worker's profile. */
   meWorker(signal?: AbortSignal): Promise<User> {
     return request<User>('/me', { signal });
+  },
+
+  /** POST /api/me/accept-terms: the tick box, for accounts that have not accepted the current version. */
+  acceptTerms(version: string): Promise<{ ok: true; termsVersion: string }> {
+    return request('/me/accept-terms', { method: 'POST', body: { version } });
   },
 
   /** GET /api/me/applications: my applications, each joined with a task summary. */

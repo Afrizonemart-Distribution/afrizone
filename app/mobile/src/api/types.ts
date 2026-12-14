@@ -58,6 +58,9 @@ export interface User {
   /** Whether the user has TOTP 2FA enabled. */
   totpEnabled?: boolean;
   accountType?: AccountType;
+  /** False until the current Part Time terms are accepted (server/src/services/terms.ts). */
+  termsCurrent?: boolean;
+  currentTermsVersion?: string;
   notifTasks?: boolean;
   notifPay?: boolean;
   notifEmail?: boolean;

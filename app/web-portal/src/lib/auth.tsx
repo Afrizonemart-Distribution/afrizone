@@ -31,6 +31,7 @@ interface AuthState {
     email: string,
     password: string,
     accountType: AccountType,
+    acceptTerms: boolean,
   ) => Promise<User>
   signOut: () => void
 }
@@ -88,8 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const register = useCallback(
-    async (name: string, email: string, password: string, accountType: AccountType) => {
-      const res = await api.register(name, email, password, accountType)
+    async (name: string, email: string, password: string, accountType: AccountType, acceptTerms: boolean) => {
+      const res = await api.register(name, email, password, accountType, acceptTerms)
       if (!res.token || !res.user) throw new Error('Could not create your account.')
       setToken(res.token)
       setUser(res.user)

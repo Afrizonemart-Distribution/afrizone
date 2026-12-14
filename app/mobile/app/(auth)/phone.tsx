@@ -8,6 +8,7 @@ import { useAuth } from '../../src/auth/AuthContext';
 import { useOnboarding } from '../../src/onboarding/OnboardingContext';
 import { readAccountType } from '../../src/lib/accountType';
 import { toE164, isValidNgNumber } from '../../src/lib/format';
+import { TermsTick } from '../../src/components/TermsTick';
 
 const COUNTRY_PREFIX = '+234'; // Nigeria default, matches login.tsx
 
@@ -25,11 +26,12 @@ export default function PhoneScreen() {
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
 
   const phoneOk = isValidNgNumber(phone);
 
   async function onContinue() {
-    if (!phoneOk || busy) return;
+    if (!phoneOk || !accepted || busy) return;
     setBusy(true);
     setError(null);
     const e164 = toE164(COUNTRY_PREFIX, phone);
@@ -38,7 +40,7 @@ export default function PhoneScreen() {
       update({ accountType });
       router.push({
         pathname: '/(auth)/otp',
-        params: { phone: e164, devCode: res.devCode ?? '' },
+        params: { phone: e164, devCode: res.devCode ?? '', terms: '1' },
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send a code.');
@@ -55,16 +57,9 @@ export default function PhoneScreen() {
       subtitle="We'll text you a 6-digit code to confirm it's you."
       primaryLabel="Send code"
       onPrimary={onContinue}
-      primaryDisabled={!phoneOk || busy}
+      primaryDisabled={!phoneOk || !accepted || busy}
       primaryLoading={busy}
-      footnote={
-        <Text style={{ color: obColors.textMut, fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
-          By continuing you agree to the{' '}
-          <Text style={{ color: obColors.navy, fontWeight: '700' }} onPress={() => router.push('/(auth)/terms')}>Terms</Text>
-          {' & '}
-          <Text style={{ color: obColors.navy, fontWeight: '700' }} onPress={() => router.push('/(auth)/privacy')}>Privacy Policy</Text>
-        </Text>
-      }
+      footnote={<TermsTick checked={accepted} onChange={setAccepted} />}
     >
       {error ? <Banner tone="danger" icon="alert" title="Couldn't send that" message={error} /> : null}
 

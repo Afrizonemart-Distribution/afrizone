@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { Role, ROLES, tiersToArray } from "./types";
 import { devAuthShortcutsEnabled } from "./env";
+import { TERMS_VERSION } from "./services/terms";
 
 const DEFAULT_DEV_SECRET = "dev-secret-change-me";
 
@@ -141,7 +142,13 @@ export async function hashPassword(plain: string): Promise<string> {
 export function publicUser(u: any) {
   if (!u) return u;
   const { passwordHash, totpSecret, tiers, ...rest } = u;
-  return { ...rest, tiers: tiersToArray(tiers) };
+  return {
+    ...rest,
+    tiers: tiersToArray(tiers),
+    // False until they accept the current version: the app then asks again.
+    termsCurrent: u.termsVersion === TERMS_VERSION,
+    currentTermsVersion: TERMS_VERSION,
+  };
 }
 
 /** Roles that may act administratively. WORKER is deliberately absent. */

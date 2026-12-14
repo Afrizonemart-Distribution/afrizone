@@ -39,8 +39,7 @@ export default function AuthLayout() {
         <Stack.Screen name="submitted" />
         <Stack.Screen name="verified" options={{ animation: 'fade' }} />
         <Stack.Screen name="kyc" />
-        <Stack.Screen name="terms" />
-        <Stack.Screen name="privacy" />
+        <Stack.Screen name="accept-terms" options={{ gestureEnabled: false }} />
       </Stack>
     </OnboardingProvider>
   );
