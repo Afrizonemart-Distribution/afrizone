@@ -21,7 +21,8 @@ import { obColors, obRadii } from '../../src/onboarding/onboardingTheme';
 import { api, ApiError } from '../../src/api/client';
 import { useAuth } from '../../src/auth/AuthContext';
 import { NIGERIAN_BANKS } from '../../src/lib/banks';
-import { ID_TYPES, TIERS } from '../../src/lib/kyc';
+import { ID_TYPES, TIERS, STUDENT_PROOF, dobToIso } from '../../src/lib/kyc';
+import { IdentityFields, identityFieldsOk } from '../../src/components/IdentityFields';
 import type { Tier } from '../../src/api/types';
 
 /**
@@ -69,7 +70,7 @@ const STEP_LABEL: Record<StepKey, string> = {
   tier: 'Choose tier',
   id: 'ID document',
   selfie: 'Liveness',
-  docs: 'Tier documents',
+  docs: 'CV and documents',
   tin: 'Tax ID',
   bank: 'Bank account',
   review: 'Review',
@@ -91,6 +92,9 @@ export default function KycScreen() {
   const [idType, setIdType] = useState<string | null>(null);
   const [selfieDocId, setSelfieDocId] = useState<string | null>(null);
   const [docsDocId, setDocsDocId] = useState<string | null>(null);
+  const [cvDocId, setCvDocId] = useState<string | null>(null);
+  const [dob, setDob] = useState('');
+  const [nin, setNin] = useState('');
   const [tin, setTin] = useState('');
   const [bankCode, setBankCode] = useState('');
   const [acct, setAcct] = useState('');
@@ -122,10 +126,13 @@ export default function KycScreen() {
         bankName: selectedBank?.name || undefined,
         tier: tier ?? undefined,
         idType: idType ?? undefined,
+        nin: nin.replace(/\s/g, ''),
+        dateOfBirth: dobToIso(dob) ?? undefined,
       });
       await updateUser({
         kycStatus: result.kycStatus,
         kycNote: result.kycNote ?? null,
+        verification: result.verification,
         tiers: tier ? [tier] : user?.tiers ?? [],
       });
       setSubmittedStatus(result.kycStatus === 'REJECTED' || result.kycStatus === 'VERIFIED' ? result.kycStatus : 'PENDING');
@@ -162,11 +169,12 @@ export default function KycScreen() {
       case 'tier':
         return !!tier;
       case 'id':
-        return !!idDocId && !!idType;
+        return identityFieldsOk(dob, nin) && !!idDocId && !!idType;
       case 'selfie':
         return !!selfieDocId;
       case 'docs':
-        return !!docsDocId;
+        // A CV from everyone; proof of enrolment from students.
+        return !!cvDocId && (tier !== 'STUDENT' || !!docsDocId);
       case 'tin':
         return tin.length === 0 || tin.length >= 8;
       case 'bank':
@@ -264,8 +272,9 @@ export default function KycScreen() {
 
           {step === 'id' && (
             <View style={{ gap: 16 }}>
+              <IdentityFields dob={dob} onDob={setDob} nin={nin} onNin={setNin} />
               <View style={{ gap: 8 }}>
-                <Text style={styles.fieldLabel}>ID type</Text>
+                <Text style={styles.fieldLabel}>Which ID are you uploading?</Text>
                 <View style={styles.chipRow}>
                   {ID_TYPES.map((t) => (
                     <ObChip key={t.key} label={t.label} selected={idType === t.key} onPress={() => setIdType(t.key)} />
@@ -275,7 +284,7 @@ export default function KycScreen() {
               <KycUploadStep
                 icon="id"
                 title="Upload your ID"
-                sub="NIN slip, voter's card, or passport photo page."
+                sub="NIN slip or card, voter's card, driver's licence or passport photo page."
                 docType="ID"
                 docId={idDocId}
                 onUploaded={setIdDocId}
@@ -296,15 +305,26 @@ export default function KycScreen() {
           )}
 
           {step === 'docs' && (
-            <KycUploadStep
-              icon="id"
-              title={selectedTier ? `${selectedTier.key} documents` : 'Tier documents'}
-              sub={selectedTier?.docLabel ?? 'Supporting documents for your tier.'}
-              docType="DOCS"
-              allowPdf
-              docId={docsDocId}
-              onUploaded={setDocsDocId}
-            />
+            <View style={{ gap: 16 }}>
+              <KycUploadStep
+                icon="id"
+                title="Your CV"
+                sub="Everyone needs one, even a short one: your name, contacts, school and any work you have done."
+                docType="CV"
+                allowPdf
+                docId={cvDocId}
+                onUploaded={setCvDocId}
+              />
+              <KycUploadStep
+                icon="id"
+                title={tier === 'STUDENT' ? 'Proof that you are a student' : 'Anything else for your work (optional)'}
+                sub={tier === 'STUDENT' ? STUDENT_PROOF : selectedTier?.docLabel ?? 'A certificate or anything that shows your experience.'}
+                docType="DOCS"
+                allowPdf
+                docId={docsDocId}
+                onUploaded={setDocsDocId}
+              />
+            </View>
           )}
 
           {step === 'tin' && (
@@ -363,7 +383,13 @@ export default function KycScreen() {
                   value={idDocId ? `✓ Uploaded (${ID_TYPES.find((t) => t.key === idType)?.label ?? idType})` : 'Missing'}
                 />
                 <ReviewRow label="Selfie" value={selfieDocId ? '✓ Uploaded' : 'Missing'} />
-                <ReviewRow label="Tier docs" value={docsDocId ? '✓ Uploaded' : 'Missing'} />
+                <ReviewRow label="Date of birth" value={dob || 'Missing'} />
+                <ReviewRow label="NIN" value={nin ? `•••• ${nin.replace(/\s/g, '').slice(-4)}` : 'Missing'} />
+                <ReviewRow label="CV" value={cvDocId ? '✓ Uploaded' : 'Missing'} />
+                <ReviewRow
+                  label={tier === 'STUDENT' ? 'Proof of enrolment' : 'Other documents'}
+                  value={docsDocId ? '✓ Uploaded' : tier === 'STUDENT' ? 'Missing' : 'None'}
+                />
                 <ReviewRow label="TIN" value={tin || '—'} />
                 <ReviewRow label="Bank" value={bankCode ? maskedBank() : '—'} last />
               </View>

@@ -19,8 +19,13 @@ export interface OnboardingState {
   idType: string | null;
   idDocId: string | null;
   selfieDocId: string | null;
-  /** Tier-specific supporting document (student ID, trade cert, etc). */
+  /** Tier-specific supporting document: proof of enrolment for students (required), optional otherwise. */
   docsDocId: string | null;
+  /** Everyone's CV (required). */
+  cvDocId: string | null;
+  /** "DD/MM/YYYY" as typed; sent as YYYY-MM-DD. */
+  dob: string;
+  nin: string;
 }
 
 const DEFAULT_STATE: OnboardingState = {
@@ -32,6 +37,9 @@ const DEFAULT_STATE: OnboardingState = {
   idDocId: null,
   selfieDocId: null,
   docsDocId: null,
+  cvDocId: null,
+  dob: '',
+  nin: '',
 };
 
 interface OnboardingContextValue {

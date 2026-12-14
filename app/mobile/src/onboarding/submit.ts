@@ -1,6 +1,7 @@
 import { api, ApiError } from '../api/client';
 import type { User } from '../api/types';
 import type { OnboardingState } from './OnboardingContext';
+import { dobToIso } from '../lib/kyc';
 
 export type SubmitOutcome = {
   status: 'PENDING' | 'VERIFIED' | 'REJECTED';
@@ -20,10 +21,13 @@ export async function submitOnboarding(
   const result = await api.submitKyc({
     tier: state.tier ?? undefined,
     idType: state.idType ?? undefined,
+    nin: state.nin.replace(/\s/g, ''),
+    dateOfBirth: dobToIso(state.dob) ?? undefined,
   });
   await updateUser({
     kycStatus: result.kycStatus,
     kycNote: result.kycNote ?? null,
+    verification: result.verification,
     tiers: state.tier ? [state.tier] : [],
   });
   const status = result.kycStatus === 'REJECTED' || result.kycStatus === 'VERIFIED' ? result.kycStatus : 'PENDING';

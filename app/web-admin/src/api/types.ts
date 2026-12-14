@@ -355,6 +355,11 @@ export interface Worker {
   email: string
   tiers: Tier[]
   kycStatus: KycStatus
+  /** NOT_STARTED: the identity check isn't all handed in, so it can't be approved yet. */
+  verification?: 'NOT_STARTED' | 'IN_REVIEW' | 'VERIFIED' | 'NEEDS_FIX'
+  kycSubmittedAt?: string | null
+  nin?: string | null
+  dateOfBirth?: string | null
   completedCount: number
   rating?: number | null
   standing?: Standing | null

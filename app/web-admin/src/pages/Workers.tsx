@@ -32,10 +32,20 @@ import {
   TableRow,
 } from '@/components/shadcn/table'
 
+/** Whole years old today, from a stored date of birth. */
+function ageOf(iso: string): number {
+  const d = new Date(iso)
+  const now = new Date()
+  let age = now.getUTCFullYear() - d.getUTCFullYear()
+  if (now.getUTCMonth() < d.getUTCMonth() || (now.getUTCMonth() === d.getUTCMonth() && now.getUTCDate() < d.getUTCDate())) age -= 1
+  return age
+}
+
 const DOC_TYPE_LABEL: Record<string, string> = {
   ID: 'Government ID',
   SELFIE: 'Selfie / Liveness',
-  DOCS: 'Supporting Documents',
+  CV: 'CV',
+  DOCS: 'Supporting documents (proof of enrolment for students)',
 }
 
 // doc.url points at an authenticated file route (see storage.ts's resolveUrl),
@@ -56,7 +66,9 @@ function KycDocsModal({
   busyId: string | null
 }) {
   const [docs, setDocs] = useState<KycDocument[] | null>(null)
-  const [idNumber, setIdNumber] = useState('')
+  // The NIN they typed is the number to check against the ID photo.
+  const [idNumber, setIdNumber] = useState(worker.nin ?? '')
+  const handedIn = worker.verification ? worker.verification !== 'NOT_STARTED' : true
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [lightbox, setLightbox] = useState<KycDocument | null>(null)
 
@@ -70,7 +82,7 @@ function KycDocsModal({
     return () => { cancelled = true }
   }, [worker.id])
 
-  const isPending = worker.kycStatus === 'PENDING'
+  const isPending = worker.kycStatus === 'PENDING' && handedIn
 
   return (
     <>
@@ -80,6 +92,24 @@ function KycDocsModal({
         subtitle={`${docs?.length ?? '…'} document${docs?.length !== 1 ? 's' : ''} uploaded · ${worker.kycStatus}`}
         onClose={onClose}
       >
+        <div className="kyc-facts">
+          <div><span>NIN</span><b>{worker.nin ?? 'Not given'}</b></div>
+          <div>
+            <span>Date of birth</span>
+            <b>
+              {worker.dateOfBirth
+                ? `${new Date(worker.dateOfBirth).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })} (${ageOf(worker.dateOfBirth)})`
+                : 'Not given'}
+            </b>
+          </div>
+          <div><span>Handed in</span><b>{worker.kycSubmittedAt ? new Date(worker.kycSubmittedAt).toLocaleString() : 'Not yet'}</b></div>
+        </div>
+        {!handedIn && (
+          <p className="kyc-wait" role="status">
+            Not handed in yet. The Partimer still has to add their NIN, date of birth, an ID, a selfie and a CV
+            (and proof of enrolment for students). You can verify them once they have.
+          </p>
+        )}
         <div style={{ marginTop: 12 }}>
           {loadErr ? (
             <p style={{ color: 'var(--danger)', fontSize: 13 }}>{loadErr}</p>
@@ -93,7 +123,7 @@ function KycDocsModal({
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {(['ID', 'SELFIE', 'DOCS'] as const).map((type) => {
+              {(['ID', 'SELFIE', 'CV', 'DOCS'] as const).map((type) => {
                 const group = docs.filter((d) => d.docType === type)
                 if (group.length === 0) return null
                 return (
@@ -394,7 +424,8 @@ export default function Workers() {
   const [profileWorkerId, setProfileWorkerId] = useState<string | null>(null)
 
   const workers = data ?? []
-  const pendingKyc = workers.filter((w) => w.kycStatus === 'PENDING').length
+  // Waiting on staff: handed in, not decided. Not-started accounts are theirs to finish.
+  const pendingKyc = workers.filter((w) => w.kycStatus === 'PENDING' && w.verification !== 'NOT_STARTED').length
 
   async function decide(id: string, decision: 'TIER_APPROVED' | 'REJECTED', idNumber?: string) {
     setBusy(id + decision)
@@ -461,7 +492,10 @@ export default function Workers() {
             </TableHeader>
             <TableBody>
               {workers.map((w) => {
-                const pill = kycPill(w.kycStatus)
+                const pill =
+                  w.verification === 'NOT_STARTED' && w.kycStatus === 'PENDING'
+                    ? { variant: 'pending' as const, label: 'Not submitted' }
+                    : kycPill(w.kycStatus)
                 return (
                   <TableRow key={w.id}>
                     <TableCell>

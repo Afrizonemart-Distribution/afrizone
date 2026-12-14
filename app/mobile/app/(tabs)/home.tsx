@@ -70,12 +70,15 @@ export default function HomeScreen() {
 
   const firstName = user?.name?.split(' ')[0] ?? 'there';
   const wallet = walletQ.data ?? { pending: 0, available: 0, withdrawn: 0 };
+  // From the server (services/kycRules.ts). An older server sends no
+  // `verification`, so fall back to reading kycStatus the old way.
   const kycStatus = user?.kycStatus;
-  const kycRejected = kycStatus === 'REJECTED';
-  const kycInReview = kycStatus === 'PENDING' || kycStatus === 'VERIFIED';
-  const kycIncomplete = user
-    ? kycStatus !== 'TIER_APPROVED' && !kycRejected && !kycInReview
-    : false;
+  const verification =
+    user?.verification ??
+    (kycStatus === 'REJECTED' ? 'NEEDS_FIX' : kycStatus === 'TIER_APPROVED' ? 'VERIFIED' : 'IN_REVIEW');
+  const kycRejected = verification === 'NEEDS_FIX';
+  const kycInReview = verification === 'IN_REVIEW' || kycStatus === 'VERIFIED';
+  const kycIncomplete = !!user && verification === 'NOT_STARTED';
 
   const filtersActive =
     q.trim() !== '' || payFilter !== '' || locFilter !== '' || tierFilter.length > 0 || categoryFilter !== '';
@@ -267,7 +270,7 @@ export default function HomeScreen() {
           </View>
         ) : kycIncomplete ? (
           <View style={{ marginBottom: 16 }}>
-            <AppBanner icon="shield" title="Finish verifying your ID" message="Unlocks higher-paying tasks near you" onPress={() => router.push('/(auth)/kyc')} />
+            <AppBanner icon="shield" title="Your account is not verified" message="Add your NIN, ID, a selfie and your CV to start taking paid tasks." onPress={() => router.push('/(auth)/kyc')} />
           </View>
         ) : null}
 

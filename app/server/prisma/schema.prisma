@@ -67,6 +67,11 @@ model User {
   termsAcceptedAt   DateTime?
   termsVersion      String?
   kycNote           String? // latest verification note (auto-reject reason from Smile ID, or admin note)
+  // The identity check (services/kycRules.ts). kycSubmittedAt is set only
+  // when everything is in; null means "not verified" and staff cannot approve.
+  dateOfBirth       DateTime?
+  nin               String? // 11 digits. Staff only: never sent to the app in full.
+  kycSubmittedAt    DateTime?
   location          String?
   /// Where the Partimer lives: ISO country code and state (services/places.ts).
   country           String   @default("NG")

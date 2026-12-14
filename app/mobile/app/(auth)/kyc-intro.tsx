@@ -6,9 +6,11 @@ import { ObScreen } from '../../src/onboarding/ObUI';
 import { obColors } from '../../src/onboarding/onboardingTheme';
 
 const REQUIREMENTS = [
-  'Government-issued ID',
-  'Quick selfie & liveness check',
-  'Phone number already verified',
+  'Your date of birth and 11-digit NIN',
+  'A photo of one ID: NIN slip or card, voter\'s card, driver\'s licence or international passport',
+  'A quick selfie',
+  'Your CV (everyone needs one)',
+  'Students: proof of enrolment, like an admission letter or school ID',
 ];
 
 /**

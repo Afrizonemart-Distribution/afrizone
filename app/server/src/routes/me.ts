@@ -16,6 +16,7 @@ import { closeIfBothSidesRated, isRateable } from "../services/ratings";
 import { commitmentLabel, commitmentSummary } from "../services/commitments";
 import { userActor, writeAudit } from "../util/audit";
 import { TERMS_VERSION, acceptedNow } from "../services/terms";
+import { cleanNin, parseDob, ageOn, MIN_AGE, ninLast4, verificationOf } from "../services/kycRules";
 
 const router = Router();
 
@@ -54,6 +55,11 @@ function formatUser(user: any) {
     termsVersion: user.termsVersion ?? null,
     termsAcceptedAt: user.termsAcceptedAt ?? null,
     currentTermsVersion: TERMS_VERSION,
+    // NOT_STARTED is "Your account is not verified" (services/kycRules.ts).
+    verification: verificationOf(user),
+    kycSubmittedAt: user.kycSubmittedAt ?? null,
+    dateOfBirth: user.dateOfBirth ?? null,
+    ninLast4: ninLast4(user.nin),
     // INDIVIDUAL | STORE | COURIER. The client's own User type has declared this
     // since the account-type work landed, and this endpoint never sent it - so
     // every screen branching on it silently took the INDIVIDUAL path. A field
@@ -839,10 +845,42 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
     }
   }
 
+  // Everything the check needs must be in before it counts as handed in
+  // (services/kycRules.ts). Nothing is saved on a refusal, so the app can
+  // simply fix the one thing and send again.
+  const nin = cleanNin(req.body?.nin);
+  if (!nin) return res.status(400).json({ error: "Enter your 11-digit NIN", field: "nin" });
+  const dob = parseDob(req.body?.dateOfBirth);
+  if (!dob) return res.status(400).json({ error: "Enter your date of birth", field: "dateOfBirth" });
+  if (ageOn(dob) < MIN_AGE) {
+    return res.status(400).json({ error: `You must be ${MIN_AGE} or older to work on Part Time`, field: "dateOfBirth" });
+  }
+  if (!NG_ID_TYPES.includes(idType)) {
+    return res.status(400).json({ error: "Choose which ID you are uploading", field: "idType" });
+  }
+  const handedIn = await prisma.kycDocument.findMany({
+    where: { userId: user.id, docType: { in: ["ID", "SELFIE", "CV", "DOCS"] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, docType: true },
+  });
+  const has = (t: string) => handedIn.some((d) => d.docType === t);
+  if (!has("ID")) return res.status(400).json({ error: "Upload a photo of your ID", field: "ID" });
+  if (!has("SELFIE")) return res.status(400).json({ error: "Take a selfie", field: "SELFIE" });
+  const latestCv = handedIn.find((d) => d.docType === "CV");
+  if (!latestCv && !user.cvDocumentId) {
+    return res.status(400).json({ error: "Upload your CV. Everyone needs one, even a short one.", field: "CV" });
+  }
+  if (tiers.includes("STUDENT" as Tier) && !has("DOCS")) {
+    return res.status(400).json({
+      error: "Upload proof that you are a student: an admission letter, school ID or a letter from your school",
+      field: "DOCS",
+    });
+  }
+
   let kycStatus = "PENDING";
   let kycNote: string | null = null;
 
-  if (isSmileConfigured() && NG_ID_TYPES.includes(idType)) {
+  if (isSmileConfigured()) {
     const docs = await prisma.kycDocument.findMany({
       where: { userId: user.id, docType: { in: ["ID", "SELFIE"] } },
       orderBy: { createdAt: "desc" },
@@ -908,8 +946,14 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
       tiers: tiersToString(tiers),
       kycStatus,
       kycNote,
+      nin,
+      dateOfBirth: dob,
+      kycSubmittedAt: new Date(),
+      // A CV handed in here is their CV, unless they already chose one.
+      cvDocumentId: user.cvDocumentId ?? latestCv?.id ?? null,
     },
   });
+  await recordSignal(updated.id, "ID_NUMBER", `NIN:${nin}`);
   if (updated.bankAccountNumber && updated.bankCode) {
     await recordSignal(updated.id, "BANK", `${updated.bankCode}:${updated.bankAccountNumber}`);
   }

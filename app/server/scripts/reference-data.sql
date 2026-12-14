@@ -96,7 +96,7 @@ ON CONFLICT ("slug") DO NOTHING;
 -- Credential types (checked by a person, and these DO gate work)
 -- ------------------------------------------------------------------------
 INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_student-enrolment', 'Student enrolment', 'student-enrolment', 'ADMIN_REVIEW', 'THIRD_PARTY', 1, 1, 1, NULL, 1, 1, CURRENT_TIMESTAMP)
+VALUES ('ref_cred_student-enrolment', 'Proof of enrolment', 'student-enrolment', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, 'Admission or acceptance letter, school ID, or a letter from your school', 1, 1, CURRENT_TIMESTAMP)
 ON CONFLICT ("slug") DO NOTHING;
 INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
 VALUES ('ref_cred_trade-certification', 'Trade certification', 'trade-certification', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, NULL, 1, 2, CURRENT_TIMESTAMP)

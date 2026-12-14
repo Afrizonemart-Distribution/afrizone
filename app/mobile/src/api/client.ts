@@ -813,6 +813,9 @@ export const api = {
     bankName?: string;
     tier?: string;
     idType?: string;
+    /** 11 digits. Mandatory, with dateOfBirth (YYYY-MM-DD), an ID, a selfie and a CV. */
+    nin?: string;
+    dateOfBirth?: string;
   }): Promise<User> {
     return request<User>('/me/kyc/submit', { method: 'POST', body: input });
   },

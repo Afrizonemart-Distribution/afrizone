@@ -60,6 +60,8 @@ const KYC_PILL: Record<KycStatus, { tone: AppPillTone; label: string }> = {
   TIER_APPROVED: { tone: 'ready', label: 'Verified' },
   REJECTED: { tone: 'attn', label: 'Verification rejected' },
 };
+/** Not handed in yet: the account is not verified (server/src/services/kycRules.ts). */
+const NOT_VERIFIED_PILL = { tone: 'attn' as AppPillTone, label: 'Your account is not verified' };
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -82,7 +84,7 @@ export default function ProfileScreen() {
 
   const user = me.data ?? authUser;
   const kyc = user?.kycStatus ?? 'PENDING';
-  const kycPill = KYC_PILL[kyc];
+  const kycPill = user?.verification === 'NOT_STARTED' ? NOT_VERIFIED_PILL : KYC_PILL[kyc];
 
   React.useEffect(() => {
     if (!user) return;
@@ -169,9 +171,15 @@ export default function ProfileScreen() {
               </Text>
             </Pressable>
           ) : null}
-          <View style={{ marginTop: 9 }}>
+          <Pressable
+            style={{ marginTop: 9 }}
+            disabled={user?.verification !== 'NOT_STARTED' && user?.verification !== 'NEEDS_FIX'}
+            onPress={() => router.push('/(auth)/kyc')}
+            accessibilityRole="button"
+            accessibilityLabel={`${kycPill.label}. Verify now`}
+          >
             <AppStatusPill tone={kycPill.tone} label={kycPill.label} />
-          </View>
+          </Pressable>
         </View>
 
         {user?.standing ? (
