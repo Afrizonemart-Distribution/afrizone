@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { email } from "../src/services/email";
+import { email, resetEmailIdentityCache } from "../src/services/email";
 
 const originalFetch = global.fetch;
 const originalEnv = { ...process.env };
@@ -7,6 +7,12 @@ const originalEnv = { ...process.env };
 describe("email.sendBatch", () => {
   beforeEach(() => {
     process.env.RESEND_API_KEY = "re_test_key";
+    // MART_BASE_URL is a wrangler var, so the sender lookup would otherwise
+    // fetch the Mart config feed first through the same mock. That path is
+    // covered in emailIdentity.test.ts; here only the Resend call matters.
+    delete process.env.MART_BASE_URL;
+    delete process.env.MART_CONFIG_URL;
+    resetEmailIdentityCache();
   });
 
   afterEach(() => {
