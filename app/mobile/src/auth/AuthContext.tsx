@@ -35,7 +35,7 @@ interface AuthState {
    * POST /api/auth/otp/verify: stores token+user and returns whether this is a
    * brand-new (just-created) worker, so the caller can branch to KYC vs tabs.
    */
-  verifyOtp: (phone: string, code: string) => Promise<boolean>;
+  verifyOtp: (phone: string, code: string, acceptTerms?: boolean) => Promise<boolean>;
   /**
    * POST /api/auth/login: email+password. Resolves to either an authenticated
    * session (token+user stored) OR a 2FA challenge (no token stored yet).
@@ -115,8 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const verifyOtp = useCallback(
-    async (phone: string, code: string) => {
-      const res = await api.verifyOtp(phone.trim(), code.trim());
+    async (phone: string, code: string, acceptTerms?: boolean) => {
+      const res = await api.verifyOtp(phone.trim(), code.trim(), acceptTerms);
       await applySession(res);
       return res.isNewUser;
     },

@@ -270,3 +270,10 @@ h1.pt {
 @media (max-width: 460px) {
   .app-get { flex-direction: column; align-items: flex-start; }
 }
+
+/* The sign-up tick box that accepts the Part Time terms. */
+.tick { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 18px; font-size: 13px; line-height: 1.5; color: var(--muted); cursor: pointer; }
+.tick input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--heading); cursor: pointer; }
+.tick input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.tick a { color: var(--heading); font-weight: 700; }
+.tick a:hover { color: var(--gold-ink); }

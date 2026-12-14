@@ -3,7 +3,7 @@ import { apiGet, apiPost } from "./http";
 
 describe("POST /api/auth/register", () => {
   it("creates a WORKER account and returns a token", async () => {
-    const res = await apiPost("/api/auth/register", {
+    const res = await apiPost("/api/auth/register", { acceptTerms: true,
       name: "Jane Worker",
       email: `jane-${Date.now()}@afrizone.work`,
       password: "password123",
@@ -16,7 +16,7 @@ describe("POST /api/auth/register", () => {
   });
 
   it("rejects a password shorter than 8 characters", async () => {
-    const res = await apiPost("/api/auth/register", {
+    const res = await apiPost("/api/auth/register", { acceptTerms: true,
       name: "Short Pw",
       email: `short-${Date.now()}@afrizone.work`,
       password: "short1",
@@ -26,7 +26,7 @@ describe("POST /api/auth/register", () => {
 
   it("rejects a duplicate email", async () => {
     const email = `dup-${Date.now()}@afrizone.work`;
-    const payload = { name: "Dup User", email, password: "password123" };
+    const payload = { acceptTerms: true, name: "Dup User", email, password: "password123" };
     const first = await apiPost("/api/auth/register", payload);
     expect(first.status).toBe(200);
     const second = await apiPost("/api/auth/register", payload);
@@ -37,7 +37,7 @@ describe("POST /api/auth/register", () => {
 describe("POST /api/auth/login", () => {
   it("logs in with correct credentials and rejects a wrong password", async () => {
     const email = `login-${Date.now()}@afrizone.work`;
-    await apiPost("/api/auth/register", { name: "Login User", email, password: "password123" });
+    await apiPost("/api/auth/register", { acceptTerms: true, name: "Login User", email, password: "password123" });
 
     const ok = await apiPost("/api/auth/login", { email, password: "password123" });
     expect(ok.status).toBe(200);
@@ -77,7 +77,7 @@ describe("worker phone OTP", () => {
 describe("password forgot/reset", () => {
   it("resets the password via a devToken and invalidates the old one", async () => {
     const email = `reset-${Date.now()}@afrizone.work`;
-    await apiPost("/api/auth/register", { name: "Reset User", email, password: "password123" });
+    await apiPost("/api/auth/register", { acceptTerms: true, name: "Reset User", email, password: "password123" });
 
     const forgot = await apiPost("/api/auth/password/forgot", { email });
     expect(forgot.status).toBe(200);
@@ -99,7 +99,7 @@ describe("password forgot/reset", () => {
 
   it("never writes the reset token to the log", async () => {
     const email = `reset-log-${Date.now()}@afrizone.work`;
-    await apiPost("/api/auth/register", { name: "Reset Log", email, password: "password123" });
+    await apiPost("/api/auth/register", { acceptTerms: true, name: "Reset Log", email, password: "password123" });
     const lines: string[] = [];
     const spies = (["log", "error", "warn", "info"] as const).map((k) =>
       vi.spyOn(console, k).mockImplementation((...args: unknown[]) => {
@@ -133,7 +133,7 @@ describe("GET /api/auth/me", () => {
 
   it("returns the caller's own user with a valid token", async () => {
     const email = `me-${Date.now()}@afrizone.work`;
-    const register = await apiPost("/api/auth/register", { name: "Me User", email, password: "password123" });
+    const register = await apiPost("/api/auth/register", { acceptTerms: true, name: "Me User", email, password: "password123" });
 
     const res = await apiGet("/api/auth/me", register.body.token);
     expect(res.status).toBe(200);

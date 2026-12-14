@@ -17,6 +17,7 @@ import { signToken, publicUser, hashPassword } from "../auth";
 import { AccountType, Role } from "../types";
 import { sms } from "../services/sms";
 import { devAuthShortcutsEnabled } from "../env";
+import { acceptedNow, ticked } from "../services/terms";
 
 const router = Router();
 
@@ -147,6 +148,9 @@ router.post("/register", async (req, res) => {
   if (!name || !email || !password) {
     return res.status(400).json({ error: "name, email and password are required" });
   }
+  if (!ticked(req.body)) {
+    return res.status(400).json({ error: "Please accept the Terms, Privacy Policy and Payment Terms to create an account" });
+  }
   if (String(name).trim().length < 2) {
     return res.status(400).json({ error: "Please enter your full name" });
   }
@@ -173,6 +177,7 @@ router.post("/register", async (req, res) => {
       accountType,
       tiers: "",
       kycStatus: "PENDING",
+      ...acceptedNow(),
     },
   });
 
@@ -281,6 +286,9 @@ router.post("/otp/verify", async (req, res) => {
         role: "WORKER",
         tiers: "",
         kycStatus: "PENDING",
+        // Not required here: an older app build has no tick box. Anyone who
+        // joins without it is asked in the app before they carry on.
+        ...(ticked(req.body) ? acceptedNow() : {}),
       },
     });
   }

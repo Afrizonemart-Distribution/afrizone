@@ -63,6 +63,9 @@ model User {
   accountType       String   @default("INDIVIDUAL")
   tiers             String   @default("") // comma-separated Tier[]: see note above
   kycStatus         String   @default("PENDING") // KycStatus enum
+  // The tick box at sign-up (services/terms.ts). Null: never accepted.
+  termsAcceptedAt   DateTime?
+  termsVersion      String?
   kycNote           String? // latest verification note (auto-reject reason from Smile ID, or admin note)
   location          String?
   /// Where the Partimer lives: ISO country code and state (services/places.ts).

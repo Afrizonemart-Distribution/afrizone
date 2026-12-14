@@ -32,7 +32,7 @@ type Status = 'idle' | 'verifying' | 'error' | 'locked';
 export default function OtpScreen() {
   const router = useRouter();
   const { verifyOtp, requestOtp } = useAuth();
-  const params = useLocalSearchParams<{ phone?: string; devCode?: string }>();
+  const params = useLocalSearchParams<{ phone?: string; devCode?: string; terms?: string }>();
   const phone = typeof params.phone === 'string' ? params.phone : '';
   const initialDevCode =
     typeof params.devCode === 'string' && params.devCode.length === CODE_LEN ? params.devCode : '';
@@ -98,7 +98,7 @@ export default function OtpScreen() {
     setStatus('verifying');
     setError(null);
     try {
-      const isNewUser = await verifyOtp(phone, code);
+      const isNewUser = await verifyOtp(phone, code, params.terms === '1');
       if (isNewUser) {
         router.replace('/(auth)/personal-details');
       } else {
