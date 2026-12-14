@@ -18,7 +18,7 @@ export const ID_TYPES: { key: string; label: string }[] = [
 
 export const TIERS: { key: Tier; blurb: string; docLabel: string }[] = [
   { key: 'STUDENT', blurb: 'Campus tasks, surveys, promo.', docLabel: 'Matric number / student ID' },
-  { key: 'DISPATCH', blurb: 'Parcel runs & delivery.', docLabel: "Driver's licence + vehicle papers" },
+  { key: 'SOURCING', blurb: 'Find an order\'s items near you and deliver them.', docLabel: 'CV' },
   { key: 'REMOTE', blurb: 'Online data, support, freelance.', docLabel: 'Portfolio / CV (optional)' },
   { key: 'PROMO', blurb: 'Activations & field marketing.', docLabel: 'Reference / past activation' },
   { key: 'TRADE', blurb: 'Skilled trades.', docLabel: 'Trade certification' },

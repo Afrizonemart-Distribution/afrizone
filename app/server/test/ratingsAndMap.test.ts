@@ -20,7 +20,7 @@ async function makeTask(createdById: string) {
       title: `Rating task ${seq}`,
       description: "x",
       category: "Logistics",
-      tier: "DISPATCH",
+      tier: "SOURCING",
       payModel: "FIXED",
       budget: 10000,
       startDate: new Date(),
@@ -38,7 +38,7 @@ async function makeTask(createdById: string) {
 async function engagement(contractStatus = "PAID") {
   const admin = await createUserWithToken("SUPER_ADMIN");
   const worker = await createUserWithToken("WORKER");
-  await prisma().user.update({ where: { id: worker.user.id }, data: { tiers: "DISPATCH" } });
+  await prisma().user.update({ where: { id: worker.user.id }, data: { tiers: "SOURCING" } });
   const task = await makeTask(admin.user.id);
   await prisma().application.create({
     data: { taskId: task.id, workerId: worker.user.id, status: "APPROVED" },
@@ -99,7 +99,7 @@ describe("two-way ratings", () => {
   it("keeps the average right across several jobs", async () => {
     const admin = await createUserWithToken("SUPER_ADMIN");
     const worker = await createUserWithToken("WORKER");
-    await prisma().user.update({ where: { id: worker.user.id }, data: { tiers: "DISPATCH" } });
+    await prisma().user.update({ where: { id: worker.user.id }, data: { tiers: "SOURCING" } });
 
     for (const [score, ownScore] of [
       [4, 1],

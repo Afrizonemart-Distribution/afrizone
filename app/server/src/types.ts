@@ -8,7 +8,7 @@
 export type Role = "SUPER_ADMIN" | "TASK_MANAGER" | "HR_ADMIN" | "WORKER" | "AZM_HR";
 /** A tier key. The five built-ins plus any an admin adds (services/tiers.ts). */
 export type Tier = string;
-export type BuiltInTier = "STUDENT" | "DISPATCH" | "REMOTE" | "PROMO" | "TRADE";
+export type BuiltInTier = "STUDENT" | "SOURCING" | "REMOTE" | "PROMO" | "TRADE";
 export type KycStatus = "PENDING" | "VERIFIED" | "TIER_APPROVED" | "REJECTED";
 export type PayModel = "HOURLY" | "FIXED";
 export type LocationType = "PHYSICAL" | "REMOTE";
@@ -28,7 +28,7 @@ export const STAGES: Stage[] = ["SCREENING", "INTERVIEW", "OFFER", "HIRED", "REJ
 
 export const ROLES: Role[] = ["SUPER_ADMIN", "TASK_MANAGER", "HR_ADMIN", "WORKER", "AZM_HR"];
 /** The tiers that always exist. Validate against services/tiers.ts isTierKey, not this. */
-export const BUILT_IN_TIERS: BuiltInTier[] = ["STUDENT", "DISPATCH", "REMOTE", "PROMO", "TRADE"];
+export const BUILT_IN_TIERS: BuiltInTier[] = ["STUDENT", "SOURCING", "REMOTE", "PROMO", "TRADE"];
 /** @deprecated The built-ins only; admins can add tiers. Use services/tiers.ts. */
 export const TIERS: Tier[] = BUILT_IN_TIERS;
 

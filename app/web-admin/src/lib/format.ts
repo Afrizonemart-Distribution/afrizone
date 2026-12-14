@@ -38,7 +38,7 @@ export function avatarGradient(seed: string): string {
 
 export const TIER_COLORS: Record<Tier, string> = {
   STUDENT: 'var(--indigo)',
-  DISPATCH: 'var(--clay)',
+  SOURCING: 'var(--clay)',
   REMOTE: 'var(--money)',
   PROMO: 'var(--gold)',
   TRADE: 'var(--forest)',
@@ -47,7 +47,7 @@ export const TIER_COLORS: Record<Tier, string> = {
 /** Built-in tier names. Use useTiers().label() so added tiers show their own names. */
 export const TIER_LABELS: Record<Tier, string> = {
   STUDENT: 'Student',
-  DISPATCH: 'Dispatch',
+  SOURCING: 'Sourcing',
   REMOTE: 'Remote',
   PROMO: 'Promo',
   TRADE: 'Trade',

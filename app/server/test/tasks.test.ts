@@ -16,8 +16,8 @@ describe("tasks", () => {
       {
         title: "Same-day parcel run",
         description: "Deliver parcels around Yaba",
-        category: "Dispatch",
-        tier: "DISPATCH",
+        category: "Sourcing",
+        tier: "SOURCING",
         payModel: "FIXED",
         budget: 15000,
         slots: 2,

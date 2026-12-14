@@ -15,9 +15,6 @@
 -- Task categories (keyed on name)
 -- ------------------------------------------------------------------------
 INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
-SELECT 'ref_cat_dispatch', 'Dispatch', 'DISPATCH', 'HOURLY', 1
-WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Dispatch');
-INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
 SELECT 'ref_cat_promo', 'Promo', 'PROMO', 'FIXED', 1
 WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Promo');
 INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
@@ -30,7 +27,7 @@ INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
 SELECT 'ref_cat_student', 'Student', 'STUDENT', 'HOURLY', 1
 WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Student');
 INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
-SELECT 'ref_cat_sourcing', 'Sourcing', 'DISPATCH', 'FIXED', 1
+SELECT 'ref_cat_sourcing', 'Sourcing', 'SOURCING', 'FIXED', 1
 WHERE NOT EXISTS (SELECT 1 FROM "Category" WHERE "name" = 'Sourcing');
 INSERT INTO "Category" ("id", "name", "tier", "defaultPayModel", "active")
 SELECT 'ref_cat_media', 'Media', 'PROMO', 'FIXED', 1
@@ -99,23 +96,11 @@ ON CONFLICT ("slug") DO NOTHING;
 -- Credential types (checked by a person, and these DO gate work)
 -- ------------------------------------------------------------------------
 INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_drivers-licence', 'Driver''s licence', 'drivers-licence', 'ADMIN_REVIEW', 'THIRD_PARTY', 1, 1, 1, 'FRSC', 1, 1, CURRENT_TIMESTAMP)
+VALUES ('ref_cred_student-enrolment', 'Student enrolment', 'student-enrolment', 'ADMIN_REVIEW', 'THIRD_PARTY', 1, 1, 1, NULL, 1, 1, CURRENT_TIMESTAMP)
 ON CONFLICT ("slug") DO NOTHING;
 INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_vehicle-registration', 'Vehicle registration', 'vehicle-registration', 'ADMIN_REVIEW', 'THIRD_PARTY', 1, 1, 1, NULL, 1, 2, CURRENT_TIMESTAMP)
+VALUES ('ref_cred_trade-certification', 'Trade certification', 'trade-certification', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, NULL, 1, 2, CURRENT_TIMESTAMP)
 ON CONFLICT ("slug") DO NOTHING;
 INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_vehicle-insurance', 'Vehicle insurance', 'vehicle-insurance', 'ADMIN_REVIEW', 'THIRD_PARTY', 1, 1, 1, 'Insurer', 1, 3, CURRENT_TIMESTAMP)
-ON CONFLICT ("slug") DO NOTHING;
-INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_student-enrolment', 'Student enrolment', 'student-enrolment', 'ADMIN_REVIEW', 'THIRD_PARTY', 1, 1, 1, NULL, 1, 4, CURRENT_TIMESTAMP)
-ON CONFLICT ("slug") DO NOTHING;
-INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_trade-certification', 'Trade certification', 'trade-certification', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, NULL, 1, 5, CURRENT_TIMESTAMP)
-ON CONFLICT ("slug") DO NOTHING;
-INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_cv', 'CV', 'cv', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, NULL, 1, 6, CURRENT_TIMESTAMP)
-ON CONFLICT ("slug") DO NOTHING;
-INSERT INTO "CredentialType" ("id", "name", "slug", "reviewMode", "issuerMode", "requiresExpiry", "requiresReference", "requiresFile", "issuerHint", "active", "sortOrder", "createdAt")
-VALUES ('ref_cred_afrizone-verified-dispatch', 'Afrizone verified dispatch rider', 'afrizone-verified-dispatch', 'ADMIN_REVIEW', 'AFRIZONE', 0, 0, 0, NULL, 1, 7, CURRENT_TIMESTAMP)
+VALUES ('ref_cred_cv', 'CV', 'cv', 'ADMIN_REVIEW', 'THIRD_PARTY', 0, 0, 1, NULL, 1, 3, CURRENT_TIMESTAMP)
 ON CONFLICT ("slug") DO NOTHING;

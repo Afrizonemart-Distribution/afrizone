@@ -58,7 +58,7 @@ async function makeTask(
       title: "Gate test task",
       description: "A task",
       category: "Logistics",
-      tier: opts.tier ?? "DISPATCH",
+      tier: opts.tier ?? "SOURCING",
       payModel: "HOURLY",
       rate: 1000,
       startDate: new Date(),
@@ -107,7 +107,7 @@ function codes(blockers: any[]): string[] {
 describe("eligibility gate", () => {
   it("lets a matching worker apply to an ungated task", async () => {
     const admin = await makeAdmin();
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
     const task = await makeTask(admin.user.id);
 
     const res = await apiPost("/api/applications", { taskId: task.id }, worker.token);
@@ -117,13 +117,13 @@ describe("eligibility gate", () => {
   it("blocks on tier, and names the tier in words rather than the enum", async () => {
     const admin = await makeAdmin();
     const worker = await makeWorker("REMOTE");
-    const task = await makeTask(admin.user.id, { tier: "DISPATCH" });
+    const task = await makeTask(admin.user.id, { tier: "SOURCING" });
 
     const res = await apiPost("/api/applications", { taskId: task.id }, worker.token);
     expect(res.status).toBe(400);
     expect(codes(res.body.blockers)).toEqual(["TIER"]);
-    expect(res.body.error).toContain("Dispatch");
-    expect(res.body.error).not.toContain("DISPATCH");
+    expect(res.body.error).toContain("Sourcing");
+    expect(res.body.error).not.toContain("SOURCING");
     // Nothing the worker can do about a tier from inside the app, so the UI
     // must not be handed a route that leads nowhere.
     expect(res.body.blockers[0].fix).toBeNull();
@@ -133,13 +133,13 @@ describe("eligibility gate", () => {
     const admin = await makeAdmin();
     const task = await makeTask(admin.user.id, { requiresIdentityVerified: true });
 
-    const pending = await makeWorker("DISPATCH", "PENDING");
+    const pending = await makeWorker("SOURCING", "PENDING");
     const blocked = await apiPost("/api/applications", { taskId: task.id }, pending.token);
     expect(blocked.status).toBe(400);
     expect(codes(blocked.body.blockers)).toEqual(["IDENTITY"]);
     expect(blocked.body.blockers[0].fix).toBe("kyc");
 
-    const verified = await makeWorker("DISPATCH", "VERIFIED");
+    const verified = await makeWorker("SOURCING", "VERIFIED");
     const ok = await apiPost("/api/applications", { taskId: task.id }, verified.token);
     expect(ok.status).toBe(201);
   });
@@ -147,7 +147,7 @@ describe("eligibility gate", () => {
   it("accepts TIER_APPROVED as identity confirmed", async () => {
     const admin = await makeAdmin();
     const task = await makeTask(admin.user.id, { requiresIdentityVerified: true });
-    const worker = await makeWorker("DISPATCH", "TIER_APPROVED");
+    const worker = await makeWorker("SOURCING", "TIER_APPROVED");
     const res = await apiPost("/api/applications", { taskId: task.id }, worker.token);
     expect(res.status).toBe(201);
   });
@@ -156,7 +156,7 @@ describe("eligibility gate", () => {
     const admin = await makeAdmin();
     const skill = await makeSkill("Motorbike riding");
     const task = await makeTask(admin.user.id, { skillIds: [skill.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
 
     const blocked = await apiPost("/api/applications", { taskId: task.id }, worker.token);
     expect(blocked.status).toBe(400);
@@ -175,14 +175,14 @@ describe("eligibility gate", () => {
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
 
     // Nothing uploaded.
-    const none = await makeWorker("DISPATCH");
+    const none = await makeWorker("SOURCING");
     const r1 = await apiPost("/api/applications", { taskId: task.id }, none.token);
     expect(codes(r1.body.blockers)).toEqual(["CREDENTIAL_MISSING"]);
     expect(r1.body.error).toContain("Upload your Rider Licence");
 
     // Uploaded, awaiting review. Must NOT read as missing: telling a worker to
     // upload what they already uploaded reads as the app losing their work.
-    const pending = await makeWorker("DISPATCH");
+    const pending = await makeWorker("SOURCING");
     await giveCredential(pending.user.id, type.id, "PENDING");
     const r2 = await apiPost("/api/applications", { taskId: task.id }, pending.token);
     expect(codes(r2.body.blockers)).toEqual(["CREDENTIAL_PENDING"]);
@@ -190,27 +190,27 @@ describe("eligibility gate", () => {
 
     // VERIFIED but past its expiry date. There is no stored EXPIRED status -
     // this is derived from the clock, which is the whole point.
-    const lapsed = await makeWorker("DISPATCH");
+    const lapsed = await makeWorker("SOURCING");
     await giveCredential(lapsed.user.id, type.id, "VERIFIED", new Date(Date.now() - 864e5));
     const r3 = await apiPost("/api/applications", { taskId: task.id }, lapsed.token);
     expect(codes(r3.body.blockers)).toEqual(["CREDENTIAL_EXPIRED"]);
     expect(r3.body.error).toContain("expired");
 
     // Rejected: same fix as missing, but different words.
-    const rejected = await makeWorker("DISPATCH");
+    const rejected = await makeWorker("SOURCING");
     await giveCredential(rejected.user.id, type.id, "REJECTED");
     const r4 = await apiPost("/api/applications", { taskId: task.id }, rejected.token);
     expect(codes(r4.body.blockers)).toEqual(["CREDENTIAL_MISSING"]);
     expect(r4.body.error).toContain("clearer copy");
 
     // Verified and in date.
-    const good = await makeWorker("DISPATCH");
+    const good = await makeWorker("SOURCING");
     await giveCredential(good.user.id, type.id, "VERIFIED", new Date(Date.now() + 30 * 864e5));
     const r5 = await apiPost("/api/applications", { taskId: task.id }, good.token);
     expect(r5.status).toBe(201);
 
     // Open-ended (no expiry) is valid too.
-    const forever = await makeWorker("DISPATCH");
+    const forever = await makeWorker("SOURCING");
     await giveCredential(forever.user.id, type.id, "VERIFIED", null);
     const r6 = await apiPost("/api/applications", { taskId: task.id }, forever.token);
     expect(r6.status).toBe(201);
@@ -220,7 +220,7 @@ describe("eligibility gate", () => {
     const admin = await makeAdmin();
     const type = await makeCredType("Food Handling");
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
 
     // Rejected once, then re-uploaded and approved. The rejected row must not
     // drag the verdict down.
@@ -240,7 +240,7 @@ describe("eligibility gate", () => {
       skillIds: [skill.id],
       credentialTypeIds: [type.id],
     });
-    const worker = await makeWorker("DISPATCH", "PENDING");
+    const worker = await makeWorker("SOURCING", "PENDING");
 
     const res = await apiPost("/api/applications", { taskId: task.id }, worker.token);
     expect(res.status).toBe(400);
@@ -258,7 +258,7 @@ describe("eligibility gate", () => {
       skillIds: [skill.id],
       credentialTypeIds: [type.id],
     });
-    const worker = await makeWorker("DISPATCH", "VERIFIED");
+    const worker = await makeWorker("SOURCING", "VERIFIED");
     await prisma().workerSkill.create({ data: { workerId: worker.user.id, skillId: skill.id } });
 
     const res = await apiGet(`/api/tasks/${task.id}/eligibility`, worker.token);
@@ -266,7 +266,7 @@ describe("eligibility gate", () => {
     expect(res.body.eligibility.eligible).toBe(false);
     expect(res.body.eligibility.met).toContain("ID confirmed");
     expect(res.body.eligibility.met).toContain("Customer service");
-    expect(res.body.eligibility.met).toContain("Dispatch");
+    expect(res.body.eligibility.met).toContain("Sourcing");
     expect(res.body.eligibility.checks).toBe(4);
   });
 });
@@ -283,7 +283,7 @@ describe("the card and the server agree", () => {
     });
     const open = await makeTask(admin.user.id);
 
-    const worker = await makeWorker("DISPATCH", "VERIFIED");
+    const worker = await makeWorker("SOURCING", "VERIFIED");
     await prisma().workerSkill.create({ data: { workerId: worker.user.id, skillId: skill.id } });
 
     const list = await apiGet("/api/tasks", worker.token);
@@ -325,7 +325,7 @@ describe("the kill-switch", () => {
     const skill = await makeSkill("Driving");
     const type = await makeCredType("Licence");
     const gated = await makeTask(admin.user.id, {
-      tier: "DISPATCH",
+      tier: "SOURCING",
       requiresIdentityVerified: true,
       skillIds: [skill.id],
       credentialTypeIds: [type.id],
@@ -335,7 +335,7 @@ describe("the kill-switch", () => {
       await setEnforcement("off");
 
       // Every new-requirement blocker becomes advisory.
-      const inTier = await makeWorker("DISPATCH", "PENDING");
+      const inTier = await makeWorker("SOURCING", "PENDING");
       const ok = await apiPost("/api/applications", { taskId: gated.id }, inTier.token);
       expect(ok.status).toBe(201);
 
@@ -354,7 +354,7 @@ describe("the kill-switch", () => {
     const admin = await makeAdmin();
     const type = await makeCredType("Advisory Doc");
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
 
     try {
       await setEnforcement("off");
@@ -372,7 +372,7 @@ describe("the kill-switch", () => {
     const admin = await makeAdmin();
     const type = await makeCredType("Default Doc");
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
 
     await prisma().setting.deleteMany({ where: { key: "eligibility.enforce" } });
     const res = await apiPost("/api/applications", { taskId: task.id }, worker.token);
@@ -537,7 +537,7 @@ describe("approval re-checks and records", () => {
     const admin = await makeAdmin();
     const type = await makeCredType("Perishable Licence");
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
 
     const cred = await giveCredential(
       worker.user.id,
@@ -568,7 +568,7 @@ describe("approval re-checks and records", () => {
     const admin = await makeAdmin();
     const type = await makeCredType("Override Licence");
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
 
     // Applied while the gate was down, so the application exists but the
     // worker does not meet the requirement.
@@ -595,7 +595,7 @@ describe("approval re-checks and records", () => {
     const admin = await makeAdmin();
     const type = await makeCredType("Snapshot Licence");
     const task = await makeTask(admin.user.id, { credentialTypeIds: [type.id] });
-    const worker = await makeWorker("DISPATCH");
+    const worker = await makeWorker("SOURCING");
     const cred = await giveCredential(
       worker.user.id,
       type.id,

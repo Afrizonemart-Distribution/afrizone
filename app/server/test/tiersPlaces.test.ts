@@ -23,7 +23,7 @@ describe("tiers", () => {
 
     const list = await apiGet("/api/reference/tiers", worker);
     expect(list.status).toBe(200);
-    expect(list.body.map((t: any) => t.key)).toEqual(expect.arrayContaining(["STUDENT", "DISPATCH", "REMOTE", "PROMO", "TRADE"]));
+    expect(list.body.map((t: any) => t.key)).toEqual(expect.arrayContaining(["STUDENT", "SOURCING", "REMOTE", "PROMO", "TRADE"]));
 
     expect((await apiPost("/api/reference/tiers", { label: "Field Sales" }, worker)).status).toBe(403);
     const made = await apiPost("/api/reference/tiers", { label: `Field Sales ${Date.now()}` }, sa);
