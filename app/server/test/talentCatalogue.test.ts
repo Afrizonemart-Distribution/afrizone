@@ -116,13 +116,28 @@ describe("skills catalogue", () => {
     expect(await testPrisma().skill.count({ where: { id: made.body.id } })).toBe(1);
   });
 
-  it("lets any authenticated user read the catalogue but only a super admin write it", async () => {
+  it("lets anyone signed in read the catalogue, task posters add to it, and only a super admin change it", async () => {
     const { token: worker } = await createUserWithToken("WORKER");
     expect((await apiGet("/api/settings/skills", worker)).status).toBe(200);
     expect((await apiPost("/api/settings/skills", { name: "X", group: "Y" }, worker)).status).toBe(403);
 
+    const { token: hr } = await createUserWithToken("HR_ADMIN");
+    expect((await apiPost("/api/settings/skills", { name: "X", group: "Y" }, hr)).status).toBe(403);
+
+    // A task manager adds one straight from the task form...
     const { token: manager } = await createUserWithToken("TASK_MANAGER");
-    expect((await apiPost("/api/settings/skills", { name: "X", group: "Y" }, manager)).status).toBe(403);
+    const made = await apiPost("/api/settings/skills", { name: `Haggling ${Date.now()}`, group: "Market" }, manager);
+    expect(made.status).toBe(201);
+    // ...but changing or retiring it stays with a super admin.
+    expect((await apiPatch(`/api/settings/skills/${made.body.id}`, { active: false }, manager)).status).toBe(403);
+
+    const doc = await apiPost("/api/settings/credential-types", { name: `Market pass ${Date.now()}` }, manager);
+    expect(doc.status).toBe(201);
+    expect(doc.body.reviewMode).toBe("ADMIN_REVIEW");
+    expect((await apiPatch(`/api/settings/credential-types/${doc.body.id}`, { active: false }, manager)).status).toBe(403);
+
+    const tier = await apiPost("/api/reference/tiers", { label: `Errands ${Date.now() % 100000}` }, manager);
+    expect(tier.status).toBe(201);
   });
 
   it("requires a name and a group", async () => {
