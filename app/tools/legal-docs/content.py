@@ -1,5 +1,5 @@
 # Content for the Part Time public documents. Each doc: slug, title, summary, sections [(heading, [paragraph HTML or ("ul",[items])])]
-VERSION = "1.0"
+VERSION = "1.1"
 DATE = "14 December 2026"
 CONTACT = '<a href="mailto:support@afrizonemart.com">support@afrizonemart.com</a>'
 
@@ -74,6 +74,7 @@ sections=[
  "Tasks are posted by us. Each one states what's needed, where, when and the pay. We decide who is accepted for a task; applying doesn't guarantee a place.",
  "Once accepted, you agree to do the task as described, on time, and to hand in honest proof. If you can't make it, withdraw in the app as early as you can. Repeated no-shows may lower your level or lead to suspension.",
  "Some tasks ask you to clock in and out on site. The app records your location at those moments to confirm you were there.",
+ "Some tasks are marked <i>Track route</i>. On those, the app records your route from when you tap Start task until you tap Finish, so we can check the trip and the time it took. It does not change what you are paid by itself, and nothing is recorded before Start or after Finish. You agree to this when you start such a task.",
 ]),
 ("7. Pay", [
  "How you earn, when you're paid, the tax we withhold and how withdrawals work are set out in our <a href=\"/legal/payments\">Payment Terms</a>.",
@@ -113,6 +114,7 @@ sections=[
          "<b>Identity check:</b> date of birth, NIN, a photo of your ID, a selfie, and the result of the check.",
          "<b>Work profile:</b> your CV, work history, education, skills, proof of enrolment and other documents you upload.",
          "<b>Task activity:</b> applications, hand-in photos, receipts, ratings, disputes, and your location when you clock in or out of a task.",
+         "<b>Your route on tasks that record one:</b> on a task marked <i>Track route</i>, your location every 30 seconds or so from when you tap Start task until you tap Finish, even with your phone locked. Nothing is recorded outside that. Admins can watch it while the task runs and replay it afterwards; you can see your own. Route points are deleted after 90 days; the trip's time and distance stay with the task.",
          "<b>Payments:</b> bank account name and number, wallet balance, withdrawals, tax withheld, and a selfie for larger withdrawals.",
          "<b>Device and usage:</b> push-notification token, app version, sign-in times and security logs.",
          "<b>Customer details on sourcing tasks:</b> the name, phone number and address needed to deliver an order (these are the customer's data, shown only to the Partimer doing the task)."]),
@@ -232,6 +234,10 @@ sections=[
 ]),
 ("Looking after the goods", [
  "From the moment you buy them until the customer has them, keep the goods clean, dry and safe. Check them against the invoice before you hand them over.",
+]),
+("Your route is recorded", [
+ "Sourcing tasks usually have <i>Track route</i> on. From the moment you tap Start task until you tap Finish, the app records where you go, even with your phone locked; a notification shows while it is recording. Admins use it to see the trip happened and how long it took. When you tap Finish, say honestly whether you got everything, some items or nothing.",
+ "Don't use apps that fake your location. The app can tell, and trips that use one are flagged.",
 ]),
 ("Delivering", [
  ("ul", ["Deliver to the customer named on the task, at the address and time agreed.",

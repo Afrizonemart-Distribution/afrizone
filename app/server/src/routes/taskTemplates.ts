@@ -34,6 +34,7 @@ export const TEMPLATE_KEYS = [
   "slots",
   "crewMax",
   "requiresIdentityVerified",
+  "trackRoute",
   "skillIds",
   "credentialTypeIds",
   "questions",

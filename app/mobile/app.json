@@ -13,7 +13,12 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "work.afrizone.parttime"
+      "bundleIdentifier": "work.afrizone.parttime",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
     },
     "android": {
       "package": "work.afrizone.parttime",
@@ -32,9 +37,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AfriZone PartTime uses your location to check you in on site and to show where your proof-of-work photos were taken.",
-          "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
+          "locationWhenInUsePermission": "AfriZone PartTime uses your location to check you in on site, to show where your proof-of-work photos were taken, and to record your route during tasks that ask for it.",
+          "locationAlwaysAndWhenInUsePermission": "On tasks that record a route, AfriZone PartTime records where you go from Start task until you tap Finish, even with your phone locked. Nothing is recorded outside a task.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
