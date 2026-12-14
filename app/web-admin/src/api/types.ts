@@ -181,6 +181,7 @@ export interface Task {
   filledCount?: number
   applicantCount?: number
   requiresIdentityVerified?: boolean
+  trackRoute?: boolean
   /**
    * Denormalised one-line summary for cards. Display only - it is never used to
    * decide anything, because a stale string on a card is harmless and a wrong
@@ -691,6 +692,8 @@ export interface TaskRule {
   credentialSlug: string
   windowDays: number
   requiresIdentityVerified: boolean
+  /** Record the route from Start task to Finish (server/src/services/routeTrips.ts). */
+  trackRoute?: boolean
 }
 
 export type TaskRules = Record<string, TaskRule>
@@ -770,3 +773,27 @@ export interface AdminReferrals {
   referrals: AdminReferral[]
 }
 
+
+/** A recorded route (server/src/services/routeTrips.ts). */
+export interface RouteTrip {
+  id: string
+  taskId: string
+  workerId: string
+  startedAt: string
+  finishedAt: string | null
+  outcome: 'GOT_ALL' | 'GOT_SOME' | 'GOT_NONE' | null
+  outcomeNote: string | null
+  distanceM: number
+  pointCount: number
+  mockedCount: number
+  lastLat: number | null
+  lastLng: number | null
+  lastAt: string | null
+  minutes: number
+  live: boolean
+  jumps?: number
+  worker?: { id: string; name: string }
+  task?: { id: string; title: string; address?: string | null; lat?: number | null; lng?: number | null }
+  points?: { lat: number; lng: number; accuracyM: number | null; mocked: boolean; recordedAt: string }[]
+  stops?: { lat: number; lng: number; arrivedAt: string; leftAt: string; minutes: number }[]
+}

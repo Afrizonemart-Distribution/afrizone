@@ -16,6 +16,7 @@ import EvidencePanel, { capturePhoto } from '../../src/components/EvidencePanel'
 import { cachedCall } from '../../src/lib/offlineCache';
 import { newClientId, sendOrQueue, useOutbox } from '../../src/lib/outbox';
 import { OfflineNote, OutboxBanner } from '../../src/components/OfflineStatus';
+import { RouteCard } from '../../src/components/RouteCard';
 
 /**
  * Restyled onto the navy/gold palette. Every piece of behaviour below - the
@@ -345,6 +346,8 @@ export default function ActiveTaskScreen() {
             ) : null}
           </View>
         ) : null}
+
+        {t?.trackRoute && id ? <RouteCard taskId={id} /> : null}
 
         {/* Timer */}
         <View style={styles.timerWrap}>

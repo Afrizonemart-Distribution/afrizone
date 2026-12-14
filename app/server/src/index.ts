@@ -21,6 +21,8 @@ import reportsRouter from "./routes/reports";
 import settingsRouter from "./routes/settings";
 import referenceRouter from "./routes/places";
 import meRouter from "./routes/me";
+import routeTripsRouter from "./routes/routeTrips";
+import { purgeOldRoutePoints } from "./services/routeTrips";
 import clockRouter from "./routes/clock";
 import walletRouter from "./routes/wallet";
 import contractsRouter from "./routes/contracts";
@@ -237,6 +239,7 @@ app.use("/api/public/profiles", publicProfilesRouter);
 // GET only here - POST is intercepted before Express, see the fetch handler below.
 app.use("/api/me/kyc/documents", kycDocumentsRouter);
 app.use("/api/clock", clockRouter);
+app.use("/api/route", routeTripsRouter);
 app.use("/api/wallet", walletRouter);
 app.use("/api/contracts", contractsRouter);
 // AfriZoneMart tells us what happened; we decide what work it creates.
@@ -338,6 +341,15 @@ export default {
               if (r.paid || r.failed) console.log(`[payouts] checked ${r.checked}, paid ${r.paid}, failed ${r.failed}`);
             })
             .catch((e) => console.error(`[payouts] FAILED: ${e instanceof Error ? e.message : String(e)}`))
+        );
+      }
+      // Route points are kept 90 days (services/routeTrips.ts), cleared daily at 03:00 UTC.
+      const at = new Date(controller.scheduledTime);
+      if (at.getUTCHours() === 3 && at.getUTCMinutes() === 0) {
+        ctx.waitUntil(
+          purgeOldRoutePoints(cronPrisma as any)
+            .then((n) => n && console.log(`[route] deleted ${n} old route points`))
+            .catch((e) => console.error(`[route] purge FAILED: ${e instanceof Error ? e.message : String(e)}`))
         );
       }
     }

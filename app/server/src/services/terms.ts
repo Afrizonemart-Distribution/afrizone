@@ -7,7 +7,7 @@
  * again. Everyone whose accepted version differs is then asked to accept the
  * new one in the app before they carry on.
  */
-export const TERMS_VERSION = "1.0";
+export const TERMS_VERSION = "1.1";
 export const TERMS_URL = "https://parttime.afrizonemart.com/legal/";
 
 /** The columns to set when someone ticks the box. */

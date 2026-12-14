@@ -86,8 +86,30 @@ export interface TaskQuestion {
   options?: string[];
 }
 
+export type RouteOutcome = 'GOT_ALL' | 'GOT_SOME' | 'GOT_NONE';
+
+/** A recorded route (server/src/services/routeTrips.ts). */
+export interface RouteTrip {
+  id: string;
+  taskId: string;
+  startedAt: string;
+  finishedAt: string | null;
+  outcome: RouteOutcome | null;
+  outcomeNote: string | null;
+  distanceM: number;
+  pointCount: number;
+  mockedCount: number;
+  minutes?: number;
+  live?: boolean;
+  points?: { lat: number; lng: number; recordedAt: string }[];
+  stops?: { lat: number; lng: number; arrivedAt: string; leftAt: string; minutes: number }[];
+  task?: { id: string; title: string };
+}
+
 export interface Task {
   id: string;
+  /** Records the route from Start task to Finish. */
+  trackRoute?: boolean;
   title: string;
   description: string;
   category: string;
