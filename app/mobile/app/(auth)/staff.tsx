@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner } from '../../src/components/Feedback';
-import MyHr from '../../src/staff/MyHr';
 import { ObButton, ObField, ObPasswordField, ObScreen } from '../../src/onboarding/ObUI';
 import { obColors } from '../../src/onboarding/onboardingTheme';
 import { afrizoneIdentityToken, afrizoneLogin, afrizoneMfa } from '../../src/lib/afrizone';
@@ -155,7 +154,7 @@ function StaffSignIn({ onSignedIn }: { onSignedIn: (me: StaffMe) => void }) {
   );
 }
 
-type Tab = 'tasks' | 'review' | 'kpi' | 'team' | 'hr';
+type Tab = 'tasks' | 'review' | 'kpi' | 'team';
 
 function Workspace({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
   const insets = useSafeAreaInsets();
@@ -167,7 +166,6 @@ function Workspace({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
     ...(reviews ? [{ id: 'review' as Tab, label: 'To review' }] : []),
     { id: 'kpi', label: 'My KPI' },
     ...(reviews ? [{ id: 'team' as Tab, label: me.monitor ? 'Everyone' : 'Team' }] : []),
-    { id: 'hr', label: 'My HR' },
   ];
 
   return (
@@ -199,7 +197,6 @@ function Workspace({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
       {tab === 'review' && <Tasks scope="review" />}
       {tab === 'kpi' && <MyKpi />}
       {tab === 'team' && <Team monitor={me.monitor} />}
-      {tab === 'hr' && <MyHr />}
     </ScrollView>
   );
 }

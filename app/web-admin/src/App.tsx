@@ -11,8 +11,6 @@ import Payments from './pages/Payments'
 import Workers from './pages/Workers'
 import Applications from './pages/Applications'
 import Timesheets from './pages/Timesheets'
-import Hiring from './pages/Hiring'
-import TalentPools from './pages/TalentPools'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Disputes from './pages/Disputes'
@@ -20,7 +18,6 @@ import Verification from './pages/Verification'
 import Mart from './pages/Mart'
 import IdentityChecks from './pages/IdentityChecks'
 import WithdrawalChecks from './pages/WithdrawalChecks'
-import MyHr from './pages/MyHr'
 import StaffAccess from './pages/StaffAccess'
 
 export default function App() {
@@ -49,10 +46,7 @@ export default function App() {
         <Route path="/withdrawals" element={<WithdrawalChecks />} />
         <Route path="/workers" element={<Workers />} />
         <Route path="/mart" element={<Mart />} />
-        <Route path="/hiring" element={<Hiring />} />
-        <Route path="/talent-pools" element={<TalentPools />} />
         <Route path="/staff-access" element={<StaffAccess />} />
-        <Route path="/my-hr" element={<MyHr />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/settings" element={<Settings />} />
       </Route>

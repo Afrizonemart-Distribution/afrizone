@@ -8,8 +8,6 @@ import type {
   TaskEligibility,
   WorkerDetail,
   Wallet,
-  Job,
-  JobCandidate,
   User,
   Application,
   CrewInvite,
@@ -49,7 +47,6 @@ import type {
   Opportunity,
   OpportunityFeed,
   OpportunityType,
-  MyJobApplication,
 } from './types';
 
 export class ApiError extends Error {
@@ -380,36 +377,9 @@ export const api = {
     return w.wallet ?? { pending: 0, available: 0, withdrawn: 0 };
   },
 
-  /** GET /api/jobs: full-time openings (v2 contract; may not be enabled). */
-  jobs(signal?: AbortSignal): Promise<Job[]> {
-    return request<Job[]>('/jobs', { signal });
-  },
-
-  /** GET /api/jobs/:id: job detail. */
-  jobById(id: string, signal?: AbortSignal): Promise<Job> {
-    return request<Job>(`/jobs/${id}`, { signal });
-  },
-
-  /** POST /api/candidates: submit a job application. Returns the created candidate. */
-  applyJob(input: { jobId: string; coverNote?: string; consentToShare?: boolean }): Promise<JobCandidate> {
-    // Who is applying comes from the session on the server, with their
-    // Hiring profile; nothing about identity is sent from here.
-    return request<JobCandidate>('/candidates', { method: 'POST', body: input });
-  },
-
-  /** GET /api/opportunities: tasks, hourly work and jobs in one list. */
+  /** GET /api/opportunities: tasks and hourly work in one list. */
   opportunities(type: OpportunityType = 'ALL', signal?: AbortSignal): Promise<OpportunityFeed> {
     return request<OpportunityFeed>(`/opportunities?type=${type}`, { signal });
-  },
-
-  /** GET /api/opportunities/my-jobs: where each of my job applications stands. */
-  myJobApplications(signal?: AbortSignal): Promise<MyJobApplication[]> {
-    return request<MyJobApplication[]>('/opportunities/my-jobs', { signal });
-  },
-
-  /** Take back a job application (and consent to share) before being hired. */
-  withdrawJobApplication(id: string): Promise<{ ok: true; alreadyShared: boolean; message: string }> {
-    return request(`/opportunities/my-jobs/${id}/withdraw`, { method: 'POST' });
   },
 
   /* ---------------------------------------------------------------- *

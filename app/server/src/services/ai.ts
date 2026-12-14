@@ -1,16 +1,12 @@
 /**
- * The AI helpers for hiring (Phase 7), through Claude.
+ * The AI helpers, through Claude.
  *
- *   readCv           a CV (PDF or photo) -> a DRAFT Hiring profile the worker
- *                    reviews before anything is saved.
- *   rankApplicants   a job + applicants -> a score and reasons per applicant,
- *                    for HR to read. It orders the list; it never rejects,
- *                    hides or hires anyone (same rule as applicantRanking.ts).
+ *   readCv            a CV (PDF or photo) -> a DRAFT profile the worker
+ *                     reviews before anything is saved.
+ *   lookAtProofPhoto  a photo of finished work -> flags for the reviewer.
  *
- * FAIRNESS. Applicants are sent without name, email, phone, photo or exact
- * age, under an opaque reference, and the model is told to judge only what the
- * job needs. What comes back is checked: unknown references are dropped and
- * scores are clamped, so a malformed answer can't land on the wrong person.
+ * Applicant ranking went with hiring on 2026-12-14 (AZM HR has its own
+ * platform).
  *
  * OFF UNTIL CONFIGURED. With no ANTHROPIC_API_KEY secret the routes answer
  * 503 AI_OFF, and everything else works as before. Read lazily, like sms.ts:
@@ -151,133 +147,6 @@ export function cleanCvDraft(d: CvDraft) {
       .slice(0, 30),
     skills: [...new Set(d.skills.map((s) => t(s, 60)).filter(Boolean))].slice(0, 15),
   };
-}
-
-/* ── applicant ranking ────────────────────────────────────────────────── */
-
-export interface ApplicantFacts {
-  /** Our application id. Never sent: the model sees `ref` instead. */
-  id: string;
-  headline: string | null;
-  bio: string | null;
-  experience: { title: string; company: string; startDate: Date | string; endDate: Date | string | null; description: string | null }[];
-  education: { qualification: string; field: string | null; institution: string; endYear: number | null }[];
-  skills: string[];
-  verifiedCredentials: string[];
-  workRecord: { paidTasks: number; rating: number | null };
-  coverNote: string | null;
-}
-
-export interface JobFacts {
-  title: string;
-  department: string;
-  employmentType: string;
-  location: string;
-  description: string;
-}
-
-const ymd = (d: Date | string | null) => (d ? new Date(d).toISOString().slice(0, 7) : "now");
-
-/**
- * The text the model reads about one applicant: work facts only. No name,
- * email, phone, photo, date of birth or home town, so it can't weigh them.
- */
-export function applicantBrief(ref: string, a: ApplicantFacts): string {
-  const lines = [`<applicant ref="${ref}">`];
-  if (a.headline) lines.push(`Headline: ${a.headline}`);
-  if (a.bio) lines.push(`About: ${a.bio.slice(0, 800)}`);
-  if (a.experience.length) {
-    lines.push("Work history:");
-    for (const e of a.experience.slice(0, 10)) {
-      lines.push(`- ${e.title} at ${e.company} (${ymd(e.startDate)} to ${ymd(e.endDate)})${e.description ? `: ${e.description.slice(0, 300)}` : ""}`);
-    }
-  }
-  if (a.education.length) {
-    lines.push("Education:");
-    for (const e of a.education.slice(0, 6)) {
-      lines.push(`- ${e.qualification}${e.field ? ` in ${e.field}` : ""}, ${e.institution}${e.endYear ? ` (${e.endYear})` : ""}`);
-    }
-  }
-  if (a.skills.length) lines.push(`Skills: ${a.skills.slice(0, 30).join(", ")}`);
-  if (a.verifiedCredentials.length) lines.push(`Checked certificates: ${a.verifiedCredentials.join(", ")}`);
-  lines.push(
-    `AfriZone work record: ${a.workRecord.paidTasks} paid task(s)${a.workRecord.rating ? `, rated ${a.workRecord.rating.toFixed(1)}/5` : ""}`
-  );
-  if (a.coverNote) lines.push(`Cover letter: ${a.coverNote.slice(0, 1500)}`);
-  lines.push("</applicant>");
-  return lines.join("\n");
-}
-
-const RankSchema = z.object({
-  applicants: z.array(
-    z.object({
-      ref: z.string(),
-      score: z.number().int().describe("0-100: how well the evidence fits what this job needs."),
-      summary: z.string().describe("One sentence a recruiter can read at a glance."),
-      strengths: z.array(z.string()).describe("Up to 3, each tied to evidence in the profile."),
-      gaps: z.array(z.string()).describe("Up to 3 things the job needs that the profile doesn't show."),
-    })
-  ),
-});
-
-export interface ApplicantScore {
-  id: string;
-  score: number;
-  summary: string;
-  strengths: string[];
-  gaps: string[];
-}
-
-const RANK_SYSTEM = `You help a recruiter at AfriZone, a Nigerian employer, read applications. You suggest an order; a person decides.
-Score each applicant from 0 to 100 on how well the evidence in their profile fits what this job needs: relevant work, skills, qualifications the job actually asks for, checked certificates, their AfriZone work record, and their cover letter.
-Judge only job-relevant evidence. Ignore anything that hints at gender, age, religion, ethnicity, state of origin, marital status, disability or school prestige beyond what the job requires.
-A thin profile is not a bad candidate: say what is missing under gaps instead of guessing.
-Return every applicant you were given, once, by their ref.`;
-
-/** Applicants per call: enough to compare against each other, small enough to answer fully. */
-export const RANK_BATCH = 15;
-
-export async function rankApplicants(job: JobFacts, applicants: ApplicantFacts[]): Promise<ApplicantScore[]> {
-  const refs = new Map(applicants.map((a, i) => [`A${i + 1}`, a.id]));
-  const jobText = [
-    `<job>`,
-    `Title: ${job.title}`,
-    `Department: ${job.department}`,
-    `Type: ${job.employmentType}`,
-    `Location: ${job.location}`,
-    `Description: ${job.description.slice(0, 4000)}`,
-    `</job>`,
-  ].join("\n");
-  const briefs = applicants.map((a, i) => applicantBrief(`A${i + 1}`, a)).join("\n\n");
-  const out = await structured(
-    RankSchema,
-    RANK_SYSTEM,
-    [{ type: "text", text: `${jobText}\n\n${briefs}\n\nScore every applicant above.` }],
-    "medium"
-  );
-  return checkScores(out.applicants, refs);
-}
-
-/** Map refs back to applications; drop unknown or repeated refs; clamp and cap. */
-export function checkScores(
-  rows: { ref: string; score: number; summary: string; strengths: string[]; gaps: string[] }[],
-  refs: Map<string, string>
-): ApplicantScore[] {
-  const seen = new Set<string>();
-  const out: ApplicantScore[] = [];
-  for (const r of rows) {
-    const id = refs.get(String(r.ref).trim());
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    out.push({
-      id,
-      score: Math.max(0, Math.min(100, Math.round(Number(r.score) || 0))),
-      summary: String(r.summary ?? "").trim().slice(0, 300),
-      strengths: (r.strengths ?? []).map((s) => String(s).trim().slice(0, 200)).filter(Boolean).slice(0, 3),
-      gaps: (r.gaps ?? []).map((s) => String(s).trim().slice(0, 200)).filter(Boolean).slice(0, 3),
-    });
-  }
-  return out;
 }
 
 /* ── Proof-of-work photos ─────────────────────────────────────────────── */

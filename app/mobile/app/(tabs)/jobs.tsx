@@ -8,54 +8,27 @@ import { api } from '../../src/api/client';
 import { OfflineNote } from '../../src/components/OfflineStatus';
 import { useAsync } from '../../src/lib/useAsync';
 import { formatNaira, payLabel } from '../../src/lib/format';
-import type { Opportunity, OpportunityFeed, OpportunityType, Stage } from '../../src/api/types';
+import type { Opportunity, OpportunityFeed, OpportunityType } from '../../src/api/types';
 
 /**
- * Opportunities: quick tasks, hourly work and jobs in one list
- * (GET /api/opportunities). One filter row instead of two tabs with two
- * shapes. "For you" puts first what the worker said they are open to on their
- * Hiring profile; with nothing said, everything counts.
+ * Opportunities: quick tasks and hourly work in one list
+ * (GET /api/opportunities). "For you" puts first what the worker said they
+ * are open to on their profile; with nothing said, everything counts.
+ * Jobs (hiring) left Part Time on 2026-12-14.
  */
 
 const TYPE_CHIPS: { value: OpportunityType; label: string }[] = [
   { value: 'ALL', label: 'All' },
   { value: 'TASKS', label: 'Quick tasks' },
   { value: 'HOURLY', label: 'Hourly' },
-  { value: 'JOBS', label: 'Jobs' },
 ];
 
 const TYPE_TAG: Record<Opportunity['type'], string> = {
   TASKS: 'Quick task',
   HOURLY: 'Hourly',
-  JOBS: 'Job',
 };
-
-const EMPLOYMENT_LABEL: Record<string, string> = {
-  FULL_TIME: 'Full-time',
-  PART_TIME: 'Part-time',
-  CONTRACT: 'Contract',
-};
-
-const STAGE_LABEL: Record<Stage, string> = {
-  SCREENING: 'Applied',
-  INTERVIEW: 'Interview',
-  OFFER: 'Offer',
-  HIRED: 'Hired',
-  REJECTED: 'Closed',
-};
-
-/** ₦180,000 -> "₦180k" - compact form for a card's pay line. */
-function compact(amount: number): string {
-  if (amount >= 1000) return `₦${Math.round(amount / 1000)}k`;
-  return formatNaira(amount);
-}
 
 function payLine(o: Opportunity): string | null {
-  if (o.kind === 'JOB') {
-    if (o.salaryMin && o.salaryMax) return `${compact(o.salaryMin)}–${compact(o.salaryMax)}/mo`;
-    if (o.salaryMin || o.salaryMax) return `${compact((o.salaryMin || o.salaryMax)!)}/mo`;
-    return null;
-  }
   return o.payModel ? payLabel(o.payModel, o.payModel === 'FIXED' ? o.budget : o.rate, o.budget, o.unitLabel) : null;
 }
 
@@ -91,12 +64,12 @@ export default function OpportunitiesScreen() {
         refreshControl={<RefreshControl refreshing={feed.loading && !!feed.data} onRefresh={feed.reload} tintColor={obColors.navy} />}
       >
         <Text style={styles.title}>Opportunities</Text>
-        <Text style={styles.sub}>Quick tasks, hourly work and jobs at AfriZone</Text>
+        <Text style={styles.sub}>Quick tasks and hourly work near you</Text>
         <View style={{ height: 14 }} />
         <OfflineNote savedAt={feed.savedAt} />
 
         <View style={{ marginBottom: 12 }}>
-          <AppSearchBar value={q} onChangeText={setQ} placeholder="Search tasks and roles" />
+          <AppSearchBar value={q} onChangeText={setQ} placeholder="Search tasks" />
         </View>
 
         <View style={{ marginBottom: 16 }}>
@@ -145,10 +118,10 @@ export default function OpportunitiesScreen() {
 function OpportunityCard({ o }: { o: Opportunity }) {
   const router = useRouter();
   const pay = payLine(o);
-  const status = o.kind === 'JOB' && o.stage ? STAGE_LABEL[o.stage] : o.applied ? 'Applied' : null;
+  const status = o.applied ? 'Applied' : null;
   return (
     <Pressable
-      onPress={() => router.push(o.kind === 'JOB' ? `/job/${o.id}` : `/task/${o.id}`)}
+      onPress={() => router.push(`/task/${o.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${TYPE_TAG[o.type]}: ${o.title}${pay ? `, ${pay}` : ''}`}
       style={styles.card}
@@ -163,8 +136,7 @@ function OpportunityCard({ o }: { o: Opportunity }) {
       </Text>
       <View style={styles.foot}>
         <View style={styles.metaRow}>
-          <Text style={[styles.tag, o.kind === 'JOB' && styles.tagJob]}>{TYPE_TAG[o.type]}</Text>
-          {o.employmentType ? <Text style={styles.tag}>{EMPLOYMENT_LABEL[o.employmentType] ?? o.employmentType}</Text> : null}
+          <Text style={styles.tag}>{TYPE_TAG[o.type]}</Text>
           <Text style={styles.tag}>{o.remote ? 'Remote' : 'On-site'}</Text>
           {o.forYou ? <Text style={[styles.tag, styles.tagForYou]}>For you</Text> : null}
         </View>

@@ -16,13 +16,7 @@ import applicationsRouter from "./routes/applications";
 import timesheetsRouter from "./routes/timesheets";
 import paymentsRouter from "./routes/payments";
 import workersRouter from "./routes/workers";
-import jobsRouter from "./routes/jobs";
 import staffWorkspaceRouter from "./routes/staffWorkspace";
-import consoleMyHrRouter from "./routes/consoleMyHr";
-import hrConsoleRouter from "./routes/hrConsole";
-import { hrRoleFence } from "./auth";
-import talentPoolsRouter from "./routes/talentPools";
-import candidatesRouter from "./routes/candidates";
 import reportsRouter from "./routes/reports";
 import settingsRouter from "./routes/settings";
 import referenceRouter from "./routes/places";
@@ -42,7 +36,6 @@ import credentialsRouter from "./routes/credentials";
 import searchRouter from "./routes/search";
 import healthRouter from "./routes/health";
 import fundingRouter from "./routes/funding";
-import { sendDueJobAlerts } from "./services/jobAlerts";
 import { checkDueProofPhotos } from "./services/proofCheck";
 import { prisma as cronPrisma } from "./prisma";
 import evidenceRouter, {
@@ -112,11 +105,7 @@ app.use(
 // parser is mounted on their paths BEFORE the global JSON parser.
 app.use("/api/webhooks/paystack", express.raw({ type: "*/*" }));
 app.use("/api/integrations/mart/events", express.raw({ type: "*/*" }));
-// AZM HR document uploads are base64 JSON (files up to 6 MB).
-app.use(["/api/admin/hr", "/api/staff/hr", "/api/admin/my-hr"], express.json({ limit: "9mb" }));
 app.use(express.json());
-// AZM_HR sessions reach only the AZM Staff side (auth.ts hrRoleFence).
-app.use("/api", hrRoleFence);
 
 // Rate limiting is disabled under the automated test suite (NODE_ENV=test):
 // tests legitimately fire many requests at /api/auth in a short window, and
@@ -227,12 +216,7 @@ app.use("/api/applications", applicationsRouter);
 app.use("/api/timesheets", timesheetsRouter);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/workers", workersRouter);
-app.use("/api/jobs", jobsRouter);
 app.use("/api/staff", staffWorkspaceRouter);
-app.use("/api/admin/my-hr", consoleMyHrRouter);
-app.use("/api/admin", hrConsoleRouter);
-app.use("/api/talent-pools", talentPoolsRouter);
-app.use("/api/candidates", candidatesRouter);
 app.use("/api/reports", reportsRouter);
 app.use("/api/settings", settingsRouter);
 app.use("/api/reference", referenceRouter);
@@ -326,7 +310,7 @@ export default {
   },
 
   /**
-   * Scheduled work, once a minute: job alerts, proof-photo checks and payout
+   * Scheduled work, once a minute: proof-photo checks and payout
    * reconciliation. Each is safe to miss; the next run picks up where it left.
    *
    * The daily delivery-data purge and the ranked courier offers went with
@@ -335,16 +319,6 @@ export default {
    */
   async scheduled(controller, _env, ctx) {
     if (controller.cron === EVERY_MINUTE) {
-      // Job alerts queued by HR go out a batch a minute (services/jobAlerts.ts).
-      ctx.waitUntil(
-        sendDueJobAlerts(cronPrisma)
-          .then((t) => {
-            if (t.sent || t.failed || t.skipped) {
-              console.log(`[job-alerts] sent ${t.sent}, failed ${t.failed}, skipped ${t.skipped}`);
-            }
-          })
-          .catch((e) => console.error(`[job-alerts] FAILED: ${e instanceof Error ? e.message : String(e)}`))
-      );
       // The AI looks at new proof photos, a few a minute (services/proofCheck.ts).
       ctx.waitUntil(
         checkDueProofPhotos(cronPrisma as any)

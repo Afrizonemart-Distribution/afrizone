@@ -70,9 +70,6 @@ function NotificationHandler() {
           case 'task':
             if (id) router.push(`/task/${id}`);
             break;
-          case 'job':
-            if (id) router.push(`/job/${id}`);
-            break;
           case 'kyc':
             router.push('/(auth)/kyc');
             break;
@@ -191,10 +188,6 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen
                 name="task/[id]"
-                options={{ presentation: 'card' }}
-              />
-              <Stack.Screen
-                name="job/[id]"
                 options={{ presentation: 'card' }}
               />
               <Stack.Screen name="active/[id]" />

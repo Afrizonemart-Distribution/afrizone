@@ -226,28 +226,6 @@ export interface WorkerDetail extends User {
   payments?: Payment[];
 }
 
-export interface Job {
-  id: string;
-  title: string;
-  department: string;
-  location: string;
-  employmentType: EmploymentType;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  description: string;
-  needsCv?: boolean;
-  needsCover?: boolean;
-  needsPortfolio?: boolean;
-  closingDate?: string | null;
-  status: JobStatus;
-  candidateCount?: number;
-  /** The partner company AfriZone is hiring for; null = AfriZone itself. */
-  partnerName?: string | null;
-  partnerAbout?: string | null;
-}
-
-export type Stage = 'SCREENING' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED';
-
 /** POST /api/me/profile/cv/read: what the AI read from the CV. Nothing is saved yet. */
 export interface CvDraft {
   headline: string;
@@ -263,12 +241,12 @@ export interface CvImportResult {
   profile: TalentProfile;
 }
 
-export type OpportunityType = 'ALL' | 'TASKS' | 'HOURLY' | 'JOBS';
+export type OpportunityType = 'ALL' | 'TASKS' | 'HOURLY';
 
-/** One row of GET /api/opportunities: a task or a job, in one shape. */
+/** One row of GET /api/opportunities. */
 export interface Opportunity {
-  kind: 'TASK' | 'JOB';
-  type: 'TASKS' | 'HOURLY' | 'JOBS';
+  kind: 'TASK';
+  type: 'TASKS' | 'HOURLY';
   id: string;
   title: string;
   subtitle: string;
@@ -276,20 +254,13 @@ export interface Opportunity {
   rate?: number | null;
   budget?: number | null;
   unitLabel?: string | null;
-  employmentType?: EmploymentType;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
   remote: boolean;
   location?: string | null;
   closesAt?: string | null;
   createdAt: string;
   applied: boolean;
-  /** Jobs only: where my application stands. */
-  stage: Stage | null;
-  /** Matches what I said I'm open to on my Hiring profile. */
+  /** Matches what I said I'm open to on my profile. */
   forYou: boolean;
-  /** Jobs AfriZone is hiring for on behalf of a partner company. */
-  partnerName?: string | null;
 }
 
 export interface OpportunityFeed {
@@ -297,36 +268,6 @@ export interface OpportunityFeed {
   items: Opportunity[];
 }
 
-export interface MyJobApplication {
-  id: string;
-  jobId: string;
-  stage: Stage;
-  createdAt: string;
-  updatedAt: string;
-  /** Partner jobs: when I agreed to share my profile, and when HR sent it. */
-  shareConsentAt?: string | null;
-  sharedAt?: string | null;
-  job: {
-    id: string;
-    title: string;
-    department: string;
-    employmentType: EmploymentType;
-    status: JobStatus;
-    partnerName?: string | null;
-  };
-}
-
-export interface JobCandidate {
-  id: string;
-  jobId: string;
-  name: string;
-  email: string;
-  phone?: string | null;
-  stage: Stage;
-  cvNote?: string | null;
-  rating?: number | null;
-  createdAt?: string;
-}
 
 /** POST /api/auth/otp/request → body {phone}. `devCode` only in sim/dev. */
 export interface OtpRequestResponse {

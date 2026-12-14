@@ -1,5 +1,5 @@
 /**
- * Fill in the Hiring profile from the uploaded CV.
+ * Fill in the Work profile from the uploaded CV.
  *
  * The AI reads the CV (POST /api/me/profile/cv/read) and this screen shows
  * what it found. Nothing is saved until the worker has looked: they untick
@@ -108,7 +108,7 @@ export default function CvReviewScreen() {
             <Banner
               tone="money"
               icon="check-circle"
-              title="Added to your Hiring profile"
+              title="Added to your Work profile"
               message={`${result.added.experience} job${result.added.experience === 1 ? '' : 's'} and ${result.added.education} school${result.added.education === 1 ? '' : 's'} added.`}
             />
             {result.skipped.length ? (
