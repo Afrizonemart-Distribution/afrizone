@@ -1,137 +1,75 @@
 /**
  * Design tokens for the worker mobile app. THE ONE PALETTE.
  *
- * Until 2026-10-08 there were two. This file held the Afrizonemart house
- * palette, verified against the shop's own named CSS classes and shared with
- * web-admin and web-portal; `src/onboarding/onboardingTheme.ts` held
- * `obColors`, taken from the interactive prototype's `:root` variables, and
- * said in its own header that it was deliberately not merged because this
- * file "stays the source of truth for every screen not yet touched by this
- * restyle". The 2026-09-22 restyle emptied that "not yet" list: every screen
- * now renders through AppUI or ObUI, both of which read `obColors`, so the
- * live app was the prototype palette while the fourteen shared components
- * inside those screens were still this one. Two reds, two indigos, two
- * muted greys, and two different grounds, on screen at once.
+ * 2026-12-14: moved to the AZM Part Time brand book v0.1 and the app UI kit
+ * from the design canvas ("AZM Part Time App UI"): Shift Navy #000066, Loom
+ * Green #2FC27A / Field Green #0B7A47, AZM Amber #FBAC34 / Amber Deep #A35F00,
+ * Paper #F7F5EF, Plus Jakarta Sans. Buttons are flat amber (no gradient),
+ * corners are even (the "Sunrise Cut" sharp corner is gone), green means
+ * paid or done, amber means waiting, and the active tab carries the Shift's
+ * lifted amber strip.
  *
- * THE PROTOTYPE VALUES WON, because they are what ships and what was signed
- * off screen by screen. Where they disagreed with the shop values the shop
- * lost: the ground is warm cream again (#FAF6EF, not #F7F7F7), text is
- * near-navy (#1B1A2E, not #2C2C2C), and the status fills moved. `obColors`
- * is now an alias map onto this object, so these hexes exist exactly once.
+ * Token NAMES did not change, only values, so every screen moved at once.
+ * `obColors` in src/onboarding/onboardingTheme.ts is an alias map onto this
+ * object, so each hex exists exactly once.
  *
- * WHAT THIS COSTS: mobile no longer matches web-admin and web-portal. That
- * agreement was already fiction - the restyle broke it in September and only
- * this file's header still claimed otherwise. Bringing the three back
- * together is a separate decision about which palette the other two should
- * follow, not something to quietly re-fork this file over.
- *
- * FOUR LIVE VALUES WERE NOT ADOPTED, because they failed the role they were
- * being used in. Ratios below are measured, not estimated:
- *   - `textFaint` (#A6A5BD) is GONE as a light-ground token: 2.23:1 on `bg`
- *     and 2.40:1 on `surface`, used for 22 placeholders, the inactive tab
- *     tint and a dozen 11px timestamps. Its 35 call sites moved to
- *     `textMuted`; the two that sit on navy, where it measures 7.33:1, moved
- *     to `onNavyMuted`, which keeps the value under a name that says where
- *     it works.
- *   - `money` (#1E9E5A) is a fill and an icon, never text: 3.45:1 on white.
- *     Four screens wrote words in it; they now use `moneyInk`.
- *   - `onGold` was #2C2C2C (7.35:1 on gold). Ink on gold is navy everywhere
- *     the live app does it - AppPrimaryButton's label is `navyDeep` - so
- *     this follows, at 9.98:1 on `clay` and 7.62:1 on `clayDeep`.
- *   - `scrim` was rgba(44,44,44,0.45) and dead, while ten screens inlined
- *     rgba(10,10,30,0.42) as a literal. The literal was right; it is now
- *     this token, and those ten screens reference it.
- *
- * `textMuted` (#6C6B85) is the only secondary tone on light grounds, and it
- * clears AA with little room: 4.78:1 on `bg`, 5.15:1 on `surface`, 4.23:1 on
- * `surfaceSand`. That last one is under the 4.5 floor, so body text does not
- * belong on a sand well - and there is no lighter legible step available, so
- * do not reintroduce one. Anything fainter than this is decoration.
- *
- * FILL-ONLY TOKENS, each illegible as small text on light: `clay`/`gold`
- * (1.90:1), `money` (3.45:1), `amber` (3.56:1), `danger` (4.38:1) and
- * `pending` (4.03:1). Each has an ink twin for type - `moneyInk`,
- * `goldInk`, `dangerInk` - except `pending`, which is only ever an icon
- * today and is 3.49:1 on its own tint, so do not put words in it either.
- *
- * Reasoning behind the pre-rebrand warm values lives in
- * docs/design-decisions.md. It explains what a token MEANS and why it
- * exists, which is still useful; its hex values are two palettes out of date.
- * docs/mobile-app-format.md §3 describes this file and the look it produces.
+ * Legibility rules still hold:
+ *   - FILL-ONLY tokens (never small text on light): `clay`/`gold`, `money`
+ *     (Loom Green, 2.11:1 on Paper), `amber`, `danger` is safe (6.6:1) but
+ *     keep using `dangerInk` for type.
+ *   - Their ink twins carry words: `moneyInk` (Field Green, 4.95:1 on Paper),
+ *     `goldInk` (Amber Deep, 4.59:1 on Paper), `dangerInk`.
+ *   - `textMuted` is Graphite #3B4257, the one secondary tone on light:
+ *     9.16:1 on Paper.
+ *   - Ink on amber is navy, never white.
  */
 
 export const colors = {
-  // Brand. Both palettes always agreed on these two, which is why the app
-  // still reads as itself despite everything above.
-  clay: '#FBAC34', // Sea Buckthorn, the one accent colour
+  // Brand
+  clay: '#FBAC34', // AZM Amber, the one accent colour
   gold: '#FBAC34', // same hex, kept as a separate name for existing call sites
-  // The deep end of the brand gradient. Every gradient needs it: clay and
-  // gold are the same hex, so a two-stop ramp between them renders flat.
-  // #E8901A is the prototype's own stop, and the live AppPrimaryButton ramp.
-  // Was #D88E1B, the shop's .to-amber-dark, whose only callers were the two
-  // dead components (src/components/Button.tsx, Card.tsx).
-  clayDeep: '#E8901A',
-  navy: '#000066', // logo mark navy
-  navyDeep: '#00004D', // pressed navy, and ink on gold
-  forest: '#215B3B', // settled/terminal green, deliberately not `money`
+  clayDeep: '#E8901A', // pressed amber
+  navy: '#000066', // Shift Navy
+  navyDeep: '#00004D', // pressed navy, and ink on amber
+  forest: '#0B7A47', // Field Green: settled / paid out
 
   // Status language. Fills and icons unless the name ends in `Ink`.
-  money: '#1E9E5A', // available / paid / success. FILL+ICON ONLY, 3.45:1
-  indigo: '#4A4FA0', // info / in review. Safe as text too: 7.20:1 on surface
-  amber: '#C2760F', // warnings. FILL+ICON ONLY, 3.56:1 - type uses goldInk
-  danger: '#D64545', // errors / rejected. FILL+ICON ONLY, 4.38:1
-  pending: '#7C6FE0', // awaiting approval. ICON ONLY, 4.03:1 and 3.49:1 on tint
+  money: '#2FC27A', // Loom Green: paid / done. FILL+ICON ONLY
+  indigo: '#0B1880', // info / in review (navy family). Safe as text
+  amber: '#FBAC34', // waiting. FILL+ICON ONLY - type uses goldInk
+  danger: '#B3261E', // errors / rejected
+  pending: '#0B1880', // awaiting approval: navy family, like the kit's .pill.n
 
-  // Ink twins: the readable versions of three fills above. All three clear
-  // AA on every ground this app has, including their own tints.
-  moneyInk: '#1A6B2E', // 6.12:1 on bg, 6.59:1 on surface, 5.93:1 on moneySoft
-  dangerInk: '#A6362C', // 6.12:1 on bg, 6.59:1 on surface, 5.67:1 on dangerSoft
-  goldInk: '#8A5A0F', // 5.49:1 on bg, 5.92:1 on surface, 5.18:1 on amberSoft
-  // Ink on a gold surface, matching AppPrimaryButton's own label colour.
-  onGold: '#00004D',
+  // Ink twins: the readable versions of the fills above.
+  moneyInk: '#0B7A47', // Field Green, 5.4:1 on white
+  dangerInk: '#B3261E', // 6.6:1 on white
+  goldInk: '#A35F00', // Amber Deep, 5.0:1 on white
+  onGold: '#000066', // ink on an amber surface
 
-  // Neutrals: warm, from the prototype. The cool greys this file used to
-  // hold (#F7F7F7 / #EDEDED / #E8E8E8 / #2C2C2C) were the shop's.
-  bg: '#FAF6EF', // page ground
-  surfaceSand: '#F1E8D6', // recessed well. No body text on it: see header
+  // Neutrals (brand book Paper + kit sand/line)
+  bg: '#F7F5EF', // Paper, the page ground
+  surfaceSand: '#EFECE2', // recessed well and icon tiles
   surface: '#FFFFFF', // card
   white: '#FFFFFF',
-  line: '#EAE2CF', // hairline, decorative at 1.20:1 - never a state
-  text: '#1B1A2E', // primary, 15.80:1 on bg
-  textMuted: '#6C6B85', // the ONLY secondary tone on light: see header
-  // Secondary ink for navy grounds only, where it is 7.33:1. This is the old
-  // `textFaint` value and the old `railMuted` (#A1A5C4, 7.29:1) collapsed
-  // into one token, since they were the same role a hair apart.
-  onNavyMuted: '#A6A5BD',
-  // Backdrop behind modals and bottom sheets. The value ten screens had
-  // inlined; held here because that is what a token is for.
-  scrim: 'rgba(10,10,30,0.42)',
-  // `money` at 16%, the one tint that has to stay translucent: it is used on
-  // a dark ground, where the opaque `moneySoft` would read as a light circle
-  // instead of a dark green one. Replaces an inlined rgba(47,174,96,0.16),
-  // whose green (#2FAE60) was two palettes old.
-  moneyVeil: 'rgba(30,158,90,0.16)',
+  line: '#E4E0D3', // hairline, decorative - never a state
+  text: '#14143A', // primary ink
+  textMuted: '#3B4257', // Graphite: the ONLY secondary tone on light (9.16:1 on Paper)
+  onNavyMuted: '#B4B7D3', // secondary ink on navy grounds only
+  scrim: 'rgba(10,10,40,0.45)', // behind sheets and modals
+  moneyVeil: 'rgba(47,194,122,0.18)', // Loom Green on a dark ground
 
-  // Tints. Each is the prototype's own pill ground, not a recomputed
-  // rgba(status, 10-16%) over white - the two are a hair apart, and these
-  // are the ones on screen.
-  claySoft: '#FFF8EC', // gold tint, and the selected-role card ground
-  amberSoft: '#FCEEDA',
-  pendingSoft: '#EFEDFC',
-  // The violet banner's own type and edge, which AppUI had inlined as
-  // #3f3a7a / #5f5a92 / #DBD5F7. They stay violet rather than folding into
-  // `text`/`textMuted` because `textMuted` measures 4.46:1 on `pendingSoft`
-  // - just under the floor - while these are 8.67:1 and 5.41:1.
-  pendingInk: '#3F3A7A',
-  pendingInkMuted: '#5F5A92',
-  pendingLine: '#DBD5F7', // decorative edge at 1.22:1, never a state
-  indigoSoft: '#ECEDF8',
-  moneySoft: '#E6F7EE',
-  forestSoft: '#E3EEE7',
+  // Tints (the kit's pill and notice grounds)
+  claySoft: '#FCEFD9',
+  amberSoft: '#FCEFD9',
+  pendingSoft: '#E6E6F3',
+  pendingInk: '#000066',
+  pendingInkMuted: '#3B4257',
+  pendingLine: '#D5D6EA', // decorative edge, never a state
+  indigoSoft: '#E6E6F3',
+  moneySoft: '#E2F2E9',
+  forestSoft: '#E2F2E9',
   dangerSoft: '#FBEAEA',
-  // The mint splash ground from the earliest mock. Unused since Splash went
-  // back to navy; kept because that has already changed twice.
-  splashBg: '#E3F5E1',
+  splashBg: '#000066', // splash is navy
 } as const;
 
 
@@ -153,15 +91,14 @@ export const spacing = {
  * together.
  */
 export const radii = {
-  input: 12, // obRadii.field
+  input: 14, // obRadii.field
   button: 16, // obRadii.btn
-  card: 20, // obRadii.card
+  card: 18, // obRadii.card
   sheet: 22,
   pill: 999, // obRadii.pill
-  /** "Sunrise Cut" signature: the sharp corner paired with `card`/`button`
-   * on the opposite corner to give every surface an asymmetric, angular
-   * silhouette instead of a uniform rounded rectangle. obRadii.cardCut. */
-  cut: 6,
+  /** Was the "Sunrise Cut" sharp corner. The new brand uses even corners,
+   * so this now equals `button`; kept so older call sites still compile. */
+  cut: 16,
 } as const;
 
 /**
@@ -178,46 +115,43 @@ export const motif = {
 } as const;
 
 export const shadow = {
-  // Soft shadow, restrained (fintech, not glass) per §1.5. Bumped from the
-  // original 0.1/0.08 opacities: against `bg` sitting this close to `surface`
-  // (#FFFFFF), that value rendered as barely perceptible on web, so every card
-  // read as flat. This is the same shape, just visible. colors.text rather than
-  // a literal, so this stays correct if the palette moves again.
+  // The new kit is nearly flat: cards sit on a hairline (`line`) with only a
+  // whisper of shadow (`0 1px 0 rgba(0,0,60,.03)` on the canvas). Android
+  // elevation is kept low so cards don't grow a grey halo.
   card: {
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.16,
-    shadowRadius: 28,
-    elevation: 6,
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 1,
   },
   soft: {
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    elevation: 3,
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  /** Smaller-radius lift for compact surfaces (segmented control thumb, chips). */
   tight: {
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
   },
 } as const;
 
 /**
  * Typography. Sizes/weights approximate the display/body split from §1.4;
- * Raleway is applied via `fontFamily` below on brand-critical text. `tabular`
+ * Plus Jakarta Sans is applied via `fontFamily` below on brand-critical text. `tabular`
  * is used for money/timesheets.
  */
 export const type = {
   // sizes from the §1.4 scale
   size: {
-    xs: 12,
+    xs: 13,
     sm: 13,
-    base: 14,
+    base: 16,
     md: 16,
     lg: 18,
     xl: 20,
@@ -243,17 +177,21 @@ export const layout = {
 } as const;
 
 /**
- * Raleway (per the brand spec: extrabold headings, medium body), loaded via
- * @expo-google-fonts/raleway in app/_layout.tsx. Applied explicitly on the
+ * Plus Jakarta Sans (brand book v0.1: extrabold headings), loaded via
+ * @expo-google-fonts/plus-jakarta-sans in app/_layout.tsx. Applied explicitly on the
  * highest-visibility shared/brand text (screen headers, logo, buttons)
  * rather than every style in the app, because React Native registers each static
  * weight as its own font family name, so a blanket global override isn't a
  * simple one-line change the way it is on web.
  */
 export const fontFamily = {
-  extrabold: 'Raleway_800ExtraBold',
-  bold: 'Raleway_700Bold',
-  medium: 'Raleway_500Medium',
+  extrabold: 'PlusJakartaSans_800ExtraBold',
+  bold: 'PlusJakartaSans_700Bold',
+  semibold: 'PlusJakartaSans_600SemiBold',
+  medium: 'PlusJakartaSans_500Medium',
+  regular: 'PlusJakartaSans_400Regular',
+  /** JetBrains Mono (brand book §11): references, IDs, bank details, codes. */
+  mono: 'JetBrainsMono_500Medium',
 } as const;
 
 export type Theme = {

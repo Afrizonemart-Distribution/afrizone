@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.97 }] },
   disabled: { opacity: 0.5 },
-  label: { color: obColors.white, fontSize: 18, fontFamily: 'Raleway_800ExtraBold' },
+  label: { color: obColors.white, fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold' },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -111,5 +111,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 100,
   },
-  pillText: { fontWeight: '700', fontSize: 13 },
+  pillText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13 },
 });

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, Animated, ScrollView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconName } from '../components/Icon';
 import { formatNaira } from '../lib/format';
 import { obColors, obRadii } from '../onboarding/onboardingTheme';
@@ -281,14 +280,6 @@ export function AppPrimaryButton({
         pressed && !isDisabled && { opacity: 0.85 },
       ]}
     >
-      {variant === 'gold' && (
-        <LinearGradient
-          colors={[obColors.gold, obColors.goldDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFillObject}
-        />
-      )}
       {icon ? <Icon name={icon} size={15} color={variant === 'outline' ? obColors.navy : obColors.navyPress} /> : null}
       <Text style={[styles.primaryBtnText, variant === 'outline' && { color: obColors.navy }]}>
         {loading ? 'Please wait…' : label}
@@ -412,10 +403,10 @@ export function AppLoadingCards({ count = 2 }: { count?: number }) {
 const styles = StyleSheet.create({
   backHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: obColors.white, borderWidth: 1, borderColor: obColors.line, alignItems: 'center', justifyContent: 'center' },
-  backHeadTitle: { flex: 1, fontSize: 18, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
+  backHeadTitle: { flex: 1, fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
   metaItem: { flexDirection: 'row', gap: 8, width: '50%', paddingVertical: 8, alignItems: 'flex-start' },
-  metaLabel: { fontSize: 10.5, color: obColors.textMut },
-  metaValue: { fontSize: 13, color: obColors.text, fontWeight: '700', marginTop: 1 },
+  metaLabel: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut },
+  metaValue: { fontSize: 13, color: obColors.text, fontFamily: 'PlusJakartaSans_700Bold', marginTop: 1 },
 
   segWrap: {
     flexDirection: 'row',
@@ -428,44 +419,43 @@ const styles = StyleSheet.create({
   },
   segBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },
   segBtnActive: { backgroundColor: obColors.navy },
-  segText: { fontSize: 13, fontWeight: '700', color: obColors.textMut },
+  segText: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   segTextActive: { color: obColors.white },
 
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, alignSelf: 'flex-start' },
   pillDotSm: { width: 6, height: 6, borderRadius: 3 },
-  pillTextSm: { fontSize: 11.5, fontWeight: '700' },
+  pillTextSm: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
 
   listCard: { backgroundColor: obColors.white, borderWidth: 1, borderColor: obColors.line, borderRadius: obRadii.card, overflow: 'hidden' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   listRowDivider: { borderBottomWidth: 1, borderBottomColor: obColors.line },
   listRowIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: obColors.sand, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  listRowTitle: { fontSize: 14, fontWeight: '700', color: obColors.text },
-  listRowSub: { fontSize: 12, color: obColors.textMut, marginTop: 2 },
+  listRowTitle: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text },
+  listRowSub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: 2 },
 
   hero: {
     backgroundColor: obColors.navy,
     borderRadius: obRadii.hero,
-    borderTopRightRadius: obRadii.heroCut,
     padding: 22,
   },
-  heroLabel: { fontSize: 12, color: obColors.onNavyMuted, fontWeight: '600' },
-  heroAmt: { fontFamily: 'Raleway_800ExtraBold', fontSize: 30, color: obColors.white, marginTop: 6, marginBottom: 4 },
+  heroLabel: { fontSize: 13, color: obColors.onNavyMuted, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  heroAmt: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 30, color: obColors.white, marginTop: 6, marginBottom: 4 },
   heroSplit: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 14, marginTop: 12 },
-  heroSplitLabel: { fontSize: 10.5, color: obColors.onNavyMuted },
-  heroSplitValue: { fontSize: 14, fontWeight: '800', fontFamily: 'Raleway_800ExtraBold', color: obColors.white, marginTop: 3 },
+  heroSplitLabel: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.onNavyMuted },
+  heroSplitValue: { fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.white, marginTop: 3 },
 
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    minHeight: 50,
+    minHeight: 52,
     borderRadius: obRadii.btn,
-    borderTopRightRadius: obRadii.btnCut,
+    backgroundColor: obColors.gold,
     overflow: 'hidden',
   },
   primaryBtnOutline: { borderWidth: 1.5, borderColor: obColors.navy, backgroundColor: 'transparent' },
-  primaryBtnText: { fontFamily: 'Raleway_800ExtraBold', fontSize: 14, color: obColors.navyPress },
+  primaryBtnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 16, color: obColors.navy },
 
   kpiCard: {
     flex: 1,
@@ -473,12 +463,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.card,
-    borderTopRightRadius: obRadii.cardCut,
     padding: 13,
   },
   kpiIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  kpiLabel: { fontSize: 11.5, color: obColors.textMut, fontWeight: '600' },
-  kpiValue: { fontSize: 16.5, fontWeight: '800', color: obColors.navy, marginTop: 2 },
+  kpiLabel: { fontSize: 13, color: obColors.textMut, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  kpiValue: { fontSize: 16.5, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 2 },
 
   iconBtn: {
     width: 40,
@@ -514,8 +503,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderTopRightRadius: 5,
   },
-  bannerTitle: { fontSize: 13.5, fontWeight: '700', color: obColors.violetInk },
-  bannerMsg: { fontSize: 12, color: obColors.violetInkMut, marginTop: 1 },
+  bannerTitle: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.violetInk },
+  bannerMsg: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, lineHeight: 22, color: obColors.violetInkMut, marginTop: 1 },
 
   searchBar: {
     flexDirection: 'row',
@@ -529,7 +518,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     minHeight: 44,
   },
-  searchInput: { flex: 1, fontSize: 14, color: obColors.text, padding: 0 },
+  searchInput: { flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.text, padding: 0 },
   chipRow: { flexGrow: 0 },
   chipRowContent: { gap: 8, paddingRight: 4 },
   chip: {
@@ -543,18 +532,18 @@ const styles = StyleSheet.create({
     borderColor: obColors.line,
   },
   chipOn: { backgroundColor: obColors.navy, borderColor: obColors.navy },
-  chipText: { fontSize: 12.5, fontWeight: '700', color: obColors.textMut },
+  chipText: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   chipTextOn: { color: obColors.white },
 
   secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  secTitleH: { fontSize: 13.5, fontWeight: '700', color: obColors.navy, letterSpacing: 0.1 },
-  secTitleAside: { fontSize: 12, color: obColors.textMut, fontWeight: '600' },
+  secTitleH: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy, letterSpacing: 0.1 },
+  secTitleAside: { fontSize: 13, color: obColors.textMut, fontFamily: 'PlusJakartaSans_600SemiBold' },
 
   empty: { alignItems: 'center', padding: 40 },
   emptyIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: obColors.sand, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   emptyIconError: { backgroundColor: obColors.dangerBg },
-  emptyTitle: { fontSize: 14, fontWeight: '700', color: obColors.text, marginBottom: 4, textAlign: 'center' },
-  emptyMsg: { fontSize: 12.5, color: obColors.textMut, textAlign: 'center', lineHeight: 18 },
+  emptyTitle: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text, marginBottom: 4, textAlign: 'center' },
+  emptyMsg: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.textMut, textAlign: 'center', lineHeight: 22 },
   emptyBtn: {
     marginTop: 16,
     paddingHorizontal: 18,
@@ -564,7 +553,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: obColors.navy,
   },
-  emptyBtnText: { fontSize: 12.5, fontWeight: '700', color: obColors.navy },
+  emptyBtnText: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy },
 
   skeleton: { backgroundColor: obColors.sand },
 });

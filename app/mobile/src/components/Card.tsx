@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radii, spacing, shadow } from '../theme';
 
 /**
@@ -10,10 +9,7 @@ import { colors, radii, spacing, shadow } from '../theme';
  * shadow + warm hairline: the "warm/glass" look adapted for mobile without
  * the blur cost. (Swap to expo-blur later only for brand moments if desired.)
  *
- * Shape follows the "Sunrise Cut" system: the top-right corner is sharply
- * cut (radii.cut) while the rest stay generously rounded (radii.card):
- * an asymmetric silhouette distinct from the uniform-rounded-rectangle look
- * of most fintech apps.
+ * Even 18px corners and a hairline, per the Part Time app UI kit's `.card`.
  */
 interface CardProps {
   children: React.ReactNode;
@@ -21,7 +17,7 @@ interface CardProps {
   /** Sand-tinted surface instead of white. */
   tinted?: boolean;
   padded?: boolean;
-  /** Adds the clay→gold branded edge bar along the top. Use for hero/primary surfaces only. */
+  /** Adds a flat amber edge bar along the top. Use for hero/primary surfaces only. */
   accent?: boolean;
 }
 
@@ -43,12 +39,7 @@ export function Card({ children, style, tinted, padded = true, accent }: CardPro
         ]}
       >
         {accent && (
-          <LinearGradient
-            colors={[colors.gold, colors.clayDeep]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.accentBar}
-          />
+          <View style={[styles.accentBar, { backgroundColor: colors.gold }]} />
         )}
         {children}
       </View>
@@ -59,12 +50,10 @@ export function Card({ children, style, tinted, padded = true, accent }: CardPro
 const styles = StyleSheet.create({
   shadowWrap: {
     borderRadius: radii.card,
-    borderTopRightRadius: radii.cut,
     ...shadow.soft,
   },
   card: {
     borderRadius: radii.card,
-    borderTopRightRadius: radii.cut,
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',

@@ -207,8 +207,8 @@ export function KycUploadStep({
 }
 
 const styles = StyleSheet.create({
-  h2: { fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, fontSize: 16 },
-  sub: { color: obColors.textMut, fontSize: 13, lineHeight: 19 },
+  h2: { fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, fontSize: 16 },
+  sub: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 19 },
   dropzone: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   dropzoneDone: { borderColor: obColors.mgreen },
-  dropText: { color: obColors.textMut, fontSize: 12.5, textAlign: 'center' },
+  dropText: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center' },
   thumbWrap: { width: '100%', height: 200, borderRadius: obRadii.card, overflow: 'hidden', position: 'relative' },
   thumb: { width: '100%', height: '100%' },
   thumbOverlay: {
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  thumbOverlayText: { color: obColors.white, fontWeight: '800', fontSize: 13.5 },
+  thumbOverlayText: { color: obColors.white, fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 14 },
   pickRow: { flexDirection: 'row', gap: 10, flexWrap: Platform.OS === 'web' ? 'wrap' : 'nowrap' },
   pickBtn: {
     flex: 1,
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     minWidth: 100,
   },
-  pickBtnText: { color: obColors.navy, fontWeight: '800', fontSize: 12.5 },
-  uploadErr: { color: obColors.dangerInk, fontSize: 12.5, fontWeight: '600' },
-  retakeLink: { color: obColors.textMut, fontSize: 12.5, textDecorationLine: 'underline', textAlign: 'center' },
+  pickBtnText: { color: obColors.navy, fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 13 },
+  uploadErr: { color: obColors.dangerInk, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  retakeLink: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textDecorationLine: 'underline', textAlign: 'center' },
 });

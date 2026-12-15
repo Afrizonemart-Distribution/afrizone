@@ -74,7 +74,7 @@ export default function PhoneScreen() {
         autoFocus
         onSubmitEditing={onContinue}
         returnKeyType="go"
-        leftAdorn={<Text style={{ fontSize: 13, fontWeight: '700', color: obColors.navy, borderRightWidth: 1, borderRightColor: obColors.line, paddingRight: 8 }}>🇳🇬 {COUNTRY_PREFIX}</Text>}
+        leftAdorn={<Text style={{ fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy, borderRightWidth: 1, borderRightColor: obColors.line, paddingRight: 8 }}>🇳🇬 {COUNTRY_PREFIX}</Text>}
       />
     </ObScreen>
   );

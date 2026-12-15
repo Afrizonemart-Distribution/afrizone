@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     borderRadius: obRadii.otp,
     textAlign: 'center',
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
     color: obColors.text,
   },
   boxFilled: { borderColor: obColors.goldDeep, backgroundColor: obColors.roleSelectedBg },

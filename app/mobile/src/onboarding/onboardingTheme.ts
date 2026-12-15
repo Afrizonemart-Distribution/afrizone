@@ -29,7 +29,9 @@ export const obColors = {
   navy: colors.navy,
   navyPress: colors.navyDeep,
   gold: colors.gold,
-  goldDeep: colors.clayDeep,
+  /** Was the gradient's deep stop; links, selected borders and progress use
+   * navy in the new kit, so this now resolves to navy. */
+  goldDeep: colors.navy,
   bg: colors.bg,
   sand: colors.surfaceSand,
   white: colors.white,
@@ -88,16 +90,13 @@ export const obColors = {
  * the whole app and `radii` was brought into line. Change the two together.
  */
 export const obRadii = {
-  card: 20,
-  cardCut: 6,
-  field: 12,
+  card: 18,
+  field: 14,
   btn: 16,
-  btnCut: 6,
-  chip: 14,
-  otp: 12,
+  chip: 12,
+  otp: 14,
   pill: 999,
-  dropzone: 14,
+  dropzone: 16,
   /** The wallet balance hero / bottom sheet's larger radius (prototype's --r-hero/--cut-hero). */
-  hero: 26,
-  heroCut: 8,
+  hero: 24,
 } as const;

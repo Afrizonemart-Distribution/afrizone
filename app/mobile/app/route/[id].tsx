@@ -126,11 +126,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.card,
-    borderTopRightRadius: obRadii.cardCut,
     padding: 16,
     gap: 6,
   },
-  title: { fontSize: 15, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  meta: { color: obColors.textMut, fontSize: 13, lineHeight: 19 },
+  title: { fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  meta: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 19 },
   legend: { flexDirection: 'row', gap: 16, marginTop: 8 },
 });

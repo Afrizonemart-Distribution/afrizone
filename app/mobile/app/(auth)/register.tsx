@@ -106,7 +106,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dividerLine: { flex: 1, height: 1, backgroundColor: obColors.line },
-  dividerText: { color: obColors.textMut, fontSize: 13 },
-  footnoteText: { color: obColors.textMut, fontSize: 13, textAlign: 'center' },
-  footnoteLink: { color: obColors.goldDeep, fontWeight: '700' },
+  dividerText: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
+  footnoteText: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center' },
+  footnoteLink: { color: obColors.goldDeep, fontFamily: 'PlusJakartaSans_700Bold' },
 });

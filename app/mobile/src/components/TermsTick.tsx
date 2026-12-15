@@ -45,6 +45,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   boxOn: { backgroundColor: obColors.navy },
-  text: { flex: 1, color: obColors.textMut, fontSize: 13, lineHeight: 19 },
-  link: { color: obColors.navy, fontWeight: '700', textDecorationLine: 'underline' },
+  text: { flex: 1, color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 19 },
+  link: { color: obColors.navy, fontFamily: 'PlusJakartaSans_700Bold', textDecorationLine: 'underline' },
 });

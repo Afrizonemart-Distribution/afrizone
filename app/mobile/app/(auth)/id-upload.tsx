@@ -89,6 +89,6 @@ export default function IdUploadScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 12, fontWeight: '700', color: obColors.textMut },
+  label: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

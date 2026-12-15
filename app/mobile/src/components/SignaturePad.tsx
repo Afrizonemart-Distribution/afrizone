@@ -159,8 +159,8 @@ export default function SignaturePad({
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: obColors.bg, paddingHorizontal: 16, gap: 12 },
-  title: { fontFamily: 'Raleway_800ExtraBold', fontSize: 20, color: obColors.navy },
-  hint: { fontSize: 13, color: obColors.textMut, lineHeight: 18 },
+  title: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 20, color: obColors.navy },
+  hint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, lineHeight: 18 },
   input: {
     minHeight: 48,
     borderRadius: obRadii.field,
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     borderColor: obColors.line,
     backgroundColor: obColors.white,
     paddingHorizontal: 14,
-    fontSize: 15,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16,
     color: obColors.text,
   },
   padWrap: {
@@ -180,9 +180,9 @@ const styles = StyleSheet.create({
     backgroundColor: obColors.white,
     overflow: 'hidden',
   },
-  padHint: { position: 'absolute', left: 16, top: 12, fontSize: 13, color: obColors.textMut },
+  padHint: { position: 'absolute', left: 16, top: 12, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut },
   baseline: { position: 'absolute', left: 24, right: 24, bottom: 48, height: 1, backgroundColor: obColors.line },
-  error: { fontSize: 12.5, color: obColors.dangerInk },
+  error: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.dangerInk },
   row: { flexDirection: 'row', gap: 10 },
   primary: {
     flex: 2,
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryText: { fontFamily: 'Raleway_800ExtraBold', fontSize: 15, color: obColors.white },
+  primaryText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 16, color: obColors.white },
   secondary: {
     flex: 1,
     minHeight: 48,
@@ -202,6 +202,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontSize: 13.5, fontWeight: '800', color: obColors.textMut },
+  secondaryText: { fontSize: 14, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.textMut },
   cancel: { alignItems: 'center', paddingVertical: 8 },
 });

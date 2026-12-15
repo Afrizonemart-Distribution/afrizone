@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   rowBad: { backgroundColor: colors.dangerSoft, borderColor: colors.dangerSoft },
-  rowText: { flex: 1, color: colors.text, fontSize: type.size.sm, lineHeight: 19 },
+  rowText: { flex: 1, color: colors.text, fontFamily: 'PlusJakartaSans_400Regular', fontSize: type.size.sm, lineHeight: 19 },
   fix: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   fixText: { color: colors.clay, fontSize: type.size.sm, fontFamily: fontFamily.bold },
   metTitle: {

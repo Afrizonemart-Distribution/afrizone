@@ -116,7 +116,7 @@ export default function CrewScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
-  subtitle: { color: obColors.textMut, fontSize: 13, marginBottom: 16 },
+  subtitle: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, marginBottom: 16 },
   card: {
     backgroundColor: obColors.white,
     borderWidth: 1,
@@ -125,11 +125,11 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
   },
-  share: { fontSize: 22, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  shareHint: { fontSize: 12, color: obColors.textMut, marginTop: 2 },
-  title: { fontSize: 15, fontWeight: '700', color: obColors.text, marginTop: 12 },
-  meta: { fontSize: 12.5, color: obColors.textMut, marginTop: 3 },
-  note: { fontSize: 12, color: obColors.textMut, marginTop: 12, lineHeight: 17 },
+  share: { fontSize: 22, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  shareHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: 2 },
+  title: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text, marginTop: 12 },
+  meta: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: 3 },
+  note: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: 12, lineHeight: 17 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  accepted: { fontSize: 12.5, fontWeight: '700', color: obColors.mgreen, marginTop: 12 },
+  accepted: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.mgreenInk, marginTop: 12 },
 });
