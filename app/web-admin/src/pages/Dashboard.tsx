@@ -77,6 +77,15 @@ function StateList({ rows, unit }: { rows: { state: string; count: number }[]; u
   )
 }
 
+const DOWNLOAD_SOURCE: Record<string, string> = {
+  hero: 'Top of the website',
+  cta: 'Bottom of the website',
+  dock: 'Phone bar on the website',
+  qr: 'QR code',
+  'app-page': 'Get the app page',
+  other: 'Shared link',
+}
+
 /** The figures as a CSV, for the Export button. */
 function exportCsv(d: DashboardStats) {
   const rows: (string | number)[][] = [
@@ -94,6 +103,14 @@ function exportCsv(d: DashboardStats) {
     ['Paid out this month (NGN)', d.money.paidOutThisMonth],
     ['Owed to Partimers (NGN)', d.money.owedToPartimers],
     ...d.partimersByState.map((r) => [`Partimers in ${r.state}`, r.count]),
+    ...(d.downloads
+      ? [
+          ['App downloads (all time)', d.downloads.total],
+          ['App downloads, each phone once a day', d.downloads.unique],
+          ['App downloads this month', d.downloads.thisMonth],
+          ['App downloads last 7 days', d.downloads.last7Days],
+        ]
+      : []),
   ]
   const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
   const a = document.createElement('a')
@@ -290,6 +307,40 @@ export default function Dashboard() {
           <StateList rows={data.tasksByState} unit="" />
         </Glass>
       </div>
+
+      {data.downloads && (
+        <div className="dash section-gap">
+          <Glass reveal delay="d1" style={{ padding: 22 }}>
+            <div className="card-h">
+              <div>
+                <h3>App downloads</h3>
+                <div className="sub">Android app from the website</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.1 }}>{data.downloads.total.toLocaleString('en-NG')}</div>
+            <div className="sub" style={{ marginTop: 6 }}>
+              {data.downloads.unique.toLocaleString('en-NG')} counting each phone once a day ·{' '}
+              {data.downloads.thisMonth.toLocaleString('en-NG')} this month · {data.downloads.last7Days.toLocaleString('en-NG')} in the
+              last 7 days
+            </div>
+            <div className="sub" style={{ marginTop: 6 }}>
+              {partimers.newThisMonth} new Partimer{partimers.newThisMonth === 1 ? '' : 's'} signed up this month
+            </div>
+          </Glass>
+          <Glass reveal delay="d2" style={{ padding: 22 }}>
+            <div className="card-h">
+              <div>
+                <h3>Where people tapped download</h3>
+                <div className="sub">All time</div>
+              </div>
+            </div>
+            <StateList
+              rows={data.downloads.bySource.map((r) => ({ state: DOWNLOAD_SOURCE[r.source] ?? r.source, count: r.count }))}
+              unit=""
+            />
+          </Glass>
+        </div>
+      )}
     </>
   )
 }

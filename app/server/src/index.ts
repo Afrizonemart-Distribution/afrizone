@@ -30,6 +30,7 @@ import disputesRouter, { adminRouter as adminDisputesRouter } from "./routes/dis
 import martRouter, { adminRouter as adminMartRouter } from "./routes/martIntegration";
 import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
+import { handleAndroidDownload } from "./routes/appDownload";
 import kycDocumentsRouter, { handleKycUpload, handleKycFileGet } from "./routes/kycDocuments";
 import meTalentRouter from "./routes/meTalent";
 import meProfileRouter from "./routes/meProfile";
@@ -292,6 +293,10 @@ export default {
     const evidenceFile = request.method === "GET" && url.pathname.match(/^\/api\/evidence\/([^/]+)\/file$/);
     if (evidenceFile) {
       return handleEvidenceFileGet(request, evidenceFile[1]);
+    }
+    // The Android app from the website, counted per download. See routes/appDownload.ts.
+    if (url.pathname === "/download/android" || url.pathname === "/api/download/android") {
+      return handleAndroidDownload(request, (p) => ctx.waitUntil(p));
     }
     if (url.pathname === "/api/me/kyc/documents" && request.method === "POST") {
       return handleKycUpload(request);

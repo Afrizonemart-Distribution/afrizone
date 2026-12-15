@@ -1193,3 +1193,23 @@ model RoutePoint {
   @@unique([tripId, recordedAt])
   @@index([tripId, recordedAt])
 }
+
+/// One APK download started from the website (routes/appDownload.ts).
+/// No IP is kept: visitorKey hashes the day + IP + browser, so a phone
+/// counts once a day and can't be followed across days.
+model AppDownload {
+  id         String   @id @default(cuid())
+  /// "android" for now.
+  platform   String
+  /// Which button: hero, cta, dock, qr, app-page, other.
+  source     String
+  /// The first 12 characters of the file's ETag, so downloads can be split by build.
+  build      String?
+  /// Two-letter country Cloudflare saw the request from.
+  country    String?
+  visitorKey String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorKey])
+}
