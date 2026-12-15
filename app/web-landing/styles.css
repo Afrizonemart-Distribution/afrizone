@@ -117,6 +117,8 @@ p{margin:0;text-wrap:pretty}
 .store.soon{cursor:default;opacity:.92}
 .store.soon:hover{transform:none}
 @media (prefers-color-scheme:dark){.hero .store{background:#F7F5EF;color:#0F1035}}
+.apk-note{font-size:15px;color:var(--mut);margin-top:14px;max-width:44ch;line-height:1.5}
+.apk-note b{color:var(--ink)}
 .or{font-size:15px;color:var(--mut);margin-top:18px}
 .or a{color:var(--navy);font-weight:700;text-underline-offset:3px}
 .trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:30px;font-size:14px;color:var(--mut);font-weight:600;padding:0;list-style:none}

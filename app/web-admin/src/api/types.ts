@@ -418,6 +418,15 @@ export interface DashboardStats {
   spendByCategory: SpendByCategory[]
   attention: { type: string; count: number; title: string; sub: string; to: string }[]
   partimersByState: { state: string; count: number }[]
+  /** Android app (APK) downloads from the website. Optional until the server with it is deployed. */
+  downloads?: {
+    total: number
+    /** One phone counted once a day. */
+    unique: number
+    thisMonth: number
+    last7Days: number
+    bySource: { source: string; count: number }[]
+  }
   tasksByState: { state: string; count: number }[]
   activity: DashboardActivity[]
 }

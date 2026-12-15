@@ -3,6 +3,7 @@
 // Runtime types generated with workerd@1.20260811.1 2026-08-14 nodejs_compat
 interface __BaseEnv_Env {
 	BUCKET: R2Bucket;
+	RELEASES: R2Bucket;
 	DB: D1Database;
 	CORS_ORIGIN: "https://admin.parttime.afrizonemart.com,https://afrizone.pages.dev";
 	WEB_ADMIN_URL: "https://admin.parttime.afrizonemart.com";

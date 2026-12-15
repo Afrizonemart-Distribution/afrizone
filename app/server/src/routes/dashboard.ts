@@ -1,6 +1,7 @@
 import { Router, Response } from "express";
 import { prisma } from "../prisma";
 import { requireAuth, requireRole, AuthedRequest } from "../auth";
+import { downloadStats } from "./appDownload";
 
 /**
  * GET /api/dashboard/stats - the operations dashboard. Everything on it is
@@ -13,6 +14,7 @@ import { requireAuth, requireRole, AuthedRequest } from "../auth";
  *   attention   every queue waiting on staff, with a count and where it lives
  *   byState     where Partimers live and where the work is
  *   activity    the latest sign-ups, applications, payments and payouts
+ *   downloads   Android app downloads from the website (routes/appDownload.ts)
  */
 const router = Router();
 
