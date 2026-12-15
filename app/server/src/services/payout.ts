@@ -181,7 +181,7 @@ export async function sendPayout(
       amountNaira: withdrawal.amount,
       recipientCode,
       reference: withdrawal.reference ?? withdrawal.id,
-      reason: "AfriZone PartTime earnings payout",
+      reason: "AZM Part Time earnings payout",
     });
     const updated = await prisma.withdrawal.update({
       where: { id: withdrawal.id },

@@ -13,7 +13,7 @@ export default function Splash() {
       <div className="splash-motif" aria-hidden="true" />
       <div className="splash-inner">
         <div className="splash-logo">
-          <Logo size={60} tone="dark" tagline overlap />
+          <Logo size={40} ground="dark" layout="stacked" tagline />
         </div>
         <div className="splash-spinner" aria-hidden="true" />
         <div className="splash-caption">Operations console</div>

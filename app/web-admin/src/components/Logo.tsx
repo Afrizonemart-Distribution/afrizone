@@ -1,149 +1,98 @@
+import { useId } from 'react'
 import './Logo.css'
 
-type Tone = 'dark' | 'light'
-type MarkTone = 'full' | 'reversed'
+/**
+ * AZM Part Time logo, per the Part Time brand book v0.1.
+ *
+ * Symbol "The Shift": a disc cut into three strips 1/φ wide with gaps of
+ * 1/(2φ⁴); the middle strip is lifted by φ⁻². Colours follow the ground
+ * (book §10): on light grounds Field Green dial strips and an Amber Deep
+ * shift; on Shift Navy Loom Green and AZM Amber. Under 40px the micro symbol
+ * (gap φ⁻⁴) is used (§07).
+ *
+ * The wordmark is the drawn artwork, never typed (§06): public/brand/
+ * wordmark-mask.png is the master lockup's wordmark as an alpha mask, painted
+ * in the ground's ink with CSS mask-image. Same artwork as app/mobile and the
+ * landing page.
+ *
+ * The admin console otherwise follows the AZM CRM console design (CLAUDE.md);
+ * only the product's own logo and favicon come from the Part Time book.
+ */
 
-interface LogoProps {
-  /** pixel width of the mark */
-  size?: number
-  /** show the "AfriZoneMart.com" wordmark */
-  wordmark?: boolean
-  /** show the "Made in Africa, delivered worldwide" tagline */
-  tagline?: boolean
-  /** dark = light wordmark for dark backgrounds (default); light = navy wordmark */
-  tone?: Tone
-  /** Sit the wordmark back over the mark and centre the tagline underneath,
-   *  as the workers' app does on its welcome and splash screens. */
-  overlap?: boolean
-  className?: string
+type Ground = 'light' | 'dark'
+
+const COLOURS: Record<Ground, { dial: string; shift: string }> = {
+  light: { dial: '#0B7A47', shift: '#A35F00' },
+  dark: { dial: '#2FC27A', shift: '#FBAC34' },
 }
 
-/**
- * Intrinsic aspect of the artwork, 107x113. Used to derive height from `size`
- * so the mark never distorts. See docs/design-decisions.md.
- */
-const MARK_ASPECT = 107 / 113
-
-/**
- * The ladder in `srcSet` exists so the browser never has to reduce the mark by
- * an awkward ratio. At the 34px sidebar it picks the 76w file and scales it
- * exactly, or uses it 1:1 on a 2x screen. Scaling 107 to 38 directly is a 2.8x
- * reduction and it read as muddy. The variants are resampled in linear light
- * with premultiplied alpha, which the browser does not do.
- */
-
-/**
- * Afrizone logo mark: the real AfriZoneMart.com artwork, cropped from the
- * brand asset rather than redrawn.
- *
- * `markTone="reversed"` swaps to the variant whose continent is white, for
- * grounds that clash with the orange. The cart sits inside the continent, so
- * the default works on light, sand and navy alike.
- *
- * The same two files back mobile, index.html and the favicon. All must change
- * together.
- */
-export function LogoMark({ size = 38, markTone = 'full' }: { size?: number; markTone?: MarkTone }) {
-  const height = Math.round(size / MARK_ASPECT)
-  const stem = markTone === 'reversed' ? 'logo-mark-reversed' : 'logo-mark'
+/** The symbol. `size` is its height in px. */
+export function LogoMark({ size = 32, ground = 'light' }: { size?: number; ground?: Ground }) {
+  const id = useId().replace(/:/g, '')
+  const micro = size < 40
+  const strip = micro ? 56.94 : 61.8
+  const cut = micro ? 43.06 : 38.2
+  const { dial, shift } = COLOURS[ground]
   return (
-    <span className="az-mark" style={{ width: size, height }}>
-      <img
-        src={`/${stem}.png`}
-        srcSet={`/${stem}-76.png 76w, /${stem}-92.png 92w, /${stem}.png 107w`}
-        sizes={`${size}px`}
-        width={size}
-        height={height}
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-      />
-    </span>
+    <svg
+      className="az-mark"
+      width={Math.round((size * 200) / 238.2)}
+      height={size}
+      viewBox="-100 -138.2 200 238.2"
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id={`d${id}`}>
+          <circle r="100" />
+        </clipPath>
+        <clipPath id={`u${id}`}>
+          <circle cy="-38.2" r="100" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#d${id})`}>
+        <rect x="-100" y="-100" width={100 - cut} height="200" fill={dial} />
+        <rect x={cut} y="-100" width={100 - cut} height="200" fill={dial} />
+      </g>
+      <g clipPath={`url(#u${id})`}>
+        <rect x={-strip / 2} y="-138.2" width={strip} height="200" fill={shift} />
+      </g>
+    </svg>
   )
 }
 
 /**
- * The full AfriZoneMart.com lockup: mark, wordmark, tagline.
- *
- * Composed rather than shipped as one lockup image. The brand asset carries no
- * tagline, and a fixed 2.4:1 lockup would shrink the wordmark inside the 186px
- * sidebar. Composing also keeps the wordmark as live text, which the source
- * renders single-colour navy exactly as this does.
+ * Horizontal lockup (book §08): the symbol is the wordmark's height plus 1.5%,
+ * and the gap between them is the symbol's radius. `size` is the wordmark
+ * height in px.
  */
 export default function Logo({
-  size = 38,
-  wordmark = true,
+  size = 24,
+  ground = 'dark',
+  layout = 'horizontal',
   tagline = false,
-  tone = 'dark',
-  overlap = false,
   className = '',
-}: LogoProps) {
-  if (overlap && wordmark) return <OverlapLogo size={size} tagline={tagline} tone={tone} className={className} />
-  return (
-    <span className={`az-logo ${className}`} aria-label="AfriZoneMart.com">
-      <LogoMark size={size} />
-      {wordmark && (
-        <span className="az-words">
-          <span className={`az-word ${tone === 'dark' ? 'az-word-dark' : 'az-word-light'}`}>
-            AfriZoneMart.com
-          </span>
-          {tagline && (
-            <span className={`az-tag ${tone === 'dark' ? 'az-tag-dark' : 'az-tag-light'}`}>
-              Made in Africa, delivered worldwide
-            </span>
-          )}
-        </span>
-      )}
-    </span>
-  )
-}
-
-
-/**
- * The lockup exactly as the workers' app draws it (mobile src/components/
- * Logo.tsx with `overlap`): the wordmark starts at the mark's midpoint, over
- * the coastline the artwork leaves clear for it, and the tagline is one line
- * centred under the whole thing. Same numbers as mobile - change both together.
- */
-const OVERLAP_FRACTION = 0.5
-const TAGLINE_RESERVE = 18
-
-function OverlapLogo({
-  size,
-  tagline,
-  tone,
-  className,
 }: {
-  size: number
-  tagline: boolean
-  tone: Tone
-  className: string
+  size?: number
+  ground?: Ground
+  /** stacked: symbol above the wordmark, gap R (book §08), for splash screens. */
+  layout?: 'horizontal' | 'stacked'
+  /** "Work that fits your day." set well outside the clear space (§15). */
+  tagline?: boolean
+  className?: string
 }) {
-  const markHeight = Math.round(size / MARK_ASPECT)
-  // The row's 11px gap is cancelled along with half the mark's width.
-  const pull = -Math.round(11 + size * OVERLAP_FRACTION)
+  const markH = Math.round(layout === 'stacked' ? size * 1.2 : size * 1.015)
+  const gap = Math.round((markH / 238.2) * 100)
   return (
-    <span
-      className={`az-lockup ${className}`}
-      style={tagline ? { paddingBottom: TAGLINE_RESERVE } : undefined}
-      aria-label="AfriZoneMart.com"
-    >
-      <span className="az-logo">
-        <LogoMark size={size} />
-        <span className="az-words" style={{ marginLeft: pull }}>
-          <span className={`az-word ${tone === 'dark' ? 'az-word-dark' : 'az-word-light'}`}>
-            AfriZoneMart.com
-          </span>
-        </span>
+    <span className={`az-lockup ${layout} ${className}`}>
+      <span className={`az-logo ${layout}`} role="img" aria-label="AZM Part Time" style={{ gap }}>
+        <LogoMark size={markH} ground={ground} />
+        <span className={`az-word ${ground}`} style={{ height: size }} />
       </span>
-      {tagline && (
-        <span
-          className={`az-tag az-tag-below ${tone === 'dark' ? 'az-tag-below-dark' : 'az-tag-light'}`}
-          style={{ top: markHeight }}
-        >
-          Made in Africa, delivered worldwide
+      {tagline ? (
+        <span className={`az-tag ${ground}`} style={{ marginTop: gap * 2 }}>
+          Work that fits your day.
         </span>
-      )}
+      ) : null}
     </span>
   )
 }

@@ -8,7 +8,7 @@ import './Landing.css'
  * The front door of the PartTime portal.
  *
  * It used to be a bare account-type picker: a question, three cards, done. That
- * is the right shape for somebody who already knows what AfriZone PartTime is
+ * is the right shape for somebody who already knows what AZM Part Time is
  * and has been sent here to sign up. It is the wrong shape for the larger group
  * — a shop owner who followed a link, or a rider who heard about it from
  * another rider — because it asks them to commit before it has said what they
@@ -165,7 +165,7 @@ export default function Landing() {
   return (
     <div className="lp">
       <header className="lp-top">
-        <Logo size={34} className="lp-brand" />
+        <Logo size={24} className="lp-brand" />
         <nav className="lp-nav">
           <a href="#how">How it works</a>
           <a href="#faq">Questions</a>
@@ -179,10 +179,10 @@ export default function Landing() {
         {/* ── Hero ──────────────────────────────────────────────────────── */}
         <section className="lp-hero">
           <div className="lp-hero-in">
-            <p className="lp-eyebrow">AfriZone PartTime</p>
+            <p className="lp-eyebrow">AZM Part Time</p>
             <h1>Work that finds you, and pay that is set aside before you start</h1>
             <p className="lp-sub">
-              AfriZone PartTime is where the Partimers behind AfriZoneMart find paid work: field
+              AZM Part Time is where the Partimers behind AfriZoneMart find paid work: field
               tasks, promotions, media and sourcing near you — verified once, paid on completion.
             </p>
             <div className="lp-facts">
@@ -209,7 +209,7 @@ export default function Landing() {
         <section className="lp-sec" id="choose">
           <div className="lp-sec-in">
             <p className="lp-eyebrow">Create an account</p>
-            <h2 className="lp-h2">How will you use AfriZone PartTime?</h2>
+            <h2 className="lp-h2">How will you use AZM Part Time?</h2>
             <p className="lp-lede">
               Choose the option that describes you. It determines the account we set up, the work you
               are shown, and how you are paid. If your situation changes later, our team can move you.
@@ -366,7 +366,7 @@ export default function Landing() {
 
       <footer className="lp-foot">
         <div className="lp-sec-in lp-foot-in">
-          <Logo size={28} />
+          <Logo size={20} />
           {/*
             THE ADMIN ADDRESS IS NOT PUBLISHED HERE, AND MUST NOT BE ADDED BACK.
             This line used to link to the staff console by name and URL, which

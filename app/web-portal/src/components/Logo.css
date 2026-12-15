@@ -1,36 +1,24 @@
-/* The mark sits in a box of its own exact size so the wordmark's baseline does
-   not shift when the image is still loading. A logo that jumps on first paint
-   is the cheapest possible way to look unfinished. */
 .az-mark {
-  display: inline-block;
-  flex: none;
-  line-height: 0;
-}
-.az-mark img {
   display: block;
-  width: 100%;
-  height: 100%;
+  flex: none;
 }
 
 .az-logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   text-decoration: none;
   color: inherit;
 }
 
-/* Regular weight for "AfriZone", heavy for "PartTime" — the part that
-   distinguishes this product from the shop is the part that should carry the
-   weight. */
+/* The drawn wordmark (brand book §06), painted through its alpha mask. */
 .az-word {
-  font-family: var(--display);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.012em;
-  color: var(--text);
-  white-space: nowrap;
+  display: block;
+  flex: none;
+  aspect-ratio: 1200 / 195;
+  background: var(--navy);
+  -webkit-mask: url(/brand/wordmark-mask.png) center / contain no-repeat;
+  mask: url(/brand/wordmark-mask.png) center / contain no-repeat;
 }
-.az-word b {
-  font-weight: 800;
+.az-word.dark {
+  background: #f7f5ef;
 }

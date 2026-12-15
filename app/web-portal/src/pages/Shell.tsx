@@ -16,7 +16,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="sh">
       <header className="sh-top">
         <Link className="sh-brand" to="/">
-          <Logo size={30} />
+          <Logo size={22} />
         </Link>
         {user ? (
           <div className="sh-who">
