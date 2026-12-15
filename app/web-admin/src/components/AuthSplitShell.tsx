@@ -17,7 +17,7 @@ export default function AuthSplitShell({ children }: { children: ReactNode }) {
     <div className="auth-split">
       <div className="auth-panel">
         <div className="auth-panel-brand">
-          <Logo size={48} tone="dark" tagline overlap />
+          <Logo size={28} ground="dark" tagline />
         </div>
         <div className="auth-panel-rule" />
         <div className="auth-panel-copy">
@@ -26,7 +26,7 @@ export default function AuthSplitShell({ children }: { children: ReactNode }) {
             <br />
             <span className="accent">across Africa.</span>
           </h2>
-          <p>The operations console for AfriZone PartTime.</p>
+          <p>The operations console for AZM Part Time.</p>
           <div className="auth-panel-points">
             {POINTS.map((point) => (
               <div className="auth-panel-point" key={point}>

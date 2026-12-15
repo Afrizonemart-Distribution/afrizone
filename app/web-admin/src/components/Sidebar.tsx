@@ -63,7 +63,7 @@ export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigat
   return (
     <aside className={`side ${open ? 'open' : ''}`}>
       <div className="brand">
-        <Logo size={38} tone="dark" tagline overlap />
+        <Logo size={22} ground="dark" />
       </div>
 
       <nav aria-label="Primary">

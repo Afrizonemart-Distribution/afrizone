@@ -984,7 +984,7 @@ router.get("/tax-statement", requireAuth, async (req: AuthedRequest, res: Respon
   const totalNet = payments.reduce((s, p) => s + p.net, 0);
 
   const rows = [
-    "AfriZone PartTime - Annual WHT Statement",
+    "AZM Part Time - Annual WHT Statement",
     `Partimer:,${user.name ?? "-"}`,
     `Email/Phone:,${user.email ?? user.phone ?? "-"}`,
     `TIN:,${user.tin ?? "Not provided"}`,
