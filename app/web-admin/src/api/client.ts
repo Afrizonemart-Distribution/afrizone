@@ -57,6 +57,11 @@ import type {
   Places,
   StaffMember,
   StaffRole,
+  TaskChatThread,
+  TaskChatSummary,
+  TaskChatsForTask,
+  TaskChatDetail,
+  TaskChatMessage,
 } from './types'
 
 const TOKEN_KEY = 'afz_token'
@@ -370,6 +375,22 @@ export const api = {
     ),
 
   // Disputes (admin)
+  // ── Task chat (server: routes/taskChat.ts) ──
+  taskChats: (scope: 'waiting' | 'open' | 'all', signal?: AbortSignal) =>
+    request<TaskChatThread[]>(`/task-chats?scope=${scope}`, { signal }),
+  taskChatSummary: (signal?: AbortSignal) => request<TaskChatSummary>('/task-chats/summary', { signal }),
+  taskChatsForTask: (taskId: string, signal?: AbortSignal) =>
+    request<TaskChatsForTask>(`/task-chats/${encodeURIComponent(taskId)}`, { signal }),
+  taskChat: (taskId: string, workerId: string, signal?: AbortSignal) =>
+    request<TaskChatDetail>(`/task-chats/${encodeURIComponent(taskId)}/${encodeURIComponent(workerId)}`, { signal }),
+  sendTaskChat: (taskId: string, workerId: string, body: string) =>
+    request<TaskChatMessage>(`/task-chats/${encodeURIComponent(taskId)}/${encodeURIComponent(workerId)}`, {
+      method: 'POST',
+      body: { body },
+    }),
+  announceTaskChat: (taskId: string, body: string) =>
+    request<{ sent: number }>(`/task-chats/${encodeURIComponent(taskId)}/announce`, { method: 'POST', body: { body } }),
+
   disputes: (status?: DisputeStatus | 'ALL', signal?: AbortSignal) =>
     request<Dispute[]>(
       `/disputes${status && status !== 'ALL' ? `?status=${status}` : ''}`,

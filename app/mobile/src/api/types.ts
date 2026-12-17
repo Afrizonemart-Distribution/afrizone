@@ -816,3 +816,35 @@ export interface VerificationChecklist {
   items: VerificationItem[];
   allVerified: boolean;
 }
+
+/* ===== Task chat (server: services/taskChat.ts) ===== */
+export type TaskChatState = 'open' | 'readonly' | 'gone';
+
+export interface TaskChatMessage {
+  id: string;
+  fromStaff: boolean;
+  kind: 'TEXT' | 'QUICK' | 'PHOTO' | 'ANNOUNCE';
+  body: string;
+  quickKey: string | null;
+  urgent: boolean;
+  /** Behind auth: send the bearer token with the image request. */
+  photoUrl: string | null;
+  /** "AZM team · Grace" on staff messages. */
+  senderName: string | null;
+  createdAt: string;
+}
+
+export interface TaskChatQuickReply {
+  key: string;
+  label: string;
+  urgent?: boolean;
+}
+
+export interface TaskChat {
+  state: TaskChatState;
+  messages?: TaskChatMessage[];
+  unread: number;
+  quickReplies: TaskChatQuickReply[];
+  /** When a read-only chat disappears from the app. */
+  readOnlyUntil: string | null;
+}

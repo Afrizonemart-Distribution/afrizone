@@ -246,7 +246,12 @@ router.post("/otp/request", async (req, res) => {
   try {
     await sms.sendOtp(phone, code);
   } catch (e) {
-    console.error("[otp] sms send failed:", e);
+    // Said "sent" before, so a refused text looked exactly like a slow one.
+    console.error("[otp] sms send failed:", e instanceof Error ? e.message : e);
+    return res.status(502).json({
+      error: "We couldn't send the code to that number. Check it and try again, or sign in with email.",
+      code: "SMS_FAILED",
+    });
   }
 
   const payload: { sent: true; devCode?: string } = { sent: true };

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { useTiers } from '../lib/tiers'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import { useApi } from '../lib/useApi'
 import EvidenceButton from '../components/EvidenceButton'
@@ -108,6 +108,12 @@ function TaskCard({ task, delay }: { task: Task; delay: string }) {
         {/* Every job's proof photos are reviewed from here. */}
         {filled > 0 && <EvidenceButton taskId={task.id} />}
         <TaskFilesButton taskId={task.id} />
+        {/* Chats with the Partimers working on it (pages/Messages.tsx). */}
+        {filled > 0 && (
+          <Link className="btn btn-glass btn-sm" to={`/messages?task=${encodeURIComponent(task.id)}`}>
+            <Icon name="mail" size={14} /> Messages
+          </Link>
+        )}
         <StatusPill variant={pill.variant} label={pill.label} />
       </div>
     </div>

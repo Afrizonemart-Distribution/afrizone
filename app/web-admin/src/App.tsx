@@ -15,6 +15,7 @@ import RoutesPage from './pages/Routes'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Disputes from './pages/Disputes'
+import Messages from './pages/Messages'
 import Verification from './pages/Verification'
 import Mart from './pages/Mart'
 import IdentityChecks from './pages/IdentityChecks'
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="/routes" element={<RoutesPage />} />
         <Route path="/payments" element={<Payments />} />
         <Route path="/disputes" element={<Disputes />} />
+        <Route path="/messages" element={<Messages />} />
         <Route path="/verification" element={<Verification />} />
         <Route path="/identity" element={<IdentityChecks />} />
         <Route path="/withdrawals" element={<WithdrawalChecks />} />

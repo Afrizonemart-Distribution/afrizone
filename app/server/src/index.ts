@@ -32,6 +32,13 @@ import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
 import { handleAndroidDownload, handleLatestAndroid } from "./routes/appDownload";
 import { authRouter as verifyAuthRouter, meRouter as verifyMeRouter } from "./routes/verifyContact";
+import {
+  workerRouter as taskChatWorkerRouter,
+  staffRouter as taskChatStaffRouter,
+  handleChatPhotoUpload,
+  handleChatPhotoGet,
+} from "./routes/taskChat";
+import { alertUnanswered } from "./services/taskChat";
 import kycDocumentsRouter, { handleKycUpload, handleKycFileGet } from "./routes/kycDocuments";
 import meTalentRouter from "./routes/meTalent";
 import meProfileRouter from "./routes/meProfile";
@@ -233,6 +240,8 @@ app.use("/api/credentials", credentialsRouter);
 // like KYC documents - see the fetch handler below.
 app.use("/api/auth", verifyAuthRouter);
 app.use("/api/me", verifyMeRouter);
+app.use("/api/me/task-chats", taskChatWorkerRouter);
+app.use("/api/task-chats", taskChatStaffRouter);
 app.use("/api/me/evidence", evidenceRouter);
 app.use("/api/admin/evidence", adminEvidenceRouter);
 app.use("/api/admin/referrals", adminReferralsRouter);
@@ -312,6 +321,14 @@ export default {
     if (url.pathname === "/download/android" || url.pathname === "/api/download/android") {
       return handleAndroidDownload(request, (p) => ctx.waitUntil(p));
     }
+    // Task chat photos, outside Express for the same reason as evidence.
+    if (url.pathname === "/api/task-chat/photos" && request.method === "POST") {
+      return handleChatPhotoUpload(request);
+    }
+    const chatPhoto = request.method === "GET" && url.pathname.match(/^\/api\/task-chat\/photos\/([^/]+)$/);
+    if (chatPhoto) {
+      return handleChatPhotoGet(request, chatPhoto[1]);
+    }
     // What the app checks to offer an update. See routes/appDownload.ts.
     if (url.pathname === "/api/app/android" && request.method === "GET") {
       return handleLatestAndroid();
@@ -366,6 +383,12 @@ export default {
             .catch((e) => console.error(`[payouts] FAILED: ${e instanceof Error ? e.message : String(e)}`))
         );
       }
+      // Task chat messages nobody has answered for 10 minutes go to the staff Telegram group.
+      ctx.waitUntil(
+        alertUnanswered(cronPrisma as any)
+          .then((n) => n && console.log(`[task-chat] alerted ${n} unanswered chat(s)`))
+          .catch((e) => console.error(`[task-chat] alerts FAILED: ${e instanceof Error ? e.message : String(e)}`))
+      );
       // Route points are kept 90 days (services/routeTrips.ts), cleared daily at 03:00 UTC.
       const at = new Date(controller.scheduledTime);
       if (at.getUTCHours() === 3 && at.getUTCMinutes() === 0) {

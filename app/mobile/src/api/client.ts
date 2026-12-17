@@ -51,6 +51,8 @@ import type {
   OpportunityType,
   RegisterResult,
   VerificationChecklist,
+  TaskChat,
+  TaskChatMessage,
 } from './types';
 
 export class ApiError extends Error {
@@ -712,6 +714,47 @@ export const api = {
       throw new ApiError(msg, res.status);
     }
     return data as Evidence;
+  },
+
+  /** GET /api/me/task-chats/:taskId - the chat with staff about this task. peek leaves messages unread. */
+  getTaskChat(taskId: string, opts: { peek?: boolean; signal?: AbortSignal } = {}) {
+    return request<TaskChat>(`/me/task-chats/${encodeURIComponent(taskId)}${opts.peek ? '?peek=1' : ''}`, { signal: opts.signal });
+  },
+
+  /** POST /api/me/task-chats/:taskId - a typed message, or a quick button (with optional extra words). */
+  sendTaskChat(taskId: string, msg: { body?: string; quickKey?: string }) {
+    return request<TaskChatMessage>(`/me/task-chats/${encodeURIComponent(taskId)}`, { method: 'POST', body: msg });
+  },
+
+  /** POST /api/task-chat/photos - a photo into the task chat. */
+  async sendTaskChatPhoto(taskId: string, photo: { uri: string; mimeType: string }): Promise<TaskChatMessage> {
+    const token = await getItem(SECURE_TOKEN_KEY);
+    const form = new FormData();
+    form.append('taskId', taskId);
+    form.append('file', {
+      uri: photo.uri,
+      type: photo.mimeType,
+      name: `photo${photo.mimeType === 'image/png' ? '.png' : '.jpg'}`,
+    } as unknown as Blob);
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE_URL}/task-chat/photos`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: form,
+      });
+    } catch {
+      throw new ApiError('Could not reach the Afrizone server.', 0);
+    }
+    const text = await res.text();
+    let data: unknown;
+    try { data = JSON.parse(text); } catch { data = text; }
+    if (!res.ok) {
+      const msg =
+        data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : `Upload failed (${res.status})`;
+      throw new ApiError(msg, res.status);
+    }
+    return data as TaskChatMessage;
   },
 
   /** GET /api/me/evidence?taskId=: my photos for a job, and what it still asks for. */

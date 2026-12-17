@@ -125,6 +125,8 @@ model User {
   auditLogs           AuditLog[]
   clockEvents         ClockEvent[]
   routeTrips          RouteTrip[]
+  taskChats           TaskChat[]    @relation("TaskChatWorker")
+  taskMessages        TaskMessage[] @relation("TaskMessageSender")
   withdrawals         Withdrawal[]
   fundingsInitiated   Funding[]
   contracts           Contract[]
@@ -222,6 +224,7 @@ model Task {
   payments     Payment[]
   clockEvents  ClockEvent[]
   routeTrips   RouteTrip[]
+  chats        TaskChat[]
   contracts    Contract[]
   ratings      Rating[]
 
@@ -1247,4 +1250,55 @@ model AppDownload {
 
   @@index([createdAt])
   @@index([visitorKey])
+}
+
+/// Task chat (services/taskChat.ts): one thread per Partimer per task, with
+/// the staff running it. Open while the work is live (CLAIMED, IN_PROGRESS,
+/// SUBMITTED, REWORK); read-only for 7 days after closedAt; then gone from
+/// the app. Staff keep every thread, as evidence for disputes.
+model TaskChat {
+  id            String    @id @default(cuid())
+  taskId        String
+  workerId      String
+  /// When the work ended. Set by contractState.transitionContract, or the
+  /// first time the chat is read after the contract left the live states.
+  closedAt      DateTime?
+  lastMessageAt DateTime  @default(now())
+  lastWorkerAt  DateTime?
+  lastStaffAt   DateTime?
+  workerReadAt  DateTime?
+  staffReadAt   DateTime?
+  /// "Need help now" waiting for a staff reply. Cleared by the reply.
+  urgentAt      DateTime?
+  /// When staff were last alerted on Telegram about an unanswered message.
+  alertedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  task     Task          @relation(fields: [taskId], references: [id])
+  worker   User          @relation("TaskChatWorker", fields: [workerId], references: [id])
+  messages TaskMessage[]
+
+  @@unique([taskId, workerId])
+  @@index([closedAt, lastMessageAt])
+  @@index([workerId])
+}
+
+model TaskMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  senderId  String
+  fromStaff Boolean  @default(false)
+  /// TEXT | QUICK | PHOTO | ANNOUNCE
+  kind      String   @default("TEXT")
+  body      String   @default("")
+  /// For QUICK: which button (services/taskChat.ts QUICK_REPLIES).
+  quickKey  String?
+  /// For PHOTO: R2 key under chat/.
+  photoKey  String?
+  createdAt DateTime @default(now())
+
+  chat   TaskChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User     @relation("TaskMessageSender", fields: [senderId], references: [id])
+
+  @@index([chatId, createdAt])
 }
