@@ -82,7 +82,7 @@ function NotificationHandler() {
             if (id) router.push(`/task/${id}`);
             break;
           case 'kyc':
-            router.push('/(auth)/kyc');
+            router.push('/verification');
             break;
           case 'disputes':
             router.push('/disputes');
@@ -229,6 +229,8 @@ export default function RootLayout() {
               <Stack.Screen name="ratings" options={{ presentation: 'card' }} />
               <Stack.Screen name="timesheets" options={{ presentation: 'card' }} />
               <Stack.Screen name="payment/[id]" options={{ presentation: 'card' }} />
+              <Stack.Screen name="verification" options={{ presentation: 'card' }} />
+              <Stack.Screen name="verify-phone" options={{ presentation: 'card' }} />
               <Stack.Screen name="task-chat/[id]" options={{ presentation: 'card' }} />
             </Stack>
           </AuthGate>

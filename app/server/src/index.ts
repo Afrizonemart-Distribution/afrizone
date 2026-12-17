@@ -31,6 +31,7 @@ import martRouter, { adminRouter as adminMartRouter } from "./routes/martIntegra
 import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
 import { handleAndroidDownload, handleLatestAndroid } from "./routes/appDownload";
+import { authRouter as verifyAuthRouter, meRouter as verifyMeRouter } from "./routes/verifyContact";
 import {
   workerRouter as taskChatWorkerRouter,
   staffRouter as taskChatStaffRouter,
@@ -237,6 +238,8 @@ app.use("/api/reference", referenceRouter);
 app.use("/api/credentials", credentialsRouter);
 // Proof-of-work photos. Upload and file reads are intercepted before Express,
 // like KYC documents - see the fetch handler below.
+app.use("/api/auth", verifyAuthRouter);
+app.use("/api/me", verifyMeRouter);
 app.use("/api/me/task-chats", taskChatWorkerRouter);
 app.use("/api/task-chats", taskChatStaffRouter);
 app.use("/api/me/evidence", evidenceRouter);

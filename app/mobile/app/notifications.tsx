@@ -38,7 +38,7 @@ import type { Notification } from '../src/api/types';
 const SCREEN_ROUTES: Record<string, string> = {
   tasks: '/(tabs)/tasks',
   wallet: '/(tabs)/wallet',
-  kyc: '/(auth)/kyc',
+  kyc: '/verification',
   disputes: '/disputes',
   crew: '/crew',
 };

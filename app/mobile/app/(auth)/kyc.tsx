@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { Icon } from '../../src/components/Icon';
 import { TierBadge } from '../../src/components/TierBadge';
 import { Banner } from '../../src/components/Feedback';
+import { StatePicker } from '../../src/components/StatePicker';
 import { KycUploadStep } from '../../src/components/KycUpload';
 import { AppBackHeader } from '../../src/appui/AppUI';
 import { ObField, ObChip, ObButton, ObCheckCircle } from '../../src/onboarding/ObUI';
@@ -86,7 +87,9 @@ export default function KycScreen() {
   const step = STEPS[stepIndex];
 
   const [name, setName] = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
+  const email = user?.email ?? '';
+  // Task matching works by state, and sign-up only asks for the city.
+  const [homeState, setHomeState] = useState<string | null>((user as { state?: string | null } | null)?.state ?? null);
   const [tier, setTier] = useState<Tier | null>(null);
   const [idDocId, setIdDocId] = useState<string | null>(null);
   const [idType, setIdType] = useState<string | null>(null);
@@ -117,7 +120,7 @@ export default function KycScreen() {
     setBusy(true);
     setError(null);
     try {
-      await updateProfile({ name: name.trim(), email: email.trim() });
+      await updateProfile({ name: name.trim(), ...(homeState ? { state: homeState } : {}) });
       const result = await api.submitKyc({
         tin: tin || undefined,
         bankMasked: maskedBank(),
@@ -161,11 +164,10 @@ export default function KycScreen() {
     else setStepIndex((i) => i - 1);
   }
 
-  const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
   const canContinue = (() => {
     switch (step) {
       case 'name':
-        return name.trim().length >= 2 && emailOk;
+        return name.trim().length >= 2 && !!homeState;
       case 'tier':
         return !!tier;
       case 'id':
@@ -233,16 +235,10 @@ export default function KycScreen() {
           {step === 'name' && (
             <View style={{ gap: 16 }}>
               <ObField label="Full name" value={name} onChangeText={setName} placeholder="Amaka Obi" hint="As it appears on your ID." autoCapitalize="words" />
-              <ObField
-                label="Email"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@email.com"
-                hint="For receipts and WHT statements."
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-              />
+              <StatePicker value={homeState} onChange={setHomeState} />
+              <Text style={styles.readOnly}>
+                Receipts and tax statements go to {email}. To use a different email, change it in Profile.
+              </Text>
             </View>
           )}
 
@@ -495,6 +491,7 @@ function ReviewRow({ label, value, last }: { label: string; value: string; last?
 }
 
 const styles = StyleSheet.create({
+  readOnly: { fontSize: 13, lineHeight: 19, fontFamily: 'PlusJakartaSans_400Regular', color: obColors.textMut },
   root: { flex: 1, backgroundColor: obColors.bg },
   rail: { gap: 8, marginBottom: 18 },
   railHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

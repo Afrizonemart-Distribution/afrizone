@@ -1,68 +1,35 @@
 import React, { useState } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GoogleButton } from '../../src/components/GoogleButton';
 import { Banner } from '../../src/components/Feedback';
 import { ObScreen, ObField, ObPasswordField, ObButton } from '../../src/onboarding/ObUI';
 import { obColors } from '../../src/onboarding/onboardingTheme';
 import { useAuth } from '../../src/auth/AuthContext';
-import { toE164, isValidNgNumber } from '../../src/lib/format';
 
-const COUNTRY_PREFIX = '+234'; // Nigeria default
 const emailValid = (e: string) => /^\S+@\S+\.\S+$/.test(e.trim());
 
 /**
- * Worker sign-in: phone+OTP, Google, or email + password. Restyled to match
- * afrizone-onboarding-screens.html's flat peach/navy system, same as the
- * rest of the onboarding flow - this was the one screen still flagged as a
- * seam (welcome.tsx's "Sign In" led here into the old navy-hero look).
+ * Sign in: email and password, Google, or AfriZone. A Partimer whose email
+ * isn't confirmed yet is sent to the code screen (a fresh code is already on
+ * its way). Phone numbers aren't a way in any more: they're confirmed inside
+ * the identity check, after sign-in.
  *
- * On password sign-in: if the backend returns `requires2fa` we push the 2FA
- * screen; otherwise we route new/never-completed users to onboarding and
- * returning users to the tabs.
+ * After sign-in everyone goes to Home, where a banner leads to the identity
+ * check until it's done.
  */
 export default function LoginScreen() {
   const router = useRouter();
-  const { requestOtp, loginPassword } = useAuth();
+  const params = useLocalSearchParams<{ email?: string; confirmed?: string }>();
+  const { loginPassword } = useAuth();
 
-  // Phone OTP entry (collapsible).
-  const [phoneOpen, setPhoneOpen] = useState(false);
-  const [phone, setPhone] = useState('');
-  const [phoneBusy, setPhoneBusy] = useState(false);
-
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(params.email ? String(params.email) : '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const confirmed = params.confirmed === '1';
 
-  const phoneOk = isValidNgNumber(phone);
   const canSignIn = emailValid(email) && password.length > 0;
-
-  function routeAfterAuth(isNewUser: boolean) {
-    // Every account is INDIVIDUAL, OnboardingContext's own default.
-    router.replace(isNewUser ? '/(auth)/personal-details' : '/(tabs)/home');
-  }
-
-  async function onPhoneContinue() {
-    if (!phoneOk) {
-      setError('Enter a valid Nigerian mobile number.');
-      return;
-    }
-    setPhoneBusy(true);
-    setError(null);
-    const e164 = toE164(COUNTRY_PREFIX, phone);
-    try {
-      const res = await requestOtp(e164);
-      router.push({
-        pathname: '/(auth)/otp',
-        params: { phone: e164, devCode: res.devCode ?? '' },
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send a code.');
-    } finally {
-      setPhoneBusy(false);
-    }
-  }
 
   async function onSignIn() {
     if (!canSignIn || busy) return;
@@ -71,12 +38,11 @@ export default function LoginScreen() {
     try {
       const res = await loginPassword(email, password);
       if (res.kind === '2fa') {
-        router.push({
-          pathname: '/(auth)/twofactor',
-          params: { challenge: res.challenge },
-        });
+        router.push({ pathname: '/(auth)/twofactor', params: { challenge: res.challenge } });
+      } else if (res.kind === 'verify-email') {
+        router.push({ pathname: '/(auth)/verify-email', params: { email: res.email, devCode: res.devCode ?? '' } });
       } else {
-        routeAfterAuth(res.isNewUser);
+        router.replace('/(tabs)/home');
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign in.');
@@ -88,57 +54,49 @@ export default function LoginScreen() {
   return (
     <ObScreen
       onBack={() => router.back()}
-      title="Login"
-      subtitle="Welcome back, sign in to continue finding work"
-      primaryLabel="Sign In"
+      title="Sign in"
+      subtitle="Welcome back. Sign in to find work near you."
+      primaryLabel="Sign in"
       onPrimary={onSignIn}
       primaryDisabled={!canSignIn || busy}
       primaryLoading={busy}
       footnote={
         <Text style={styles.footnoteText}>
-          Don't have an account? <Text style={styles.footnoteLink} onPress={() => router.push('/(auth)/register')}>Create account</Text>
+          Don&apos;t have an account?{' '}
+          <Text style={styles.footnoteLink} onPress={() => router.push('/(auth)/register')}>
+            Create account
+          </Text>
         </Text>
       }
     >
+      {confirmed && !error ? (
+        <Banner tone="money" icon="check-circle" title="Email confirmed" message="Your account is ready. Sign in to carry on." />
+      ) : null}
       {error ? <Banner tone="danger" icon="alert" title="Couldn't sign in" message={error} /> : null}
 
       <ObField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" />
-      <ObPasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="password" onSubmitEditing={onSignIn} returnKeyType="go" />
-      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/forgot')}>Forgot password?</Text>
+      <ObPasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="password" onSubmitEditing={onSignIn} returnKeyType="go" autoFocus={confirmed} />
+      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/forgot')}>
+        Forgot password?
+      </Text>
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>Or login with</Text>
+        <Text style={styles.dividerText}>Or sign in with</Text>
         <View style={styles.dividerLine} />
       </View>
 
-      {!phoneOpen ? (
-        <ObButton label="Continue with phone" variant="outline" onPress={() => { setError(null); setPhoneOpen(true); }} />
-      ) : (
-        <View style={styles.phoneBlock}>
-          <ObField
-            label="Mobile number"
-            value={phone}
-            onChangeText={(t) => setPhone(t.replace(/[^\d\s]/g, '').slice(0, 14))}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            placeholder="803 000 0001"
-            hint={`We'll text a code to ${COUNTRY_PREFIX} ${phone || '…'}`}
-            autoFocus
-          />
-          <ObButton label="Send code" onPress={onPhoneContinue} loading={phoneBusy} disabled={!phoneOk || phoneBusy} />
-        </View>
-      )}
-      <GoogleButton onSuccess={routeAfterAuth} onError={setError} />
+      <GoogleButton onSuccess={() => router.replace('/(tabs)/home')} onError={setError} />
       <ObButton label="Continue with AfriZone" variant="outline" onPress={() => router.push('/(auth)/afrizone')} />
 
-      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/staff')}>AZM staff? Open your workspace</Text>
+      <Text style={styles.forgotText} onPress={() => router.push('/(auth)/staff')}>
+        AZM staff? Open your workspace
+      </Text>
     </ObScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  phoneBlock: { gap: 12 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dividerLine: { flex: 1, height: 1, backgroundColor: obColors.line },
   dividerText: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },

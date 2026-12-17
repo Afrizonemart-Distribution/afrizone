@@ -117,6 +117,7 @@ router.patch("/", requireAuth, async (req: AuthedRequest, res: Response) => {
     state,
   } = req.body || {};
   const data: Record<string, unknown> = {};
+  let changedEmail: string | null = null;
 
   // Where they live: a live country and one of its states (services/places.ts).
   if (country !== undefined || state !== undefined) {
@@ -142,6 +143,13 @@ router.patch("/", requireAuth, async (req: AuthedRequest, res: Response) => {
     const clash = await prisma.user.findUnique({ where: { email: e } });
     if (clash && clash.id !== req.user!.id) {
       return res.status(409).json({ error: "That email is already in use" });
+    }
+    // A new address has to be confirmed like the first one (routes/verifyContact.ts):
+    // the code goes to it now, and the next sign-in asks for it.
+    const before = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { email: true, role: true } });
+    if (before && before.email !== e && before.role === "WORKER") {
+      data.emailVerifiedAt = null;
+      changedEmail = e;
     }
     data.email = e;
   }
@@ -179,6 +187,10 @@ router.patch("/", requireAuth, async (req: AuthedRequest, res: Response) => {
   }
 
   const user = await prisma.user.update({ where: { id: req.user!.id }, data });
+  if (changedEmail) {
+    const { sendEmailCode } = await import("./verifyContact");
+    await sendEmailCode(changedEmail);
+  }
   // A phone sign-up adds their real email here: that is when the welcome goes.
   if (data.email) await sendWelcomeIfDue(user.id);
   // The payout account belongs to one person (services/identityGuard.ts).
@@ -848,6 +860,10 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
   // Everything the check needs must be in before it counts as handed in
   // (services/kycRules.ts). Nothing is saved on a refusal, so the app can
   // simply fix the one thing and send again.
+  // The phone number is part of the identity check (routes/verifyContact.ts).
+  if (!user.phone || !user.phoneVerifiedAt) {
+    return res.status(400).json({ error: "Confirm your phone number first", field: "phone" });
+  }
   const nin = cleanNin(req.body?.nin);
   if (!nin) return res.status(400).json({ error: "Enter your 11-digit NIN", field: "nin" });
   const dob = parseDob(req.body?.dateOfBirth);

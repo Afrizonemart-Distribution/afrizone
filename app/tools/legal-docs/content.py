@@ -17,7 +17,7 @@ sections=[
  "Students are welcome. Pick Student tasks when you sign up and upload your admission letter or any other proof that you're enrolled.",
 ]),
 ("1. Create your account", [
- "Download the app (or sign up on the web), add your phone number, and tell us your name, home state and the kinds of work you like. You'll be asked to accept our Terms, Privacy Policy and Payment Terms.",
+ "Download the app (or sign up on the web) and create an account with your name, email, a password, your country and city. We email you a code to confirm the address. Then, in the app, you verify your phone number with a text code, add your NIN, a photo of your ID, a selfie and your CV, and choose the kinds of work you like. You'll be asked to accept our Terms, Privacy Policy and Payment Terms when you sign up.",
  "You can look around straight away. Your profile will say <b>Not verified</b> until you finish the identity check.",
 ]),
 ("2. Verify your identity", [
@@ -110,7 +110,7 @@ sections=[
  "AfriZoneMart is the data controller for personal data processed through AZM Part Time. We follow the Nigeria Data Protection Act 2023 (NDPA) and the rules of the Nigeria Data Protection Commission (NDPC). Contact our data protection team at " + CONTACT + ".",
 ]),
 ("2. What we collect", [
- ("ul", ["<b>Account details:</b> name, phone number, email, home state, and the kinds of work you choose.",
+ ("ul", ["<b>Account details:</b> name, email, password (stored only as a one-way hash), country, city, home state, phone number, and the kinds of work you choose. We send a code to your email and a text to your phone to confirm they are yours.",
          "<b>Identity check:</b> date of birth, NIN, a photo of your ID, a selfie, and the result of the check.",
          "<b>Work profile:</b> your CV, work history, education, skills, proof of enrolment and other documents you upload.",
          "<b>Task activity:</b> applications, hand-in photos, receipts, ratings, disputes, and your location when you clock in or out of a task.",

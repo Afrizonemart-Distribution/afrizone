@@ -26,13 +26,8 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<User>
   /** Call straight from a click: it may open AfriZone sign-in in a popup. */
   continueWithAfrizone: () => Promise<User>
-  register: (
-    name: string,
-    email: string,
-    password: string,
-    accountType: AccountType,
-    acceptTerms: boolean,
-  ) => Promise<User>
+  /** Creates the account and emails a code. Returns the email to confirm; no session yet. */
+  register: (input: { name: string; email: string; password: string; country: string; city: string; acceptTerms: boolean }) => Promise<string>
   signOut: () => void
 }
 
@@ -89,12 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const register = useCallback(
-    async (name: string, email: string, password: string, accountType: AccountType, acceptTerms: boolean) => {
-      const res = await api.register(name, email, password, accountType, acceptTerms)
-      if (!res.token || !res.user) throw new Error('Could not create your account.')
-      setToken(res.token)
-      setUser(res.user)
-      return res.user
+    async (input: { name: string; email: string; password: string; country: string; city: string; acceptTerms: boolean }) => {
+      const res = await api.register(input)
+      return res.email
     },
     [],
   )

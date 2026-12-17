@@ -49,6 +49,8 @@ import type {
   Opportunity,
   OpportunityFeed,
   OpportunityType,
+  RegisterResult,
+  VerificationChecklist,
   TaskChat,
   TaskChatMessage,
 } from './types';
@@ -178,17 +180,48 @@ export const api = {
    * or tampered value here cannot put an account into a state the guards do not
    * recognise.
    */
-  register(
-    name: string,
-    email: string,
-    password: string,
-    accountType: AccountType = 'INDIVIDUAL',
-  ): Promise<AuthSuccess> {
-    return request<AuthSuccess>('/auth/register', {
+  /**
+   * POST /api/auth/register: creates the account and emails a code. No session:
+   * the email is confirmed next (confirmEmail), then they sign in.
+   */
+  register(input: {
+    name: string;
+    email: string;
+    password: string;
+    country: string;
+    city: string;
+    referralCode?: string;
+  }): Promise<RegisterResult> {
+    return request<RegisterResult>('/auth/register', {
       method: 'POST',
-      body: { name, email, password, accountType },
+      body: { ...input, accountType: 'INDIVIDUAL' as AccountType, acceptTerms: true },
       auth: false,
     });
+  },
+
+  /** POST /api/auth/email/send: a new code to confirm the email. */
+  sendEmailCode(email: string) {
+    return request<{ sent: true; devCode?: string }>('/auth/email/send', { method: 'POST', body: { email }, auth: false });
+  },
+
+  /** POST /api/auth/email/verify: confirms the email. Sign in afterwards. */
+  confirmEmail(email: string, code: string) {
+    return request<{ verified: true }>('/auth/email/verify', { method: 'POST', body: { email, code }, auth: false });
+  },
+
+  /** POST /api/me/phone/send: a text code to the number, for the identity check. */
+  sendPhoneCode(phone: string) {
+    return request<{ sent: true; phone: string; devCode?: string }>('/me/phone/send', { method: 'POST', body: { phone } });
+  },
+
+  /** POST /api/me/phone/verify: puts the confirmed number on the account. */
+  confirmPhone(phone: string, code: string) {
+    return request<{ verified: true; phoneLast4: string }>('/me/phone/verify', { method: 'POST', body: { phone, code } });
+  },
+
+  /** GET /api/me/verification: the green / red checklist. */
+  getVerification(signal?: AbortSignal) {
+    return request<VerificationChecklist>('/me/verification', { signal });
   },
 
   /** PATCH /api/me: update profile fields. Returns the updated user. */

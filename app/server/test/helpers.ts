@@ -54,3 +54,16 @@ export async function createUserWithToken(
   });
   return { user, token };
 }
+
+/**
+ * Sign up by email and confirm it with the emailed code (routes/verifyContact.ts),
+ * as the app does. Returns the register answer and a signed-in token.
+ */
+export async function registerConfirmed(body: Record<string, unknown>) {
+  const { apiPost } = await import("./http");
+  const reg = await apiPost("/api/auth/register", body);
+  if (reg.status !== 201) return { reg, token: undefined as string | undefined };
+  await apiPost("/api/auth/email/verify", { email: reg.body.email, code: reg.body.devCode });
+  const login = await apiPost("/api/auth/login", { email: body.email, password: body.password });
+  return { reg, token: login.body.token as string | undefined, user: login.body.user };
+}

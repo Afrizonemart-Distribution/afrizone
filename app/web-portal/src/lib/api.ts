@@ -83,13 +83,24 @@ export const api = {
     }),
 
   /** accountType is always INDIVIDUAL now; the server ignores anything else. */
-  register: (name: string, email: string, password: string, accountType: AccountType, acceptTerms: boolean) =>
-    request<AuthResponse>('/auth/register', {
+  /** Creates the account and emails a code. No session: confirm the email, then sign in. */
+  register: (input: { name: string; email: string; password: string; country: string; city: string; acceptTerms: boolean }) =>
+    request<{ verifyEmail: true; email: string; devCode?: string }>('/auth/register', {
       method: 'POST',
       // The sign-up tick box; the server refuses an account without it.
-      body: { name, email, password, accountType, acceptTerms },
+      body: { ...input, accountType: 'INDIVIDUAL' as AccountType },
       auth: false,
     }),
+
+  /** A new code to confirm the email (server: routes/verifyContact.ts). */
+  sendEmailCode: (email: string) =>
+    request<{ sent: true }>('/auth/email/send', { method: 'POST', body: { email }, auth: false }),
+
+  confirmEmail: (email: string, code: string) =>
+    request<{ verified: true }>('/auth/email/verify', { method: 'POST', body: { email, code }, auth: false }),
+
+  /** Countries for the sign-up form; only live ones can be chosen. */
+  places: () => request<{ countries: { code: string; name: string; live: boolean }[] }>('/reference/places', { auth: false }),
 
   /** Continue with AfriZone: swap an AfriZone identity token for our session. */
   afrizoneSignIn: (identityToken: string) =>

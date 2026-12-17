@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { api } from '../api/client';
+import { api, ApiError } from '../api/client';
 import { SECURE_TOKEN_KEY, SECURE_USER_KEY } from '../api/config';
 import { getItem, setItem, deleteItem } from '../lib/storage';
 import { clearCache } from '../lib/offlineCache';
@@ -17,12 +17,15 @@ import {
   type OtpRequestResponse,
   type AuthSuccess,
   type PasswordForgotResponse,
+  type RegisterResult,
 } from '../api/types';
 
 /** Outcome of an email/password login attempt surfaced to the UI. */
 export type LoginResult =
   | { kind: 'authenticated'; isNewUser: boolean }
-  | { kind: '2fa'; challenge: string };
+  | { kind: '2fa'; challenge: string }
+  /** A Partimer who hasn't confirmed their email yet; a new code is on its way. */
+  | { kind: 'verify-email'; email: string; devCode?: string };
 
 interface AuthState {
   user: User | null;
@@ -43,13 +46,8 @@ interface AuthState {
   loginPassword: (email: string, password: string) => Promise<LoginResult>;
   /** POST /api/auth/2fa/verify: exchange a challenge+code; stores the session. */
   verifyTwoFactor: (challenge: string, code: string) => Promise<boolean>;
-  /** POST /api/auth/register: create an account; stores session, returns isNewUser. */
-  register: (
-    name: string,
-    email: string,
-    password: string,
-    accountType?: AccountType,
-  ) => Promise<boolean>;
+  /** POST /api/auth/register: creates the account and emails a code. No session until they confirm it and sign in. */
+  register: (input: { name: string; email: string; password: string; country: string; city: string }) => Promise<RegisterResult>;
   /** PATCH /api/me: persist name/email to the backend AND the cached user. */
   updateProfile: (patch: { name?: string; email?: string; state?: string }) => Promise<void>;
   /** POST /api/auth/google (context:"worker"): stores session, returns isNewUser. */
@@ -125,7 +123,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginPassword = useCallback(
     async (email: string, password: string): Promise<LoginResult> => {
-      const res = await api.login(email.trim(), password);
+      let res;
+      try {
+        res = await api.login(email.trim(), password);
+      } catch (e) {
+        const body = e instanceof ApiError ? (e.body as { code?: string; email?: string; devCode?: string } | null) : null;
+        if (e instanceof ApiError && e.status === 403 && body?.code === 'EMAIL_UNVERIFIED') {
+          return { kind: 'verify-email', email: body.email ?? email.trim(), devCode: body.devCode };
+        }
+        throw e;
+      }
       if (isTwoFactorRequired(res)) {
         // 2FA challenge: do NOT store a token yet.
         return { kind: '2fa', challenge: res.challenge };
@@ -146,12 +153,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (name: string, email: string, password: string, accountType: AccountType = 'INDIVIDUAL') => {
-      const res = await api.register(name.trim(), email.trim(), password, accountType);
-      await applySession(res);
-      return res.isNewUser ?? true;
-    },
-    [applySession]
+    (input: { name: string; email: string; password: string; country: string; city: string }) =>
+      api.register({ ...input, name: input.name.trim(), email: input.email.trim(), city: input.city.trim() }),
+    []
   );
 
   const googleSignIn = useCallback(

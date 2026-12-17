@@ -232,6 +232,19 @@ export async function login(req: Request, res: Response) {
   if (!ok) return res.status(401).json({ error: "Invalid credentials" });
   if (!ROLES.includes(user.role as Role)) return res.status(403).json({ error: ACCOUNT_CLOSED, code: "ACCOUNT_CLOSED" });
 
+  // A Partimer confirms their email before the first sign-in. Answer with a
+  // fresh code on its way, so the app can go straight to the code screen.
+  if (user.role === "WORKER" && !user.emailVerifiedAt) {
+    const { sendEmailCode } = await import("./routes/verifyContact");
+    const devCode = await sendEmailCode(user.email);
+    return res.status(403).json({
+      error: "Confirm your email first. We've sent a code to it.",
+      code: "EMAIL_UNVERIFIED",
+      email: user.email,
+      ...(devCode ? { devCode } : {}),
+    });
+  }
+
   // 2FA gate: issue a short-lived challenge instead of a full token. Skipped
   // while Afrizonemart has 2FA switched off everywhere (twoFactorPolicy.ts).
   if (user.totpEnabled && (await twoFactorRequired())) {
