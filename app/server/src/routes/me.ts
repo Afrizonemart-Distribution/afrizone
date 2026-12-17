@@ -831,6 +831,34 @@ router.patch("/push-token", requireAuth, async (req: AuthedRequest, res: Respons
 // VERIFIED: still awaiting an admin's own TIER_APPROVED call. Any failure to reach
 // Smile (missing docs, no idType, network error) falls back to the pre-existing
 // manual-review flow (kycStatus stays PENDING for an admin to decide).
+/**
+ * The identity check one part at a time: each part saves on its own, in any
+ * order, and POST /kyc/submit sends whatever is saved for checking once
+ * everything is in (routes/verifyContact.ts GET /me/verification is the list).
+ */
+
+// POST /api/me/kyc/identity {nin, dateOfBirth}: NIN and date of birth.
+router.post("/kyc/identity", requireAuth, async (req: AuthedRequest, res: Response) => {
+  const nin = cleanNin(req.body?.nin);
+  if (!nin) return res.status(400).json({ error: "Enter your 11-digit NIN", field: "nin" });
+  const dob = parseDob(req.body?.dateOfBirth);
+  if (!dob) return res.status(400).json({ error: "Enter your date of birth", field: "dateOfBirth" });
+  if (ageOn(dob) < MIN_AGE) {
+    return res.status(400).json({ error: `You must be ${MIN_AGE} or older to work on Part Time`, field: "dateOfBirth" });
+  }
+  const state = typeof req.body?.state === "string" && req.body.state.trim() ? req.body.state.trim() : undefined;
+  const user = await prisma.user.update({ where: { id: req.user!.id }, data: { nin, dateOfBirth: dob, ...(state ? { state } : {}) } });
+  res.json(formatUser(user));
+});
+
+// POST /api/me/kyc/id-type {idType}: which ID the uploaded photo shows.
+router.post("/kyc/id-type", requireAuth, async (req: AuthedRequest, res: Response) => {
+  const idType = req.body?.idType;
+  if (!NG_ID_TYPES.includes(idType)) return res.status(400).json({ error: "Choose which ID you are uploading", field: "idType" });
+  const user = await prisma.user.update({ where: { id: req.user!.id }, data: { idType } });
+  res.json(formatUser(user));
+});
+
 router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response) => {
   const { tin, bankMasked, bankCode, bankAccountNumber, bankName, tier, idType } = req.body || {};
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
@@ -864,14 +892,16 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
   if (!user.phone || !user.phoneVerifiedAt) {
     return res.status(400).json({ error: "Confirm your phone number first", field: "phone" });
   }
-  const nin = cleanNin(req.body?.nin);
+  // What the request carries, else what was saved part by part.
+  const nin = req.body?.nin !== undefined ? cleanNin(req.body.nin) : user.nin;
   if (!nin) return res.status(400).json({ error: "Enter your 11-digit NIN", field: "nin" });
-  const dob = parseDob(req.body?.dateOfBirth);
+  const dob = req.body?.dateOfBirth !== undefined ? parseDob(req.body.dateOfBirth) : user.dateOfBirth;
   if (!dob) return res.status(400).json({ error: "Enter your date of birth", field: "dateOfBirth" });
   if (ageOn(dob) < MIN_AGE) {
     return res.status(400).json({ error: `You must be ${MIN_AGE} or older to work on Part Time`, field: "dateOfBirth" });
   }
-  if (!NG_ID_TYPES.includes(idType)) {
+  const chosenIdType = idType ?? user.idType;
+  if (!NG_ID_TYPES.includes(chosenIdType)) {
     return res.status(400).json({ error: "Choose which ID you are uploading", field: "idType" });
   }
   const handedIn = await prisma.kycDocument.findMany({
@@ -917,7 +947,7 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
         const result = await submitDocumentVerification({
           jobId,
           userId: user.id,
-          idType: idType as NgIdType,
+          idType: chosenIdType as NgIdType,
           idFrontBase64: (idBuf as any).toString("base64"),
           selfieBase64: (selfieBuf as any).toString("base64"),
         });
@@ -936,7 +966,7 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
 
         // The document's number belongs to one person, whatever the verdict.
         const idNumber = idNumberFrom(result.raw);
-        if (idNumber) await recordSignal(user.id, "ID_NUMBER", `${idType}:${idNumber}`);
+        if (idNumber) await recordSignal(user.id, "ID_NUMBER", `${chosenIdType}:${idNumber}`);
 
         if (result.final) {
           kycStatus = result.approved ? "VERIFIED" : "REJECTED";
@@ -964,6 +994,7 @@ router.post("/kyc/submit", requireAuth, async (req: AuthedRequest, res: Response
       kycNote,
       nin,
       dateOfBirth: dob,
+      idType: chosenIdType,
       kycSubmittedAt: new Date(),
       // A CV handed in here is their CV, unless they already chose one.
       cvDocumentId: user.cvDocumentId ?? latestCv?.id ?? null,

@@ -206,7 +206,7 @@ meRouter.get("/verification", requireAuth, async (req: AuthedRequest, res: Respo
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
   if (!user) return res.status(404).json({ error: "User not found" });
   const docs = await prisma.kycDocument.findMany({
-    where: { userId: user.id, docType: { in: ["ID", "SELFIE", "CV"] } },
+    where: { userId: user.id, docType: { in: ["ID", "SELFIE", "CV", "DOCS"] } },
     select: { docType: true },
   });
   const has = (t: string) => docs.some((d) => d.docType === t);
@@ -230,14 +230,29 @@ meRouter.get("/verification", requireAuth, async (req: AuthedRequest, res: Respo
       state: (user.phone && user.phoneVerifiedAt ? "verified" : "not_verified") as CheckState,
     },
     { key: "nin", label: "NIN and date of birth", detail: user.nin ? `NIN ending ${user.nin.slice(-4)}` : "Your 11-digit NIN", state: part(!!user.nin && !!user.dateOfBirth) },
-    { key: "id", label: "Photo of your ID", detail: "NIN slip, voter's card, passport or driver's licence", state: part(has("ID")) },
+    {
+      key: "id",
+      label: "Photo of your ID",
+      detail: "National ID, voter's card, passport or driver's licence",
+      // The kind of ID is saved with the photo; an older upload without it counts once sent.
+      state: part(has("ID") && (!!user.idType || review !== "NOT_STARTED")),
+    },
     { key: "selfie", label: "Selfie", detail: "Matched to the photo on your ID", state: part(has("SELFIE")) },
     { key: "cv", label: "CV", detail: "A short one is fine", state: part(has("CV") || !!user.cvDocumentId) },
   ];
+  // Students also show they're enrolled (same rule as POST /me/kyc/submit).
+  if (String(user.tiers || "").split(",").includes("STUDENT")) {
+    items.push({ key: "student", label: "Proof you're a student", detail: "Admission letter, school ID or a letter from your school", state: part(has("DOCS")) });
+  }
+  const done = (i: { state: CheckState }) => i.state !== "not_verified";
+  // Everything in, nothing waiting on us: the Partimer can send it for checking.
+  const canSubmit = (review === "NOT_STARTED" || review === "NEEDS_FIX") && items.every(done);
   res.json({
     review,
     note: user.kycNote,
     items,
     allVerified: items.every((i) => i.state === "verified"),
+    canSubmit,
+    doneCount: items.filter(done).length,
   });
 });

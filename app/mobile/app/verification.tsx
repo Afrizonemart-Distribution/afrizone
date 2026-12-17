@@ -7,6 +7,7 @@ import type { CheckState, VerificationChecklist, VerificationItem } from '../src
 import { AppBackHeader } from '../src/appui/AppUI';
 import { Icon, IconName } from '../src/components/Icon';
 import { ObButton } from '../src/onboarding/ObUI';
+import { useAuth } from '../src/auth/AuthContext';
 import { obColors, obRadii } from '../src/onboarding/onboardingTheme';
 
 /**
@@ -15,8 +16,9 @@ import { obColors, obRadii } from '../src/onboarding/onboardingTheme';
  * (a text code), then the identity check (NIN and date of birth, a photo of
  * an ID, a selfie and a CV), which staff or Smile ID review.
  *
- * Reached from the banner on Home and from Profile. The phone comes first:
- * the identity check can't be sent without it.
+ * Reached from the banner on Home and from Profile. Every part opens on its
+ * own and saves when done, in any order (app/kyc/[part].tsx). Send for
+ * checking appears once everything, the phone included, is in.
  */
 
 const LOOK: Record<CheckState, { icon: IconName; color: string; bg: string; label: string }> = {
@@ -27,44 +29,69 @@ const LOOK: Record<CheckState, { icon: IconName; color: string; bg: string; labe
   not_verified: { icon: 'close', color: obColors.dangerInk, bg: obColors.dangerBg, label: 'Not verified' },
 };
 
-const IDENTITY = new Set(['nin', 'id', 'selfie', 'cv']);
+/** Where each row goes. */
+const ROUTE: Record<string, string> = {
+  phone: '/verify-phone',
+  nin: '/kyc/identity',
+  id: '/kyc/id',
+  selfie: '/kyc/selfie',
+  cv: '/kyc/cv',
+  student: '/kyc/student',
+};
 
 export default function VerificationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<VerificationChecklist | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const { updateUser } = useAuth();
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api.getVerification());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not load your checks');
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let live = true;
-      api
-        .getVerification()
-        .then((d) => live && (setData(d), setError(null)))
-        .catch((e) => live && setError(e instanceof ApiError ? e.message : 'Could not load your checks'));
-      return () => {
-        live = false;
-      };
-    }, [])
+      void load();
+    }, [load])
   );
 
-  const phoneDone = data?.items.find((i) => i.key === 'phone')?.state === 'verified';
-  const identityTodo = data?.items.some((i) => IDENTITY.has(i.key) && (i.state === 'not_verified' || i.state === 'needs_fix' || i.state === 'added'));
-
-  function open(item: VerificationItem) {
-    if (item.state === 'verified' || item.key === 'email') return;
-    if (item.key === 'phone') return router.push('/verify-phone');
-    if (item.state === 'in_review') return;
-    // The identity check is one flow; the phone has to be confirmed first.
-    router.push(phoneDone ? '/(auth)/kyc' : '/verify-phone');
+  async function sendForChecking() {
+    setSending(true);
+    setError(null);
+    try {
+      const u = await api.submitKyc({});
+      await updateUser(u);
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not send it. Try again.');
+    } finally {
+      setSending(false);
+    }
   }
 
+  function open(item: VerificationItem) {
+    if (item.state === 'verified' || item.state === 'in_review' || item.key === 'email') return;
+    const to = ROUTE[item.key];
+    if (to) router.push(to as never);
+  }
+
+  const missing = data?.items.find((i) => i.state === 'not_verified' && ROUTE[i.key]);
   const next = !data
     ? null
-    : !phoneDone
-      ? { label: 'Confirm your phone number', go: () => router.push('/verify-phone') }
-      : identityTodo
-        ? { label: data.review === 'NEEDS_FIX' ? 'Fix and send again' : 'Continue identity check', go: () => router.push('/(auth)/kyc') }
+    : data.canSubmit
+      ? {
+          label: sending ? 'Sending…' : data.review === 'NEEDS_FIX' ? 'Send again for checking' : 'Send for checking',
+          go: sendForChecking,
+        }
+      : missing
+        ? { label: `Next: ${missing.label}`, go: () => open(missing) }
         : null;
 
   return (
@@ -99,7 +126,7 @@ export default function VerificationScreen() {
             <View style={styles.list}>
               {data.items.map((item, i) => {
                 const look = LOOK[item.state];
-                const tappable = item.state !== 'verified' && item.state !== 'in_review' && item.key !== 'email';
+                const tappable = item.state !== 'verified' && item.state !== 'in_review' && item.key !== 'email' && !!ROUTE[item.key];
                 return (
                   <Pressable
                     key={item.key}
@@ -130,7 +157,12 @@ export default function VerificationScreen() {
 
       {next ? (
         <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
-          <ObButton label={next.label} onPress={next.go} />
+          {data && !data.canSubmit ? (
+            <Text style={styles.progress}>
+              {data.doneCount} of {data.items.length} done. Do them in any order; each one saves on its own.
+            </Text>
+          ) : null}
+          <ObButton label={next.label} onPress={next.go} loading={sending} disabled={sending} />
         </View>
       ) : null}
     </View>
@@ -154,5 +186,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy },
   detail: { fontSize: 13, fontFamily: 'PlusJakartaSans_400Regular', color: obColors.textMut, marginTop: 1 },
   state: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  progress: { fontSize: 13, lineHeight: 18, fontFamily: 'PlusJakartaSans_500Medium', color: obColors.textMut, marginBottom: 8, textAlign: 'center' },
   cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 12, backgroundColor: obColors.bg, borderTopWidth: 1, borderTopColor: obColors.line },
 });

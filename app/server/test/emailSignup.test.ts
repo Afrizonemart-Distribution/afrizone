@@ -104,3 +104,60 @@ describe("phone number inside the identity check", () => {
     expect(toE164("+234 803 123 4567")).toBe("+2348031234567");
   });
 });
+
+describe("the identity check, one part at a time", () => {
+  async function handIn(userId: string, ...types: string[]) {
+    for (const docType of types) {
+      await prisma().kycDocument.create({ data: { userId, docType, filename: `${docType}.jpg`, path: `/x/${docType}.jpg`, mimeType: "image/jpeg" } });
+    }
+  }
+  const states = async (token: string) =>
+    Object.fromEntries((await apiGet("/api/me/verification", token)).body.items.map((i: any) => [i.key, i.state]));
+
+  it("saves the NIN without the phone, and each part shows as added", async () => {
+    const { user, token } = await createUserWithToken("WORKER");
+    await prisma().user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+
+    const saved = await apiPost("/api/me/kyc/identity", { nin: "123 4567 8901", dateOfBirth: "1996-04-02", state: "Kano" }, token);
+    expect(saved.status).toBe(200);
+    expect(saved.body.ninLast4).toBe("8901");
+    expect((await states(token)).nin).toBe("added");
+    expect((await states(token)).phone).toBe("not_verified");
+
+    // An ID photo counts once its kind is saved too.
+    await handIn(user.id, "ID");
+    expect((await states(token)).id).toBe("not_verified");
+    expect((await apiPost("/api/me/kyc/id-type", { idType: "VOTER_ID" }, token)).status).toBe(200);
+    expect((await states(token)).id).toBe("added");
+  });
+
+  it("refuses an under-18 date of birth and an unknown ID type", async () => {
+    const { token } = await createUserWithToken("WORKER");
+    expect((await apiPost("/api/me/kyc/identity", { nin: "12345678901", dateOfBirth: "2015-01-01" }, token)).body.field).toBe("dateOfBirth");
+    expect((await apiPost("/api/me/kyc/id-type", { idType: "LIBRARY_CARD" }, token)).body.field).toBe("idType");
+  });
+
+  it("offers Send for checking only when every part is in, then sends the saved parts", async () => {
+    const { user, token } = await createUserWithToken("WORKER");
+    await prisma().user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+    await apiPost("/api/me/kyc/identity", { nin: "22345678901", dateOfBirth: "1995-01-01" }, token);
+    await apiPost("/api/me/kyc/id-type", { idType: "PASSPORT" }, token);
+    await handIn(user.id, "ID", "SELFIE", "CV");
+
+    let list = (await apiGet("/api/me/verification", token)).body;
+    expect(list.canSubmit).toBe(false); // the phone is still missing
+    expect(list.doneCount).toBe(5);
+
+    await prisma().user.update({ where: { id: user.id }, data: { phone: "+2348035559911", phoneVerifiedAt: new Date() } });
+    list = (await apiGet("/api/me/verification", token)).body;
+    expect(list.canSubmit).toBe(true);
+
+    // Nothing in the body: the saved NIN, date of birth and ID type are used.
+    const sent = await apiPost("/api/me/kyc/submit", {}, token);
+    expect(sent.status).toBe(200);
+    list = (await apiGet("/api/me/verification", token)).body;
+    expect(list.review).toBe("IN_REVIEW");
+    expect(list.canSubmit).toBe(false);
+    expect(Object.values(await states(token)).filter((s) => s === "in_review").length).toBe(4);
+  });
+});
