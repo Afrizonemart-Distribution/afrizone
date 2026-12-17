@@ -1,74 +1,45 @@
+.az-mark {
+  display: block;
+  flex: none;
+}
+
 .az-logo {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-}
-.az-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-/* The mark is raster brand artwork at 107x113, so it is downscaled at every
-   call site. Pin it to the box and let the browser filter it. */
-.az-mark img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.az-words {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.05;
-}
-.az-word {
-  font-family: 'Raleway', sans-serif;
-  font-weight: 800;
-  font-style: italic;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-/* Tone-aware, because --text and --navy are both dark inks: a single value
-   would leave the wordmark invisible on the navy rail and the navy splash. */
-.az-word-dark {
-  color: #ffffff;
-}
-.az-word-light {
-  color: var(--navy);
-}
-.az-tag {
-  font-size: 11px;
-  font-style: italic;
-  margin-top: 3px;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-.az-tag-dark {
-  color: var(--rail-muted);
-}
-.az-tag-light {
-  color: var(--muted);
+  text-decoration: none;
+  color: inherit;
 }
 
-/* The overlap lockup (Logo overlap). The tagline is out of flow so a line
-   longer than the wordmark does not widen the box; TAGLINE_RESERVE in
-   Logo.tsx keeps the room it needs below. */
+/* The drawn wordmark (brand book §06), painted through its alpha mask. */
+.az-word {
+  display: block;
+  flex: none;
+  aspect-ratio: 1200 / 195;
+  background: var(--navy);
+  -webkit-mask: url(/brand/wordmark-mask.png) center / contain no-repeat;
+  mask: url(/brand/wordmark-mask.png) center / contain no-repeat;
+}
+.az-word.dark {
+  background: #f7f5ef;
+}
+.az-logo.stacked {
+  flex-direction: column;
+}
 .az-lockup {
-  position: relative;
-  display: inline-block;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-.az-logo .az-words {
-  position: relative; /* paint the wordmark over the mark it overlaps */
+.az-lockup.stacked {
+  align-items: center;
 }
-.az-tag-below {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: 4px;
-  text-align: center;
+.az-tag {
+  font-size: 13px;
+  font-weight: 500;
 }
-/* The workers' app's onNavyMuted, so the two lockups match exactly. */
-.az-tag-below-dark {
-  color: #a6a5bd;
+.az-tag.dark {
+  color: #b4b7d3;
+}
+.az-tag.light {
+  color: #3b4257;
 }

@@ -81,6 +81,13 @@
     {
       "binding": "BUCKET",
       "bucket_name": "afrizone-kyc-docs"
+    },
+    // The Android app (APK) people download from the website. Kept apart from
+    // the private KYC bucket. Upload a new build with:
+    //   npx wrangler r2 object put afrizone-app-releases/android/azm-part-time.apk --file <apk> --content-type application/vnd.android.package-archive --remote
+    {
+      "binding": "RELEASES",
+      "bucket_name": "afrizone-app-releases"
     }
   ],
   // Once a minute: job alerts, proof-photo checks, payout reconciliation.

@@ -67,6 +67,11 @@ model User {
   termsAcceptedAt   DateTime?
   termsVersion      String?
   kycNote           String? // latest verification note (auto-reject reason from Smile ID, or admin note)
+  // The identity check (services/kycRules.ts). kycSubmittedAt is set only
+  // when everything is in; null means "not verified" and staff cannot approve.
+  dateOfBirth       DateTime?
+  nin               String? // 11 digits. Staff only: never sent to the app in full.
+  kycSubmittedAt    DateTime?
   location          String?
   /// Where the Partimer lives: ISO country code and state (services/places.ts).
   country           String   @default("NG")
@@ -113,6 +118,7 @@ model User {
   payments            Payment[]
   auditLogs           AuditLog[]
   clockEvents         ClockEvent[]
+  routeTrips          RouteTrip[]
   withdrawals         Withdrawal[]
   fundingsInitiated   Funding[]
   contracts           Contract[]
@@ -155,6 +161,8 @@ model Task {
   lat            Float? // task site latitude : required for real geofence check
   lng            Float? // task site longitude: required for real geofence check
   geofenceRadius Int      @default(100)
+  /// Record the Partimer's route from Start task to Finish (services/routeTrips.ts).
+  trackRoute     Boolean  @default(false)
   /// People, lead included, who may do this job as a crew (services/crew.ts).
   /// 0 = solo only. Fixed-price tasks only.
   crewMax        Int      @default(0)
@@ -207,6 +215,7 @@ model Task {
   timesheets   Timesheet[]
   payments     Payment[]
   clockEvents  ClockEvent[]
+  routeTrips   RouteTrip[]
   contracts    Contract[]
   ratings      Rating[]
 
@@ -1164,4 +1173,72 @@ model IdentityFlag {
 
   @@unique([kind, valueHash])
   @@index([status])
+}
+
+
+// ── Route tracking (services/routeTrips.ts) ────────────────────────────────
+// Only between Start task and Finish, on tasks with trackRoute on. Never
+// outside a task. Points are deleted after ROUTE_KEEP_DAYS.
+
+model RouteTrip {
+  id         String    @id @default(cuid())
+  taskId     String
+  workerId   String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  /// GOT_ALL | GOT_SOME | GOT_NONE, from the Partimer at Finish.
+  outcome     String?
+  outcomeNote String?
+  /// Worked out at Finish (and kept up to date while it runs).
+  distanceM   Int      @default(0)
+  pointCount  Int      @default(0)
+  /// Points the phone itself reported as coming from a fake-location app.
+  mockedCount Int      @default(0)
+  lastLat     Float?
+  lastLng     Float?
+  lastAt      DateTime?
+
+  task   Task         @relation(fields: [taskId], references: [id])
+  worker User         @relation(fields: [workerId], references: [id])
+  points RoutePoint[]
+
+  @@index([taskId])
+  @@index([workerId, finishedAt])
+}
+
+model RoutePoint {
+  id         String   @id @default(cuid())
+  tripId     String
+  lat        Float
+  lng        Float
+  accuracyM  Float?
+  speedMps   Float?
+  mocked     Boolean  @default(false)
+  /// When the phone took it (it may arrive later, sent from a queue).
+  recordedAt DateTime
+
+  trip RouteTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, recordedAt])
+  @@index([tripId, recordedAt])
+}
+
+/// One APK download started from the website (routes/appDownload.ts).
+/// No IP is kept: visitorKey hashes the day + IP + browser, so a phone
+/// counts once a day and can't be followed across days.
+model AppDownload {
+  id         String   @id @default(cuid())
+  /// "android" for now.
+  platform   String
+  /// Which button: hero, cta, dock, qr, app-page, other.
+  source     String
+  /// The first 12 characters of the file's ETag, so downloads can be split by build.
+  build      String?
+  /// Two-letter country Cloudflare saw the request from.
+  country    String?
+  visitorKey String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorKey])
 }

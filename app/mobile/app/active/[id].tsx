@@ -17,6 +17,7 @@ import { cachedCall } from '../../src/lib/offlineCache';
 import { newClientId, sendOrQueue, useOutbox } from '../../src/lib/outbox';
 import { OfflineNote, OutboxBanner } from '../../src/components/OfflineStatus';
 import { TaskFiles } from '../../src/components/TaskFiles';
+import { RouteCard } from '../../src/components/RouteCard';
 
 /**
  * Restyled onto the navy/gold palette. Every piece of behaviour below - the
@@ -348,6 +349,7 @@ export default function ActiveTaskScreen() {
         ) : null}
 
         {t?.attachments?.length ? <TaskFiles files={t.attachments} /> : null}
+        {t?.trackRoute && id ? <RouteCard taskId={id} /> : null}
 
         {/* Timer */}
         <View style={styles.timerWrap}>
@@ -460,15 +462,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.card,
-    borderTopRightRadius: obRadii.cardCut,
     padding: 16,
     gap: 8,
   },
-  title: { fontSize: 16.5, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, lineHeight: 22 },
+  title: { fontSize: 16.5, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, lineHeight: 22 },
   tagRow: { flexDirection: 'row' },
   tag: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontFamily: 'PlusJakartaSans_700Bold',
     color: obColors.navy,
     backgroundColor: obColors.sand,
     paddingHorizontal: 8,
@@ -477,14 +478,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  payText: { color: obColors.forest, fontSize: 13, fontWeight: '800' },
-  metaText: { flex: 1, color: obColors.textMut, fontSize: 12.5 },
+  payText: { color: obColors.forest, fontSize: 13, fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  metaText: { flex: 1, color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   timerWrap: { alignItems: 'center', marginTop: 32, gap: 4 },
-  timerLabel: { color: obColors.textMut, fontSize: 13, fontWeight: '600' },
+  timerLabel: { color: obColors.textMut, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
   timer: {
     color: obColors.navy,
     fontSize: 56,
-    fontFamily: 'Raleway_800ExtraBold',
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
     fontVariant: ['tabular-nums'],
   },
   livePill: {
@@ -498,18 +499,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   liveDot: { width: 7, height: 7, borderRadius: 99, backgroundColor: obColors.mgreen },
-  liveText: { color: obColors.forest, fontSize: 12.5, fontWeight: '700' },
+  liveText: { color: obColors.forest, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   clock: { alignItems: 'center', marginTop: 26 },
-  hint: { color: obColors.textMut, fontSize: 12.5, textAlign: 'center' },
-  sectionTitle: { fontSize: 15.5, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  fieldLabel: { fontSize: 12.5, fontWeight: '700', color: obColors.text, marginTop: 14, marginBottom: 6 },
+  hint: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center' },
+  sectionTitle: { fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  fieldLabel: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text, marginTop: 14, marginBottom: 6 },
   input: {
     borderWidth: 1,
     borderColor: obColors.line,
     borderRadius: obRadii.field,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 14,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16,
     color: obColors.text,
     backgroundColor: obColors.white,
   },

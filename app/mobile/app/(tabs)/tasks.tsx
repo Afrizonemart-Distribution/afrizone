@@ -142,7 +142,7 @@ export default function MyTasksScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
-  title: { fontSize: 19, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
+  title: { fontSize: 19, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
   paymentLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,5 +153,5 @@ const styles = StyleSheet.create({
     borderBottomColor: obColors.line,
     backgroundColor: obColors.mgreenBg,
   },
-  paymentLinkText: { flex: 1, fontSize: 12, fontWeight: '700', color: obColors.mgreenInk },
+  paymentLinkText: { flex: 1, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.mgreenInk },
 });

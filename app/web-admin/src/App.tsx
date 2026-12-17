@@ -11,6 +11,7 @@ import Payments from './pages/Payments'
 import Workers from './pages/Workers'
 import Applications from './pages/Applications'
 import Timesheets from './pages/Timesheets'
+import RoutesPage from './pages/Routes'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Disputes from './pages/Disputes'
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/applications" element={<Applications />} />
         <Route path="/timesheets" element={<Timesheets />} />
+        <Route path="/routes" element={<RoutesPage />} />
         <Route path="/payments" element={<Payments />} />
         <Route path="/disputes" element={<Disputes />} />
         <Route path="/verification" element={<Verification />} />

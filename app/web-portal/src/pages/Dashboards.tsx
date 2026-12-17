@@ -27,7 +27,7 @@ export function IndividualLanding() {
       <p className="lede">
         {user ? `You are signed in, ${user.name.split(' ')[0]}. ` : ''}
         Finding tasks, clocking in on site, submitting proof of work and tracking what you have
-        earned all happen in the AfriZone PartTime app. There is nothing here you need.
+        earned all happen in the AZM Part Time app. There is nothing here you need.
       </p>
 
       <div className="card form-narrow" style={{ marginLeft: 0 }}>

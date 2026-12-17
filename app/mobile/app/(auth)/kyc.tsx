@@ -21,7 +21,8 @@ import { obColors, obRadii } from '../../src/onboarding/onboardingTheme';
 import { api, ApiError } from '../../src/api/client';
 import { useAuth } from '../../src/auth/AuthContext';
 import { NIGERIAN_BANKS } from '../../src/lib/banks';
-import { ID_TYPES, TIERS } from '../../src/lib/kyc';
+import { ID_TYPES, TIERS, STUDENT_PROOF, dobToIso } from '../../src/lib/kyc';
+import { IdentityFields, identityFieldsOk } from '../../src/components/IdentityFields';
 import type { Tier } from '../../src/api/types';
 
 /**
@@ -69,7 +70,7 @@ const STEP_LABEL: Record<StepKey, string> = {
   tier: 'Choose tier',
   id: 'ID document',
   selfie: 'Liveness',
-  docs: 'Tier documents',
+  docs: 'CV and documents',
   tin: 'Tax ID',
   bank: 'Bank account',
   review: 'Review',
@@ -91,6 +92,9 @@ export default function KycScreen() {
   const [idType, setIdType] = useState<string | null>(null);
   const [selfieDocId, setSelfieDocId] = useState<string | null>(null);
   const [docsDocId, setDocsDocId] = useState<string | null>(null);
+  const [cvDocId, setCvDocId] = useState<string | null>(null);
+  const [dob, setDob] = useState('');
+  const [nin, setNin] = useState('');
   const [tin, setTin] = useState('');
   const [bankCode, setBankCode] = useState('');
   const [acct, setAcct] = useState('');
@@ -122,10 +126,13 @@ export default function KycScreen() {
         bankName: selectedBank?.name || undefined,
         tier: tier ?? undefined,
         idType: idType ?? undefined,
+        nin: nin.replace(/\s/g, ''),
+        dateOfBirth: dobToIso(dob) ?? undefined,
       });
       await updateUser({
         kycStatus: result.kycStatus,
         kycNote: result.kycNote ?? null,
+        verification: result.verification,
         tiers: tier ? [tier] : user?.tiers ?? [],
       });
       setSubmittedStatus(result.kycStatus === 'REJECTED' || result.kycStatus === 'VERIFIED' ? result.kycStatus : 'PENDING');
@@ -162,11 +169,12 @@ export default function KycScreen() {
       case 'tier':
         return !!tier;
       case 'id':
-        return !!idDocId && !!idType;
+        return identityFieldsOk(dob, nin) && !!idDocId && !!idType;
       case 'selfie':
         return !!selfieDocId;
       case 'docs':
-        return !!docsDocId;
+        // A CV from everyone; proof of enrolment from students.
+        return !!cvDocId && (tier !== 'STUDENT' || !!docsDocId);
       case 'tin':
         return tin.length === 0 || tin.length >= 8;
       case 'bank':
@@ -264,8 +272,9 @@ export default function KycScreen() {
 
           {step === 'id' && (
             <View style={{ gap: 16 }}>
+              <IdentityFields dob={dob} onDob={setDob} nin={nin} onNin={setNin} />
               <View style={{ gap: 8 }}>
-                <Text style={styles.fieldLabel}>ID type</Text>
+                <Text style={styles.fieldLabel}>Which ID are you uploading?</Text>
                 <View style={styles.chipRow}>
                   {ID_TYPES.map((t) => (
                     <ObChip key={t.key} label={t.label} selected={idType === t.key} onPress={() => setIdType(t.key)} />
@@ -275,7 +284,7 @@ export default function KycScreen() {
               <KycUploadStep
                 icon="id"
                 title="Upload your ID"
-                sub="NIN slip, voter's card, or passport photo page."
+                sub="NIN slip or card, voter's card, driver's licence or passport photo page."
                 docType="ID"
                 docId={idDocId}
                 onUploaded={setIdDocId}
@@ -296,15 +305,26 @@ export default function KycScreen() {
           )}
 
           {step === 'docs' && (
-            <KycUploadStep
-              icon="id"
-              title={selectedTier ? `${selectedTier.key} documents` : 'Tier documents'}
-              sub={selectedTier?.docLabel ?? 'Supporting documents for your tier.'}
-              docType="DOCS"
-              allowPdf
-              docId={docsDocId}
-              onUploaded={setDocsDocId}
-            />
+            <View style={{ gap: 16 }}>
+              <KycUploadStep
+                icon="id"
+                title="Your CV"
+                sub="Everyone needs one, even a short one: your name, contacts, school and any work you have done."
+                docType="CV"
+                allowPdf
+                docId={cvDocId}
+                onUploaded={setCvDocId}
+              />
+              <KycUploadStep
+                icon="id"
+                title={tier === 'STUDENT' ? 'Proof that you are a student' : 'Anything else for your work (optional)'}
+                sub={tier === 'STUDENT' ? STUDENT_PROOF : selectedTier?.docLabel ?? 'A certificate or anything that shows your experience.'}
+                docType="DOCS"
+                allowPdf
+                docId={docsDocId}
+                onUploaded={setDocsDocId}
+              />
+            </View>
           )}
 
           {step === 'tin' && (
@@ -363,12 +383,18 @@ export default function KycScreen() {
                   value={idDocId ? `✓ Uploaded (${ID_TYPES.find((t) => t.key === idType)?.label ?? idType})` : 'Missing'}
                 />
                 <ReviewRow label="Selfie" value={selfieDocId ? '✓ Uploaded' : 'Missing'} />
-                <ReviewRow label="Tier docs" value={docsDocId ? '✓ Uploaded' : 'Missing'} />
+                <ReviewRow label="Date of birth" value={dob || 'Missing'} />
+                <ReviewRow label="NIN" value={nin ? `•••• ${nin.replace(/\s/g, '').slice(-4)}` : 'Missing'} />
+                <ReviewRow label="CV" value={cvDocId ? '✓ Uploaded' : 'Missing'} />
+                <ReviewRow
+                  label={tier === 'STUDENT' ? 'Proof of enrolment' : 'Other documents'}
+                  value={docsDocId ? '✓ Uploaded' : tier === 'STUDENT' ? 'Missing' : 'None'}
+                />
                 <ReviewRow label="TIN" value={tin || '—'} />
                 <ReviewRow label="Bank" value={bankCode ? maskedBank() : '—'} last />
               </View>
               <Text style={styles.muted}>
-                Submitting sets your status to <Text style={{ fontWeight: '700', color: obColors.text }}>In review</Text>.
+                Submitting sets your status to <Text style={{ fontFamily: 'PlusJakartaSans_700Bold', color: obColors.text }}>In review</Text>.
                 An admin verifies your tier before you can apply to tasks.
               </Text>
             </View>
@@ -391,7 +417,7 @@ export default function KycScreen() {
               <Text style={styles.h1}>Identity verified</Text>
               <Text style={styles.muted}>
                 Thanks{name.trim() ? `, ${name.trim().split(' ')[0]}` : ''}. Your identity has been{' '}
-                <Text style={{ fontWeight: '700', color: obColors.goldDeep }}>automatically verified</Text>.
+                <Text style={{ fontFamily: 'PlusJakartaSans_700Bold', color: obColors.goldDeep }}>automatically verified</Text>.
                 An admin still needs to approve your tier before you can apply to tasks.
               </Text>
             </View>
@@ -403,7 +429,7 @@ export default function KycScreen() {
               <Text style={styles.h1}>Verification in review</Text>
               <Text style={styles.muted}>
                 Thanks{name.trim() ? `, ${name.trim().split(' ')[0]}` : ''}. Your verification is{' '}
-                <Text style={{ fontWeight: '700', color: obColors.goldDeep }}>In review</Text>. You can
+                <Text style={{ fontFamily: 'PlusJakartaSans_700Bold', color: obColors.goldDeep }}>In review</Text>. You can
                 explore tasks now; applying unlocks once an admin approves your tier.
               </Text>
             </View>
@@ -430,7 +456,7 @@ export default function KycScreen() {
                 onPress={() => { setBankCode(item.code); setBankPickerOpen(false); }}
                 style={[styles.bankItem, bankCode === item.code && styles.bankItemActive]}
               >
-                <Text style={[styles.bankItemText, bankCode === item.code && { color: obColors.navy, fontWeight: '700' }]}>
+                <Text style={[styles.bankItemText, bankCode === item.code && { color: obColors.navy, fontFamily: 'PlusJakartaSans_700Bold' }]}>
                   {item.name}
                 </Text>
                 {bankCode === item.code ? <Icon name="check" size={18} color={obColors.goldDeep} /> : null}
@@ -472,21 +498,21 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
   rail: { gap: 8, marginBottom: 18 },
   railHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  railCount: { color: obColors.goldDeep, fontSize: 12.5, fontWeight: '700' },
-  railLabel: { color: obColors.textMut, fontSize: 12.5 },
+  railCount: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  railLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13 },
   railBar: { flexDirection: 'row', gap: 4 },
   railSeg: { flex: 1, height: 5, borderRadius: 100, backgroundColor: obColors.line },
   railSegOn: { backgroundColor: obColors.goldDeep },
 
-  h1: { fontSize: 20, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, textAlign: 'center' },
-  h2: { fontSize: 16.5, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  fieldLabel: { fontSize: 12, fontWeight: '700', color: obColors.textMut },
-  muted: { color: obColors.textMut, fontSize: 13.5, lineHeight: 21, textAlign: 'center' },
+  h1: { fontSize: 20, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, textAlign: 'center' },
+  h2: { fontSize: 16.5, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  fieldLabel: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
+  muted: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14, lineHeight: 21, textAlign: 'center' },
 
   tierCard: { backgroundColor: obColors.white, borderWidth: 1.3, borderColor: obColors.line, borderRadius: 14, padding: 14, gap: 8 },
   tierCardSel: { borderColor: obColors.goldDeep, backgroundColor: obColors.roleSelectedBg },
   tierHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tierBlurb: { color: obColors.textMut, fontSize: 13, lineHeight: 18 },
+  tierBlurb: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 18 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 
@@ -506,8 +532,8 @@ const styles = StyleSheet.create({
     borderBottomColor: obColors.line,
     gap: 16,
   },
-  reviewLabel: { color: obColors.textMut, fontSize: 13.5 },
-  reviewValue: { color: obColors.text, fontSize: 13.5, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  reviewLabel: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 14 },
+  reviewValue: { color: obColors.text, fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold', flexShrink: 1, textAlign: 'right' },
 
   submitted: { alignItems: 'center', gap: 12, paddingTop: 40 },
 
@@ -524,8 +550,8 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 13,
   },
-  bankPickerText: { fontSize: 15, color: obColors.text, flex: 1 },
-  acctHint: { fontSize: 12, color: obColors.textMut, marginTop: -8 },
+  bankPickerText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.text, flex: 1 },
+  acctHint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.textMut, marginTop: -8 },
 
   backdrop: { flex: 1, backgroundColor: obColors.scrim },
   pickerSheet: {
@@ -536,8 +562,8 @@ const styles = StyleSheet.create({
     maxHeight: '70%',
   },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 4, backgroundColor: obColors.line, marginBottom: 12 },
-  pickerTitle: { fontSize: 18, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, marginBottom: 8 },
+  pickerTitle: { fontSize: 18, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginBottom: 8 },
   bankItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 },
   bankItemActive: { backgroundColor: obColors.roleSelectedBg, marginHorizontal: -20, paddingHorizontal: 20 },
-  bankItemText: { fontSize: 14, color: obColors.text },
+  bankItemText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16, color: obColors.text },
 });

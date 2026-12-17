@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>AfriZone PartTime Admin</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <title>AZM Part Time Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -21,21 +22,15 @@
            replaces this markup. An earlier version set the navy on <body>
            too; as an inline style it beat every CSS rule permanently,
            including on pages whose content doesn't fill the viewport. -->
-      <div style="position: fixed; inset: 0; display: grid; place-items: center; background: #000066; font-family: 'Raleway', sans-serif">
+      <div style="position: fixed; inset: 0; display: grid; place-items: center; background: #000066; font-family: system-ui, sans-serif">
         <div style="display: flex; flex-direction: column; align-items: center; gap: 26px">
-          <div style="position: relative; padding-bottom: 18px">
-            <!-- Same assets as src/components/Logo.tsx, referenced rather than
-                 duplicated: this markup paints before any JS loads, so it
-                 cannot import the component. It is the overlap lockup at
-                 Splash.tsx's size 60, so nothing jumps when React takes over:
-                 60x63 is 60 / (107/113), and -41px is -(11 + 60 * 0.5). -->
-            <div style="display: flex; align-items: center; gap: 11px">
-              <img src="/logo-mark.png"
-                   srcset="/logo-mark-76.png 76w, /logo-mark-92.png 92w, /logo-mark.png 107w"
-                   sizes="60px" width="60" height="63" alt="" />
-              <span style="position: relative; margin-left: -41px; font-weight: 800; font-style: italic; font-size: 19px; letter-spacing: -.02em; color: #fff; white-space: nowrap">AfriZoneMart.com</span>
-            </div>
-            <span style="position: absolute; top: 63px; left: 50%; transform: translateX(-50%); margin-top: 4px; font-size: 11px; font-style: italic; color: #a6a5bd; white-space: nowrap">Made in Africa, delivered worldwide</span>
+          <!-- Same lockup as <Logo size={40} layout="stacked" tagline /> in
+               Splash.tsx, so nothing jumps when React takes over: symbol 48px
+               tall (40 x 1.2), gap R = 20px, drawn wordmark 40px tall. -->
+          <div style="display: flex; flex-direction: column; align-items: center">
+            <img src="/brand/shift-dark.svg" width="40" height="48" alt="" />
+            <span role="img" aria-label="AZM Part Time" style="display: block; margin-top: 20px; height: 40px; width: 246px; background: #f7f5ef; -webkit-mask: url(/brand/wordmark-mask.png) center / contain no-repeat; mask: url(/brand/wordmark-mask.png) center / contain no-repeat"></span>
+            <span style="margin-top: 40px; font-size: 13px; font-weight: 500; color: #b4b7d3; white-space: nowrap">Work that fits your day.</span>
           </div>
           <div style="width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.15); border-top-color: #fbac34; animation: azspin .8s linear infinite"></div>
         </div>

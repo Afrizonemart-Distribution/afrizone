@@ -1,6 +1,8 @@
 import { API_BASE_URL, SECURE_TOKEN_KEY } from './config';
 import { getItem } from '../lib/storage';
 import type {
+  RouteOutcome,
+  RouteTrip,
   OtpRequestResponse,
   VerifyOtpResponse,
   AccountType,
@@ -387,6 +389,26 @@ export const api = {
    * v3: worker-facing endpoints (mobile app). All worker-scoped to
    * the JWT subject; no workerId is passed from the client.
    * ---------------------------------------------------------------- */
+
+  // ── Route tracking (src/lib/routeTracker.ts) ──────────────────────────
+  routeStart(taskId: string): Promise<{ trip: RouteTrip; resumed: boolean }> {
+    return request('/route/start', { method: 'POST', body: { taskId } });
+  },
+  routePoints(tripId: string, points: unknown[]): Promise<{ saved: number }> {
+    return request(`/route/${tripId}/points`, { method: 'POST', body: { points } });
+  },
+  routeFinish(tripId: string, outcome: RouteOutcome, note?: string): Promise<{ trip: RouteTrip }> {
+    return request(`/route/${tripId}/finish`, { method: 'POST', body: { outcome, note } });
+  },
+  routeActive(signal?: AbortSignal): Promise<{ trip: RouteTrip | null }> {
+    return request('/route/active', { signal });
+  },
+  routeTrips(taskId: string, signal?: AbortSignal): Promise<RouteTrip[]> {
+    return request(`/route?taskId=${encodeURIComponent(taskId)}`, { signal });
+  },
+  routeTrip(id: string, signal?: AbortSignal): Promise<RouteTrip> {
+    return request(`/route/${id}`, { signal });
+  },
 
   /** GET /api/me: the authed worker's profile. */
   meWorker(signal?: AbortSignal): Promise<User> {
@@ -791,6 +813,9 @@ export const api = {
     bankName?: string;
     tier?: string;
     idType?: string;
+    /** 11 digits. Mandatory, with dateOfBirth (YYYY-MM-DD), an ID, a selfie and a CV. */
+    nin?: string;
+    dateOfBirth?: string;
   }): Promise<User> {
     return request<User>('/me/kyc/submit', { method: 'POST', body: input });
   },

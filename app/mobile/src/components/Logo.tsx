@@ -1,140 +1,126 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
-import { colors, fontFamily } from '../theme';
-
-type Tone = 'dark' | 'light';
-type MarkTone = 'full' | 'reversed';
-
-interface LogoProps {
-  size?: number;
-  wordmark?: boolean;
-  tagline?: boolean;
-  /** dark = white wordmark (for dark bg, default); light = navy wordmark. */
-  tone?: Tone;
-  /** Sit the wordmark back on the mark's trailing edge (x=104/107, the
-   * published lockup's own measurement) instead of spacing it beside the
-   * mark with a gap. Off by default - see the note where it's used below. */
-  overlap?: boolean;
-}
-
-// Intrinsic aspect of the brand artwork, 107x113. Height is derived from
-// `size` so the mark never distorts. See docs/design-decisions.md.
-const MARK_ASPECT = 107 / 113;
-
-const MARK_FULL = require('../../assets/logo-mark.png');
-const MARK_REVERSED = require('../../assets/logo-mark-reversed.png');
+import { View, Image, StyleSheet } from 'react-native';
+import Svg, { Defs, ClipPath, Circle, Rect, G } from 'react-native-svg';
+import { colors } from '../theme';
 
 /**
- * Afrizone logo mark: the real AfriZoneMart.com artwork, cropped from the
- * brand asset rather than redrawn.
+ * AZM Part Time logo, per the Part Time brand book v0.1.
  *
- * `markTone="reversed"` swaps to the variant whose continent is white, for
- * grounds that clash with the orange (the welcome hero). The cart sits inside
- * the continent, so the default works on light, sand and navy alike.
+ * Symbol "The Shift": a disc of radius R cut into three strips 1/φ wide with
+ * gaps of 1/(2φ⁴); the middle strip is lifted by φ⁻². Colours depend on the
+ * ground (book §10):
+ *   - dark (Shift Navy): Loom Green dial strips, AZM Amber shift
+ *   - light (Paper/white): Field Green dial strips, Amber Deep shift
+ * Below 40px the micro symbol is used: the gap doubles to φ⁻⁴ and the strips
+ * narrow to match, keeping the lift (book §07).
  *
- * Kept in step with web-admin's src/components/Logo.tsx, which uses the same
- * two files.
+ * The wordmark is drawn, never typed (book §06, §15): assets/wordmark.png is
+ * the master artwork cut from the book as a white alpha mask, tinted here.
  */
-export function LogoMark({
-  size = 38,
-  markTone = 'full',
-}: {
-  size?: number;
-  markTone?: MarkTone;
-}) {
-  const height = Math.round(size / MARK_ASPECT);
+
+type Ground = 'dark' | 'light';
+
+// Units: R = 100. The symbol spans x -100..100, y -138.2 (top of the lifted
+// strip) .. 100 (bottom of the dial).
+const VIEW_W = 200;
+const VIEW_H = 238.2;
+const LIFT = 38.2; // 100·φ⁻²
+
+// Full symbol: strips 61.8 wide (100/φ), gaps 7.3 (100/(2φ⁴)).
+const FULL = { strip: 61.8, cut: 38.2 };
+// Micro symbol: gaps 14.59 (100·φ⁻⁴), strips (200 − 2·14.59)/3 = 56.94.
+const MICRO = { strip: 56.94, cut: 43.06 };
+
+// The wordmark artwork's own aspect (assets/wordmark.png, 1200 x 195).
+const WORDMARK = require('../../assets/wordmark.png');
+const WORD_ASPECT = 1200 / 195;
+
+function palette(ground: Ground) {
+  return ground === 'dark'
+    ? { dial: colors.money, shift: colors.gold } // Loom Green, AZM Amber
+    : { dial: colors.forest, shift: colors.goldInk }; // Field Green, Amber Deep
+}
+
+/**
+ * The symbol on its own. `size` is its height in px.
+ */
+export function LogoMark({ size = 40, ground = 'dark' }: { size?: number; ground?: Ground }) {
+  const g = size < 40 ? MICRO : FULL;
+  const half = g.strip / 2;
+  const { dial, shift } = palette(ground);
+  const width = Math.round((size * VIEW_W) / VIEW_H);
+  // Unique clip ids per instance: several logos can be on one screen.
+  const id = React.useId().replace(/:/g, '');
+  return (
+    <Svg
+      width={width}
+      height={size}
+      viewBox={`-100 -138.2 ${VIEW_W} ${VIEW_H}`}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
+      <Defs>
+        <ClipPath id={`d${id}`}>
+          <Circle cx={0} cy={0} r={100} />
+        </ClipPath>
+        <ClipPath id={`u${id}`}>
+          <Circle cx={0} cy={-LIFT} r={100} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#d${id})`}>
+        <Rect x={-100} y={-100} width={100 - g.cut} height={200} fill={dial} />
+        <Rect x={g.cut} y={-100} width={100 - g.cut} height={200} fill={dial} />
+      </G>
+      <G clipPath={`url(#u${id})`}>
+        <Rect x={-half} y={-100 - LIFT} width={g.strip} height={200} fill={shift} />
+      </G>
+    </Svg>
+  );
+}
+
+/** The drawn wordmark. `height` is the artwork's full height, dot to descender. */
+export function Wordmark({ height = 24, ground = 'dark' }: { height?: number; ground?: Ground }) {
   return (
     <Image
-      source={markTone === 'reversed' ? MARK_REVERSED : MARK_FULL}
-      style={{ width: size, height }}
+      source={WORDMARK}
+      style={{ height, width: Math.round(height * WORD_ASPECT), tintColor: ground === 'dark' ? colors.bg : colors.navy }}
       resizeMode="contain"
       accessibilityIgnoresInvertColors
     />
   );
 }
 
+/**
+ * Lockups (book §08).
+ * - horizontal (default): the symbol matches the wordmark's full height plus
+ *   1.5% overshoot; the gap between them is the symbol's radius.
+ * - stacked: symbol above the wordmark, gap R. For splash screens.
+ * `size` is the wordmark height.
+ */
 export default function Logo({
-  size = 38,
-  wordmark = true,
-  tagline = false,
-  tone = 'dark',
-  overlap = false,
-}: LogoProps) {
-  // The published lockup's own measurement (docs/design-decisions.md): the
-  // wordmark starts at x=104 of the mark's 107px source width - i.e. right
-  // at the mark's trailing edge, not beside it with a gap. That reconstructed
-  // asset already had those letters surgically removed and the coastline
-  // healed behind them, specifically so live text could sit back on top of
-  // it here. `overlap` is opt-in per call site (not the default): most of
-  // this component's call sites are small header lockups where negative
-  // margin at that many different sizes is more fragile than useful; this is
-  // for the few brand-moment renders (Splash) where it's worth doing exactly.
-  // docs/design-decisions.md's "wordmark starts at x=104 of 107" is measured
-  // in the SOURCE image's coordinate space, before it was cropped to this
-  // 107px asset's own ink bounds - so that ratio doesn't translate directly
-  // onto this file without redecoding pixels to find the crop offset, which
-  // is more precision than a splash-screen placement needs. This fraction
-  // (how far into the mark's width the text starts) is instead tuned by eye
-  // against the reference photo; nudge OVERLAP_FRACTION if it drifts.
-  // Re-tuned against the exact reference photo (transparent-ground export of
-  // the real lockup): the wordmark starts roughly at the mark's own
-  // midpoint, not as far back as the previous estimate had it.
-  const OVERLAP_FRACTION = 0.5;
-  const overlapPx = overlap ? -Math.round(11 + size * OVERLAP_FRACTION) : 0;
-  const markHeight = Math.round(size / MARK_ASPECT);
-  const taglineText = 'Made in Africa, delivered worldwide';
-  const taglineStyle = [styles.tag, tone === 'dark' ? styles.tagDark : styles.tagLight];
-
-  // The tagline is taken out of flow below (see the comment further down),
-  // so nothing after this component would otherwise know to leave room for
-  // it - this reserves that space explicitly instead.
-  const TAGLINE_RESERVE = 18;
-
+  size = 28,
+  ground = 'dark',
+  layout = 'horizontal',
+}: {
+  size?: number;
+  ground?: Ground;
+  layout?: 'horizontal' | 'stacked';
+}) {
+  const markH = layout === 'stacked' ? Math.round(size * 1.2) : Math.round(size * 1.015);
+  const R = (markH / VIEW_H) * 100;
   return (
-    <View style={tagline && overlap ? { paddingBottom: TAGLINE_RESERVE } : undefined}>
-      <View style={styles.row} accessibilityLabel="AfriZoneMart.com" accessibilityRole="image">
-        <LogoMark size={size} />
-        {wordmark && (
-          <View style={[styles.words, overlap && { marginLeft: overlapPx }]}>
-            {/* Single colour, per the source artwork (docs/design-decisions.md:
-                "The wordmark is single-colour navy, so the tone-switched live
-                text matches the source rather than merely resembling it."). */}
-            <Text style={[styles.word, tone === 'dark' ? styles.wordDark : styles.wordLight]}>
-              AfriZoneMart.com
-            </Text>
-            {/* Only when NOT overlapping: the tagline sits directly under the
-                wordmark here, left-aligned to it, in normal flow. */}
-            {tagline && !overlap && <Text style={taglineStyle}>{taglineText}</Text>}
-          </View>
-        )}
-      </View>
-      {/* When overlap is on: a straight line, centered under the whole
-          mark+wordmark block (not indented to the wordmark's own start).
-          Positioned absolutely (left:0/right:0 spanning the row, centered
-          within it) rather than stacked in flow - a flow-positioned tagline
-          this much longer than the wordmark widens the whole component's own
-          box past the row's width, which then throws off any *outer*
-          centering around this component (the row ends up flush-left inside
-          that wider box instead of visually centered). Absolute positioning
-          takes it out of flow entirely, so the component's size stays the
-          row's size, same as when there's no tagline at all. */}
-      {tagline && overlap && (
-        <Text style={[taglineStyle, styles.tagBelow, { position: 'absolute', top: markHeight, left: 0, right: 0 }]}>
-          {taglineText}
-        </Text>
-      )}
+    <View
+      style={layout === 'stacked' ? [styles.stacked, { gap: R }] : [styles.row, { gap: R }]}
+      accessibilityLabel="AZM Part Time"
+      accessibilityRole="image"
+    >
+      <LogoMark size={markH} ground={ground} />
+      <Wordmark height={size} ground={ground} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  words: { flexDirection: 'column' },
-  word: { fontFamily: fontFamily.extrabold, fontSize: 19, letterSpacing: -0.4, fontStyle: 'italic' },
-  wordDark: { color: colors.white },
-  wordLight: { color: colors.navy },
-  tag: { fontSize: 11, fontStyle: 'italic', marginTop: 3 },
-  tagDark: { color: colors.onNavyMuted },
-  tagLight: { color: colors.textMuted },
-  tagBelow: { marginTop: 4, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  stacked: { alignItems: 'center' },
 });

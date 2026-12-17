@@ -34,6 +34,8 @@ export type ContractStatus =
   | 'CANCELLED'
   | 'DISPUTED';
 
+export type Verification = 'NOT_STARTED' | 'IN_REVIEW' | 'VERIFIED' | 'NEEDS_FIX';
+
 export interface User {
   id: string;
   /** Workers who sign up via phone OTP may have a null name until KYC step 1. */
@@ -46,6 +48,15 @@ export interface User {
   kycStatus: KycStatus;
   /** Reason for the latest REJECTED verdict (from Smile ID or an admin note), if any. */
   kycNote?: string | null;
+  /**
+   * NOT_STARTED is "Your account is not verified": the identity check is not
+   * all handed in yet (server/src/services/kycRules.ts).
+   */
+  verification?: Verification;
+  kycSubmittedAt?: string | null;
+  dateOfBirth?: string | null;
+  /** Only the last four digits of the NIN ever reach the app. */
+  ninLast4?: string | null;
   location?: string | null;
   rating?: number | null;
   completedCount?: number;
@@ -95,10 +106,32 @@ export interface TaskAttachment {
   url: string;
 }
 
+export type RouteOutcome = 'GOT_ALL' | 'GOT_SOME' | 'GOT_NONE';
+
+/** A recorded route (server/src/services/routeTrips.ts). */
+export interface RouteTrip {
+  id: string;
+  taskId: string;
+  startedAt: string;
+  finishedAt: string | null;
+  outcome: RouteOutcome | null;
+  outcomeNote: string | null;
+  distanceM: number;
+  pointCount: number;
+  mockedCount: number;
+  minutes?: number;
+  live?: boolean;
+  points?: { lat: number; lng: number; recordedAt: string }[];
+  stops?: { lat: number; lng: number; arrivedAt: string; leftAt: string; minutes: number }[];
+  task?: { id: string; title: string };
+}
+
 export interface Task {
   id: string;
   /** Only sent to staff and the Partimer accepted for the task. */
   attachments?: TaskAttachment[];
+  /** Records the route from Start task to Finish. */
+  trackRoute?: boolean;
   title: string;
   description: string;
   category: string;

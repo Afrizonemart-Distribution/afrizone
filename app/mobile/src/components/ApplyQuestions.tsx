@@ -88,9 +88,9 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 13.5, fontWeight: '700', color: obColors.navy },
+  label: { fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.navy },
   req: { color: obColors.dangerInk },
-  opt: { color: obColors.textMut, fontWeight: '400' },
+  opt: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular' },
   row: { flexDirection: 'row', gap: 8 },
   input: {
     minHeight: 44,
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: obRadii.field,
     paddingHorizontal: 12,
-    fontSize: 14,
+    fontFamily: 'PlusJakartaSans_400Regular', fontSize: 16,
     color: obColors.text,
   },
   long: { minHeight: 90, paddingTop: 10, textAlignVertical: 'top' },
@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
     backgroundColor: obColors.white,
   },
   pillOn: { backgroundColor: obColors.navy, borderColor: obColors.navy },
-  pillText: { fontSize: 13, color: obColors.navy, fontWeight: '600' },
+  pillText: { fontSize: 13, color: obColors.navy, fontFamily: 'PlusJakartaSans_600SemiBold' },
   pillTextOn: { color: obColors.white },
 });

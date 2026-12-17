@@ -68,5 +68,5 @@ const styles = StyleSheet.create({
   },
   cardSel: { borderColor: obColors.goldDeep, backgroundColor: obColors.roleSelectedBg },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  blurb: { color: obColors.textMut, fontSize: 13, lineHeight: 18 },
+  blurb: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, lineHeight: 18 },
 });

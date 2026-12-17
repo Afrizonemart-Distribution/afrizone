@@ -115,9 +115,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginBottom: 12,
   },
-  noteText: { flex: 1, fontSize: 12.5, color: obColors.amberInk, fontWeight: '600' },
+  noteText: { flex: 1, fontSize: 13, color: obColors.amberInk, fontFamily: 'PlusJakartaSans_600SemiBold' },
   box: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: obRadii.card, padding: 12 },
-  title: { fontSize: 13.5, fontWeight: '700' },
-  body: { fontSize: 12.5, color: obColors.text, lineHeight: 18, marginTop: 2 },
-  dismiss: { fontSize: 13, fontWeight: '800', color: obColors.navy, paddingHorizontal: 4 },
+  title: { fontSize: 14, fontFamily: 'PlusJakartaSans_700Bold' },
+  body: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, color: obColors.text, lineHeight: 18, marginTop: 2 },
+  dismiss: { fontSize: 13, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, paddingHorizontal: 4 },
 });

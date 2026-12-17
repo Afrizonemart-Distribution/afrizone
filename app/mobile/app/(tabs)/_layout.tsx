@@ -7,9 +7,9 @@ import { obColors } from '../../src/onboarding/onboardingTheme';
 import { useAuth } from '../../src/auth/AuthContext';
 
 /**
- * The prototype's `.tab-bar`: a white strip under a hairline, and the active
- * tab marked by a short gold bar above its icon (`.tab .ind`, which carries
- * the same flat-left/rounded-right cut as the cards).
+ * The kit's `.tabbar`: a white strip under a hairline. The active tab carries
+ * the Shift's lifted strip: a small amber block standing up from the top
+ * edge, the same move as the logo's middle strip.
  */
 function tabIcon(name: IconName) {
   return ({ color, focused }: { color: string; focused: boolean }) => (
@@ -21,16 +21,18 @@ function tabIcon(name: IconName) {
 }
 
 const iconStyles = StyleSheet.create({
-  wrap: { width: 40, height: 26, alignItems: 'center', justifyContent: 'flex-start' },
+  wrap: { width: 40, height: 26, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5 },
+  // Absolute so it never takes height from the label (see the height note in
+  // TabsLayout). It reaches up into the bar's 8px top padding.
   ind: {
-    width: 16,
-    height: 3,
-    marginBottom: 2,
-    borderTopRightRadius: 3,
-    borderBottomRightRadius: 3,
+    position: 'absolute',
+    top: -8,
+    width: 10,
+    height: 10,
+    borderRadius: 3,
     backgroundColor: 'transparent',
   },
-  indActive: { backgroundColor: obColors.goldDeep },
+  indActive: { backgroundColor: obColors.gold },
 });
 
 export default function TabsLayout() {
@@ -42,12 +44,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        // Navy tints the active icon and label; the gold `ind` bar above the
-        // icon is what actually reads as "you are here", exactly as the
-        // prototype does it. The prototype tints the label itself gold-deep,
-        // which is 2.5:1 on white - the same failure this bar already had once
-        // with clay at 1.90:1 (see src/theme.ts). Navy is 17:1, and the gold
-        // affordance survives in the bar, which is a graphic and not 10px type.
+        // Navy tints the active icon and label (17:1); the amber strip above
+        // the icon is the "you are here" mark, as on the kit.
         tabBarActiveTintColor: obColors.navy,
         tabBarInactiveTintColor: obColors.textMut,
         tabBarStyle: {
@@ -56,7 +54,7 @@ export default function TabsLayout() {
           // before - nothing else in the restyled app carries that shadow now.
           borderTopWidth: 1,
           borderTopColor: obColors.line,
-          height: 70 + insets.bottom,
+          height: 78 + insets.bottom,
           paddingBottom: 10 + insets.bottom,
           paddingTop: 8,
         },
@@ -74,7 +72,7 @@ export default function TabsLayout() {
         // restyle, with more room than before: the 26px wrap (3px bar + 2px +
         // a 20px icon) plus a 14px label line is 40px inside a 52px content
         // box, where it used to be 42. Keep the explicit lineHeight.
-        tabBarLabelStyle: { fontSize: 10, lineHeight: 14, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 13, lineHeight: 17, fontFamily: 'PlusJakartaSans_700Bold' },
       }}
     >
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />

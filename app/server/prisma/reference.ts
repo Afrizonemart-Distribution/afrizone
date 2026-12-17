@@ -86,13 +86,16 @@ export const SKILLS: SkillSeed[] = [
 
 export const CREDENTIAL_TYPES: CredentialTypeSeed[] = [
   {
-    name: "Student enrolment",
+    // Any proof will do: an admission or acceptance letter, a school ID or a
+    // letter from the school. The slug stays so existing uploads still count.
+    name: "Proof of enrolment",
     slug: "student-enrolment",
     reviewMode: "ADMIN_REVIEW",
     issuerMode: "THIRD_PARTY",
-    requiresExpiry: true,
-    requiresReference: true,
+    requiresExpiry: false,
+    requiresReference: false,
     requiresFile: true,
+    issuerHint: "Admission or acceptance letter, school ID, or a letter from your school",
     sortOrder: 1,
   },
   {

@@ -19,7 +19,7 @@ def body(paras):
 def nav():
     return '''<nav class="nav scrolled" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="AZM Part Time home"><svg aria-hidden="true"><use href="#shift"/></svg><span class="word"><b>AZM</b><span>parttime</span></span></a>
+    <a class="brand" href="/" aria-label="AZM Part Time home"><svg aria-hidden="true"><use href="#shift"/></svg><span class="wm" role="img" aria-label="AZM parttime"></span></a>
     <div class="links"><a href="/legal/">Docs and policies</a><a href="/legal/how-it-works/">How it works</a><a href="/#faq">Questions</a></div>
     <a class="btn pri get" href="/app">Get the app</a>
   </div>
@@ -33,7 +33,7 @@ def footer():
     links = "".join(f'<a href="/legal/{d["slug"]}/">{d["title"]}</a>' for d in c.DOCS)
     return f'''<footer>
   <div class="wrap">
-    <div><a class="brand" href="/" aria-label="AZM Part Time home"><svg aria-hidden="true"><use href="#shift"/></svg><span class="word"><b>AZM</b><span>parttime</span></span></a><p class="endorse">An AfriZoneMart company</p></div>
+    <div><a class="brand" href="/" aria-label="AZM Part Time home"><svg aria-hidden="true"><use href="#shift"/></svg><span class="wm" role="img" aria-label="AZM parttime"></span></a><p class="endorse">an AfriZoneMart service</p></div>
     <div class="cols"><div><b>Docs and policies</b>{links}</div><div><b>Account</b><a href="https://portal.parttime.afrizonemart.com/register/INDIVIDUAL">Sign up</a><a href="https://portal.parttime.afrizonemart.com/signin">Sign in</a><a href="mailto:support@afrizonemart.com">support@afrizonemart.com</a></div></div>
     <div class="legal"><span>© 2026 AfriZoneMart. AZM Part Time.</span><span>Version {c.VERSION} · {c.DATE}</span></div>
   </div>

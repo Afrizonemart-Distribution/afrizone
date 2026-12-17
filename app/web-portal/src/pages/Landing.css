@@ -8,7 +8,6 @@
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
 /* The brand lockup itself lives in components/Logo; the landing page only
    says how big it is here. */
-.lp-brand .az-word { font-size: 16px; }
 .lp-top {
   display: flex;
   align-items: center;
@@ -194,7 +193,7 @@
   font-weight: 700;
   cursor: pointer;
   color: var(--text);
-  background: linear-gradient(180deg, var(--gold), var(--gold-deep));
+  background: var(--gold);
   box-shadow: 0 10px 20px -12px rgba(216, 142, 27, 0.9);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }

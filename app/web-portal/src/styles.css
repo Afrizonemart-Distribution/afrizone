@@ -1,86 +1,46 @@
-/* AfriZoneMart house palette.
-   ─────────────────────────────────────────────────────────────────────────────
-   These are the shop's colours, read out of the stylesheet at
-   suppliers.afrizonemart.com rather than eyeballed from a screenshot: gold
-   #fbac34 and navy #000066 were already identical here, and what differed was
-   the neutral scale — the shop is cool grey where this used to be warm sand.
-
-   web-admin and app/mobile now carry the same values.
-
-   VERIFY AGAINST THE SHOP'S OWN NAMED CLASSES, NOT A RAW HEX FREQUENCY COUNT.
-   This file originally read #858585 as "the shop's muted" from a
-   separator-free regex dump of the compiled CSS and, believing it failed AA,
-   darkened it to #5b5b5b under a "we had to fix their broken colour" story.
-   Neither part of that was true: their real .text-muted class resolves to
-   #555555, which already clears AA on its own (6.96:1 on --bg). Fixed to
-   #555555 below — verified this time against web-admin/src/styles/tokens.css,
-   which was corrected the same way after reading the shop's utility classes
-   by name (.text-danger, .bg-success, .text-charcoal…) rather than
-   ranking raw hex codes by frequency.
-
-   --amber REMOVED. It was #e8590c, read from a one-off arbitrary-value
-   utility (.bg-\[\#E8590C\]) with no semantic name anywhere in the shop's
-   CSS — not their amber (which is identical to --gold) and not anything.
-   Nothing in the portal used it.
-
-   --bg2 and --faint remain genuinely DERIVED: the shop has one grey tier
-   (muted) and no recessed-surface concept, so there is no equivalent to
-   check these against. Do not "correct" them to a shop value; there isn't
-   one. */
 :root {
+  /* AZM Part Time brand book v0.1 (§10, §11). Paper ground, Shift Navy for
+     headings and text, Graphite for secondary text, AZM Amber for the one
+     action that matters, Loom/Field Green for paid, Amber Deep for waiting.
+     Bright Loom Green and AZM Amber are fills only on light grounds: words in
+     those colours use --money-ink (Field Green) and --gold-ink (Amber Deep). */
   --gold: #fbac34;
-  --gold-soft: #fef3e2;
-  --gold-deep: #d88e1b;
-  /* Kept dark rather than taking the shop's #d88e1b: this is the ink for gold
-     on a light ground — pill labels, links — and #d88e1b is 2.4:1 on white. */
-  --gold-ink: #8a5a0f;
+  --gold-soft: #fcefd9;
+  --gold-deep: #e8901a; /* pressed amber */
+  --gold-ink: #a35f00; /* Amber Deep, 4.59:1 on Paper */
   --navy: #000066;
-  --rail: #0a1942;
+  --rail: #000066;
   --rail-text: #ffffff;
-  --rail-muted: #a1a5c4;
+  --rail-muted: #b4b7d3;
 
-  --money: #2fa152;
-  --money-ink: #1a6b2e;
-  --money-soft: #eafaf1;
-  --danger: #c0392b;
-  --danger-ink: #a6362c;
-  --danger-soft: #fdedec;
+  --money: #2fc27a; /* Loom Green: fill and icon only on light */
+  --money-ink: #0b7a47; /* Field Green, 4.95:1 on Paper */
+  --money-soft: #e2f2e9;
+  --danger: #b3261e;
+  --danger-ink: #b3261e;
+  --danger-soft: #fbeaea;
 
-  --bg: #f7f7f7;
-  --bg2: #ededed; /* derived: one step down from the ground, for bands and inputs */
+  --bg: #f7f5ef; /* Paper */
+  --bg2: #efece2;
   --surface: #ffffff;
-  --text: #2c2c2c;
-  /* THE BRAND IS TWO COLOURS. The identity sheet gives Deep Navy #000066 and
-     Sea Buckthorn #fbac34 and nothing else, so navy has to carry something —
-     it was decorating a focus ring while every heading on the site was grey.
-     Headings and links are navy; gold is the accent and the action. That is
-     also how the logo is built: a navy cart on a gold continent. */
+  --text: #14143a;
   --heading: #000066;
-  --muted: #555555; /* the shop's real .text-muted — 6.96:1 on --bg, 7.46:1 on --surface */
-  /* DERIVED: no lighter grey tier exists on the shop's site. A step below
-     --muted for placeholders and hints, clearing AA on both grounds:
-     4.97:1 on --bg, 5.33:1 on --surface. */
-  --faint: #6b6b6b;
-  --line: #e8e8e8;
-  --line-2: #d5d5d5;
+  --muted: #3b4257; /* Graphite, 9.16:1 on Paper */
+  --faint: #4a5068;
+  --line: #e4e0d3;
+  --line-2: #d5d0c0;
 
   --r: 16px;
-  --cut: 4px; /* the "Sunrise Cut": one sharp corner, top-right */
+  --cut: 16px; /* was the "Sunrise Cut" sharp corner; the brand uses even corners */
   --r-sm: 12px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* ONE FAMILY, TWO WEIGHTS, per the identity sheet: Raleway ExtraBold for
-     headings, Raleway Medium for body. The portal was on Bricolage Grotesque
-     and Inter, which app/mobile never was — its theme.ts has carried Raleway
-     and a note saying "per the brand spec" all along, so this is the portal
-     catching up rather than a new direction.
-
-     BOTH TOKENS ARE THE SAME FAMILY ON PURPOSE. The distinction the sheet
-     draws is weight, not face, so --display and --body differ only in how
-     heavily they are set. Keeping two variables anyway means a future
-     display face can be introduced in one place. */
-  --display: Raleway, ui-sans-serif, system-ui, sans-serif;
-  --body: Raleway, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Plus Jakarta Sans for everything a Partimer reads; JetBrains Mono for
+     references, IDs and codes. Raleway is the master brand's face and is not
+     used here (brand book §11). */
+  --display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -90,8 +50,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--body);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 400;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }

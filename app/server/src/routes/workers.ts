@@ -11,6 +11,8 @@ import { resolveUrl } from "../services/storage";
 import { buildProfile } from "../services/talentProfile";
 import { notifyWorker } from "../services/push";
 
+import { verificationOf } from "../services/kycRules";
+
 const router = Router();
 
 // Derived wallet for a worker (matches GET /me/wallet semantics).
@@ -45,6 +47,11 @@ router.get("/", requireAuth, requireRole("SUPER_ADMIN", "HR_ADMIN", "TASK_MANAGE
       email: w.email,
       tiers: tiersToArray(w.tiers),
       kycStatus: w.kycStatus,
+      kycSubmittedAt: w.kycSubmittedAt,
+      verification: verificationOf(w),
+      // Staff-only list: the reviewer checks these against the ID.
+      nin: w.nin,
+      dateOfBirth: w.dateOfBirth,
       completedCount: w.completedCount,
       rating: w.rating,
       standing: standings.get(w.id) ?? null,
@@ -106,10 +113,18 @@ router.post(
     }
     const worker = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!worker || worker.role !== "WORKER") return res.status(404).json({ error: "Worker not found" });
+    // Staff verify only once the Partimer has handed in the whole check
+    // (services/kycRules.ts): NIN, date of birth, ID, selfie, CV.
+    if (decision === "TIER_APPROVED" && !worker.kycSubmittedAt) {
+      return res.status(409).json({
+        error: "This Partimer hasn't finished their identity check yet. You can verify them once they have handed everything in.",
+      });
+    }
 
     const updated = await prisma.user.update({
       where: { id: worker.id },
-      data: { kycStatus: decision },
+      // A rejection sends them back to hand in again.
+      data: decision === "REJECTED" ? { kycStatus: decision, kycSubmittedAt: null } : { kycStatus: decision },
     });
     // The reviewer can type the ID number they checked, so a manual review
     // catches a second account on the same document as Smile ID would.

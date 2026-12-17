@@ -192,6 +192,7 @@ export interface Task {
   filledCount?: number
   applicantCount?: number
   requiresIdentityVerified?: boolean
+  trackRoute?: boolean
   /**
    * Denormalised one-line summary for cards. Display only - it is never used to
    * decide anything, because a stale string on a card is harmless and a wrong
@@ -365,6 +366,11 @@ export interface Worker {
   email: string
   tiers: Tier[]
   kycStatus: KycStatus
+  /** NOT_STARTED: the identity check isn't all handed in, so it can't be approved yet. */
+  verification?: 'NOT_STARTED' | 'IN_REVIEW' | 'VERIFIED' | 'NEEDS_FIX'
+  kycSubmittedAt?: string | null
+  nin?: string | null
+  dateOfBirth?: string | null
   completedCount: number
   rating?: number | null
   standing?: Standing | null
@@ -423,6 +429,15 @@ export interface DashboardStats {
   spendByCategory: SpendByCategory[]
   attention: { type: string; count: number; title: string; sub: string; to: string }[]
   partimersByState: { state: string; count: number }[]
+  /** Android app (APK) downloads from the website. Optional until the server with it is deployed. */
+  downloads?: {
+    total: number
+    /** One phone counted once a day. */
+    unique: number
+    thisMonth: number
+    last7Days: number
+    bySource: { source: string; count: number }[]
+  }
   tasksByState: { state: string; count: number }[]
   activity: DashboardActivity[]
 }
@@ -766,3 +781,27 @@ export interface AdminReferrals {
   referrals: AdminReferral[]
 }
 
+
+/** A recorded route (server/src/services/routeTrips.ts). */
+export interface RouteTrip {
+  id: string
+  taskId: string
+  workerId: string
+  startedAt: string
+  finishedAt: string | null
+  outcome: 'GOT_ALL' | 'GOT_SOME' | 'GOT_NONE' | null
+  outcomeNote: string | null
+  distanceM: number
+  pointCount: number
+  mockedCount: number
+  lastLat: number | null
+  lastLng: number | null
+  lastAt: string | null
+  minutes: number
+  live: boolean
+  jumps?: number
+  worker?: { id: string; name: string }
+  task?: { id: string; title: string; address?: string | null; lat?: number | null; lng?: number | null }
+  points?: { lat: number; lng: number; accuracyM: number | null; mocked: boolean; recordedAt: string }[]
+  stops?: { lat: number; lng: number; arrivedAt: string; leftAt: string; minutes: number }[]
+}

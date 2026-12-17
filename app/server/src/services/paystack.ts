@@ -78,7 +78,7 @@ export const paystack = {
       amount: input.amountNaira * 100,
       recipient: input.recipientCode,
       reference: input.reference,
-      reason: input.reason || "AfriZone PartTime payout",
+      reason: input.reason || "AZM Part Time payout",
     });
     return { status: data.status as string, transferCode: data.transfer_code as string };
   },

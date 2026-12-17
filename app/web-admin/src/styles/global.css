@@ -504,3 +504,11 @@ table.dt tbody tr:last-child td {
     transform: none;
   }
 }
+
+/* KYC review modal (pages/Workers.tsx): the identity details to check. */
+.kyc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #EDEDF8; }
+.kyc-facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kyc-facts span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5A5A72; }
+.kyc-facts b { font-size: 14px; color: #222; overflow-wrap: anywhere; }
+.kyc-wait { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: #FFF4E5; color: #8A4B00; font-size: 13px; }
+@media (max-width: 600px) { .kyc-facts { grid-template-columns: minmax(0, 1fr); } }

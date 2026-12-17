@@ -5,7 +5,8 @@ import { KycUploadStep } from '../../src/components/KycUpload';
 import { ObScreen, ObChip } from '../../src/onboarding/ObUI';
 import { obColors } from '../../src/onboarding/onboardingTheme';
 import { useOnboarding } from '../../src/onboarding/OnboardingContext';
-import { ID_TYPES, TIERS } from '../../src/lib/kyc';
+import { ID_TYPES, TIERS, STUDENT_PROOF } from '../../src/lib/kyc';
+import { IdentityFields, identityFieldsOk } from '../../src/components/IdentityFields';
 
 /**
  * Onboarding screen 07, "Upload your ID" - folding in what used to be
@@ -19,13 +20,19 @@ export default function IdUploadScreen() {
   const [idType, setIdType] = useState<string | null>(state.idType);
   const [idDocId, setIdDocId] = useState<string | null>(state.idDocId);
   const [docsDocId, setDocsDocId] = useState<string | null>(state.docsDocId);
+  const [cvDocId, setCvDocId] = useState<string | null>(state.cvDocId);
+  const [dob, setDob] = useState(state.dob);
+  const [nin, setNin] = useState(state.nin);
 
   const selectedTier = TIERS.find((t) => t.key === state.tier);
-  const canContinue = !!idDocId && !!idType && !!docsDocId;
+  // Everyone: date of birth, NIN, one ID, a CV. Students also prove enrolment.
+  const isStudent = state.tier === 'STUDENT';
+  const canContinue =
+    identityFieldsOk(dob, nin) && !!idDocId && !!idType && !!cvDocId && (!isStudent || !!docsDocId);
 
   function onContinue() {
     if (!canContinue) return;
-    update({ idType, idDocId, docsDocId });
+    update({ idType, idDocId, docsDocId, cvDocId, dob, nin });
     router.push('/(auth)/selfie');
   }
 
@@ -33,13 +40,15 @@ export default function IdUploadScreen() {
     <ObScreen
       onBack={() => router.back()}
       eyebrow="Identity · 2 of 3"
-      title="Upload your ID"
+      title="Prove who you are"
       primaryLabel="Continue"
       onPrimary={onContinue}
       primaryDisabled={!canContinue}
     >
+      <IdentityFields dob={dob} onDob={setDob} nin={nin} onNin={setNin} />
+
       <View style={{ gap: 8 }}>
-        <Text style={styles.label}>ID type</Text>
+        <Text style={styles.label}>Which ID are you uploading?</Text>
         <View style={styles.chipRow}>
           {ID_TYPES.map((t) => (
             <ObChip key={t.key} label={t.label} selected={idType === t.key} onPress={() => setIdType(t.key)} />
@@ -50,7 +59,7 @@ export default function IdUploadScreen() {
       <KycUploadStep
         icon="id"
         title="Your ID document"
-        sub="NIN slip, voter's card, or passport photo page. Make sure all four corners are visible and text is readable."
+        sub="NIN slip or card, voter's card, driver's licence or passport photo page. All four corners visible, text readable."
         docType="ID"
         docId={idDocId}
         onUploaded={setIdDocId}
@@ -58,8 +67,18 @@ export default function IdUploadScreen() {
 
       <KycUploadStep
         icon="id"
-        title={selectedTier ? `${selectedTier.key} documents` : 'Tier documents'}
-        sub={selectedTier?.docLabel ?? 'Supporting documents for your tier.'}
+        title="Your CV"
+        sub="Everyone needs one, even a short one: your name, contacts, school and any work you have done."
+        docType="CV"
+        allowPdf
+        docId={cvDocId}
+        onUploaded={setCvDocId}
+      />
+
+      <KycUploadStep
+        icon="id"
+        title={isStudent ? 'Proof that you are a student' : 'Anything else for your work (optional)'}
+        sub={isStudent ? STUDENT_PROOF : selectedTier?.docLabel ?? 'A certificate or anything that shows your experience.'}
         docType="DOCS"
         allowPdf
         docId={docsDocId}
@@ -70,6 +89,6 @@ export default function IdUploadScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 12, fontWeight: '700', color: obColors.textMut },
+  label: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

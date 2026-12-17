@@ -84,6 +84,6 @@ export default function TwoFactorScreen() {
 }
 
 const styles = StyleSheet.create({
-  footnote: { color: obColors.textMut, fontSize: 13, textAlign: 'center' },
-  footnoteLink: { color: obColors.goldDeep, fontWeight: '700' },
+  footnote: { color: obColors.textMut, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 13, textAlign: 'center' },
+  footnoteLink: { color: obColors.goldDeep, fontFamily: 'PlusJakartaSans_700Bold' },
 });

@@ -4,6 +4,7 @@
 // the API's origin, e.g. https://api.afrizoneparttime.com
 
 import type {
+  RouteTrip,
   AdminReferrals,
   TaskAttachment,
   Application,
@@ -247,6 +248,10 @@ export const api = {
 
   // Tasks
   tasks: (signal?: AbortSignal) => request<Task[]>('/tasks', { signal }),
+  /** Recorded routes (server/src/routes/routeTrips.ts); all of them, or one task's. */
+  routeTrips: (taskId?: string, signal?: AbortSignal) =>
+    request<RouteTrip[]>(`/route${taskId ? `?taskId=${encodeURIComponent(taskId)}` : ''}`, { signal }),
+  routeTrip: (id: string, signal?: AbortSignal) => request<RouteTrip>(`/route/${id}`, { signal }),
   createTask: (body: CreateTaskBody) =>
     request<Task>('/tasks', { method: 'POST', body }),
   updateTask: (id: string, body: CreateTaskBody) =>

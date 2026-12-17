@@ -395,6 +395,8 @@ interface FormState {
   crewMax: string
   deadline: string
   requiresIdentityVerified: boolean
+  /** Record the Partimer's route from Start task to Finish. */
+  trackRoute: boolean
   skillIds: string[]
   credentialTypeIds: string[]
   questions: TaskQuestion[]
@@ -433,6 +435,7 @@ const EMPTY_FORM: FormState = {
   // defaulting the column true would have silently gated every task already
   // live in the pilot with no admin having decided anything.
   requiresIdentityVerified: true,
+  trackRoute: false,
   skillIds: [],
   credentialTypeIds: [],
   questions: [],
@@ -462,6 +465,7 @@ function templatePayload(f: FormState): Partial<CreateTaskBody> {
     slots: Number(f.slots) || 1,
     crewMax: Number(f.crewMax) || 0,
     requiresIdentityVerified: f.requiresIdentityVerified,
+    trackRoute: f.trackRoute,
     skillIds: f.skillIds,
     credentialTypeIds: f.credentialTypeIds,
     questions: f.questions,
@@ -495,6 +499,7 @@ function formFromTemplate(t: TaskTemplate): FormState {
     slots: str(p.slots) || '1',
     crewMax: p.crewMax ? String(p.crewMax) : '',
     requiresIdentityVerified: p.requiresIdentityVerified !== false,
+    trackRoute: p.trackRoute === true,
     skillIds: Array.isArray(p.skillIds) ? p.skillIds : [],
     credentialTypeIds: Array.isArray(p.credentialTypeIds) ? p.credentialTypeIds : [],
     questions: Array.isArray(p.questions) ? p.questions : [],
@@ -635,6 +640,7 @@ function NewTaskModal({
       crewMax: form.payModel === 'FIXED' ? Number(form.crewMax) || 0 : 0,
       deadline: form.deadline || new Date().toISOString(),
       requiresIdentityVerified: form.requiresIdentityVerified,
+      trackRoute: form.trackRoute,
       skillIds: form.skillIds,
       credentialTypeIds: form.credentialTypeIds,
       questions: form.questions.map((q) => ({
@@ -1098,6 +1104,23 @@ function NewTaskModal({
                     checked={form.requiresIdentityVerified}
                     onChange={(v) => set('requiresIdentityVerified', v)}
                     label="Require confirmed ID"
+                  />
+                </div>
+              </div>
+
+              <div className="reqblock">
+                <div className="reqhead">
+                  <div>
+                    <b>Track route</b>
+                    <span>
+                      Records where the Partimer goes from Start task until they tap Finish,
+                      and nothing outside that. You can watch it live and replay it later.
+                    </span>
+                  </div>
+                  <Switch
+                    checked={form.trackRoute}
+                    onChange={(v) => set('trackRoute', v)}
+                    label="Track route"
                   />
                 </div>
               </div>

@@ -28,13 +28,24 @@ export function MoneyText({
   const prefix = signed === 'in' ? '+' : signed === 'out' ? '−' : '';
   return (
     <Text
-      style={[styles.money, { fontSize: size, color, fontWeight: weight }, style]}
+      style={[styles.money, { fontFamily: faceFor(weight), fontSize: size, color }, style]}
       accessibilityRole="text"
     >
       {prefix}
       {formatNaira(amount)}
     </Text>
   );
+}
+
+/** Static Plus Jakarta Sans face for a weight: custom fonts ship one file per
+ * weight, so `fontWeight` alone does not pick the face on Android. */
+function faceFor(w: TextStyle['fontWeight']): string {
+  const n = w === 'bold' ? 700 : w === 'normal' || w == null ? 400 : Number(w) || 400;
+  if (n >= 800) return 'PlusJakartaSans_800ExtraBold';
+  if (n >= 700) return 'PlusJakartaSans_700Bold';
+  if (n >= 600) return 'PlusJakartaSans_600SemiBold';
+  if (n >= 500) return 'PlusJakartaSans_500Medium';
+  return 'PlusJakartaSans_400Regular';
 }
 
 const styles = StyleSheet.create({

@@ -21,6 +21,8 @@ import reportsRouter from "./routes/reports";
 import settingsRouter from "./routes/settings";
 import referenceRouter from "./routes/places";
 import meRouter from "./routes/me";
+import routeTripsRouter from "./routes/routeTrips";
+import { purgeOldRoutePoints } from "./services/routeTrips";
 import clockRouter from "./routes/clock";
 import walletRouter from "./routes/wallet";
 import contractsRouter from "./routes/contracts";
@@ -28,6 +30,7 @@ import disputesRouter, { adminRouter as adminDisputesRouter } from "./routes/dis
 import martRouter, { adminRouter as adminMartRouter } from "./routes/martIntegration";
 import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
+import { handleAndroidDownload } from "./routes/appDownload";
 import kycDocumentsRouter, { handleKycUpload, handleKycFileGet } from "./routes/kycDocuments";
 import meTalentRouter from "./routes/meTalent";
 import meProfileRouter from "./routes/meProfile";
@@ -239,6 +242,7 @@ app.use("/api/public/profiles", publicProfilesRouter);
 // GET only here - POST is intercepted before Express, see the fetch handler below.
 app.use("/api/me/kyc/documents", kycDocumentsRouter);
 app.use("/api/clock", clockRouter);
+app.use("/api/route", routeTripsRouter);
 app.use("/api/wallet", walletRouter);
 app.use("/api/contracts", contractsRouter);
 // AfriZoneMart tells us what happened; we decide what work it creates.
@@ -301,6 +305,10 @@ export default {
     if (evidenceFile) {
       return handleEvidenceFileGet(request, evidenceFile[1]);
     }
+    // The Android app from the website, counted per download. See routes/appDownload.ts.
+    if (url.pathname === "/download/android" || url.pathname === "/api/download/android") {
+      return handleAndroidDownload(request, (p) => ctx.waitUntil(p));
+    }
     if (url.pathname === "/api/me/kyc/documents" && request.method === "POST") {
       return handleKycUpload(request);
     }
@@ -349,6 +357,15 @@ export default {
               if (r.paid || r.failed) console.log(`[payouts] checked ${r.checked}, paid ${r.paid}, failed ${r.failed}`);
             })
             .catch((e) => console.error(`[payouts] FAILED: ${e instanceof Error ? e.message : String(e)}`))
+        );
+      }
+      // Route points are kept 90 days (services/routeTrips.ts), cleared daily at 03:00 UTC.
+      const at = new Date(controller.scheduledTime);
+      if (at.getUTCHours() === 3 && at.getUTCMinutes() === 0) {
+        ctx.waitUntil(
+          purgeOldRoutePoints(cronPrisma as any)
+            .then((n) => n && console.log(`[route] deleted ${n} old route points`))
+            .catch((e) => console.error(`[route] purge FAILED: ${e instanceof Error ? e.message : String(e)}`))
         );
       }
     }

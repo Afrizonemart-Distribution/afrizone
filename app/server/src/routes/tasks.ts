@@ -288,6 +288,7 @@ router.post("/", requireAuth, requireRole("SUPER_ADMIN", "TASK_MANAGER"), async 
         deadline: b.deadline ? new Date(b.deadline) : new Date(),
         createdById: req.user!.id,
         requiresIdentityVerified: b.requiresIdentityVerified === true,
+        trackRoute: b.trackRoute === true,
       },
     });
 
@@ -531,6 +532,7 @@ router.patch("/:id", requireAuth, requireRole("SUPER_ADMIN", "TASK_MANAGER"), as
   if (b.requiresIdentityVerified !== undefined) {
     data.requiresIdentityVerified = b.requiresIdentityVerified === true;
   }
+  if (b.trackRoute !== undefined) data.trackRoute = b.trackRoute === true;
   if (b.questions !== undefined) {
     // Editing questions after people applied is allowed: each application
     // keeps the wording it was answered against (services/taskQuestions.ts).

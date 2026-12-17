@@ -68,11 +68,11 @@ p{margin:0;text-wrap:pretty}
 .nav{position:sticky;top:0;z-index:30;background:var(--navbg);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .3s}
 .nav.scrolled{border-bottom-color:var(--line)}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:72px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
-.brand svg{width:34px;height:34px;flex:none}
-.word{display:flex;align-items:baseline;gap:6px;color:var(--navy);line-height:1}
-.word b{font-weight:800;font-size:13px;letter-spacing:.04em}
-.word span{font-weight:700;font-size:22px;letter-spacing:-.03em}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;flex:none}
+.brand svg{width:23px;height:27px;flex:none}
+/* Lockup (book §08): symbol = wordmark height + 1.5%, gap = symbol radius. */
+.wm{display:inline-block;height:26px;aspect-ratio:1200/195;background:var(--navy);-webkit-mask:url(/brand/wordmark-mask.png) center/contain no-repeat;mask:url(/brand/wordmark-mask.png) center/contain no-repeat}
+/* The wordmark is the drawn artwork (brand book §06): never typed. */
 .links{display:flex;gap:26px;margin-left:auto;font-size:15px;font-weight:600;color:var(--mut)}
 .links a{text-decoration:none;padding:10px 0}
 .links a:hover{color:var(--navy)}
@@ -96,7 +96,7 @@ p{margin:0;text-wrap:pretty}
   .nav .get{margin-left:auto;min-height:44px;padding:0 18px}
   .menu{display:block}
 }
-@media (max-width:360px){.word span{font-size:19px}.nav .get{padding:0 14px;font-size:14px}}
+@media (max-width:360px){.wm{height:21px}.nav .get{padding:0 14px;font-size:14px}}
 
 /* Hero */
 .hero{padding-top:clamp(28px,6vw,72px);padding-bottom:clamp(48px,8vw,110px);overflow:hidden}
@@ -117,6 +117,8 @@ p{margin:0;text-wrap:pretty}
 .store.soon{cursor:default;opacity:.92}
 .store.soon:hover{transform:none}
 @media (prefers-color-scheme:dark){.hero .store{background:#F7F5EF;color:#0F1035}}
+.apk-note{font-size:15px;color:var(--mut);margin-top:14px;max-width:44ch;line-height:1.5}
+.apk-note b{color:var(--ink)}
 .or{font-size:15px;color:var(--mut);margin-top:18px}
 .or a{color:var(--navy);font-weight:700;text-underline-offset:3px}
 .trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:30px;font-size:14px;color:var(--mut);font-weight:600;padding:0;list-style:none}
@@ -261,7 +263,6 @@ p{margin:0;text-wrap:pretty}
 .cta .store{background:#000066;color:#fff}
 .bigqr{justify-self:end;background:#fff;border-radius:28px;padding:18px;text-align:center;font-weight:700;color:#000066;box-shadow:0 30px 60px -30px rgba(0,0,60,.5);position:relative}
 .bigqr .code{width:168px;height:168px;margin-bottom:10px;padding:4px}
-.cta .mark{position:absolute;right:-70px;top:-90px;width:300px;height:354px;opacity:.16;pointer-events:none}
 @media (max-width:760px){.cta{grid-template-columns:minmax(0,1fr)}.bigqr{justify-self:start}}
 
 /* Footer */
@@ -344,8 +345,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:24px 48px;justify-content:space-bet
   .cta .stores{grid-template-columns:minmax(0,1fr)}
   .cta .store{justify-content:flex-start}
   .bigqr{display:none}
-  .cta .mark{width:220px;height:260px;right:-60px;top:-70px}
-
+  
   .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;width:100%}
   .legal{flex-direction:column}
 

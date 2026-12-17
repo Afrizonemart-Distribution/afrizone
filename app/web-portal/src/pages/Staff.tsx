@@ -78,7 +78,7 @@ export default function StaffWorkspace() {
     <div className="sh">
       <header className="sh-top">
         <Link className="sh-brand" to="/">
-          <Logo size={30} />
+          <Logo size={22} />
         </Link>
         {me && (
           <div className="sh-who">

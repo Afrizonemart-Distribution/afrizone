@@ -70,12 +70,15 @@ export default function HomeScreen() {
 
   const firstName = user?.name?.split(' ')[0] ?? 'there';
   const wallet = walletQ.data ?? { pending: 0, available: 0, withdrawn: 0 };
+  // From the server (services/kycRules.ts). An older server sends no
+  // `verification`, so fall back to reading kycStatus the old way.
   const kycStatus = user?.kycStatus;
-  const kycRejected = kycStatus === 'REJECTED';
-  const kycInReview = kycStatus === 'PENDING' || kycStatus === 'VERIFIED';
-  const kycIncomplete = user
-    ? kycStatus !== 'TIER_APPROVED' && !kycRejected && !kycInReview
-    : false;
+  const verification =
+    user?.verification ??
+    (kycStatus === 'REJECTED' ? 'NEEDS_FIX' : kycStatus === 'TIER_APPROVED' ? 'VERIFIED' : 'IN_REVIEW');
+  const kycRejected = verification === 'NEEDS_FIX';
+  const kycInReview = verification === 'IN_REVIEW' || kycStatus === 'VERIFIED';
+  const kycIncomplete = !!user && verification === 'NOT_STARTED';
 
   const filtersActive =
     q.trim() !== '' || payFilter !== '' || locFilter !== '' || tierFilter.length > 0 || categoryFilter !== '';
@@ -250,7 +253,7 @@ export default function HomeScreen() {
 
         <View style={styles.kpiRow}>
           <AppKpiCard icon="wallet" iconColor={obColors.navy} iconBg={obColors.sand} label="Available balance" value={wallet.available} money />
-          <AppKpiCard icon="star" iconColor={obColors.goldDeep} iconBg={obColors.roleSelectedBg} label="Your rating" value={user?.rating ?? 0} decimals={1} />
+          <AppKpiCard icon="star" iconColor={obColors.amberInk} iconBg={obColors.roleSelectedBg} label="Your rating" value={user?.rating ?? 0} decimals={1} />
         </View>
         <View style={styles.kpiRow}>
           <AppKpiCard icon="clock" iconColor={obColors.violet} iconBg={obColors.violetBg} label="Pending" value={wallet.pending} money />
@@ -267,7 +270,7 @@ export default function HomeScreen() {
           </View>
         ) : kycIncomplete ? (
           <View style={{ marginBottom: 16 }}>
-            <AppBanner icon="shield" title="Finish verifying your ID" message="Unlocks higher-paying tasks near you" onPress={() => router.push('/(auth)/kyc')} />
+            <AppBanner icon="shield" title="Your account is not verified" message="Add your NIN, ID, a selfie and your CV to start taking paid tasks." onPress={() => router.push('/(auth)/kyc')} />
           </View>
         ) : null}
 
@@ -401,8 +404,8 @@ function SheetGroup({ label, children }: { label: string; children: React.ReactN
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: obColors.bg },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
-  eyebrow: { fontSize: 12.5, color: obColors.textMut, fontWeight: '600' },
-  greetingName: { fontSize: 21, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy, marginTop: 2 },
+  eyebrow: { fontSize: 13, color: obColors.textMut, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  greetingName: { fontSize: 21, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy, marginTop: 2 },
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   stack: { gap: 10, marginBottom: 20 },
   activeChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -4, marginBottom: 18 },
@@ -415,9 +418,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  activeChipText: { color: obColors.goldDeep, fontSize: 12, fontWeight: '700' },
+  activeChipText: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
   clearChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: obColors.line },
-  clearChipText: { color: obColors.textMut, fontSize: 12, fontWeight: '600' },
+  clearChipText: { color: obColors.textMut, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
 });
 
 const sheetStyles = StyleSheet.create({
@@ -431,17 +434,16 @@ const sheetStyles = StyleSheet.create({
   },
   grabber: { width: 36, height: 4, backgroundColor: obColors.line, borderRadius: 4, alignSelf: 'center', marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  title: { fontSize: 16, fontFamily: 'Raleway_800ExtraBold', color: obColors.navy },
-  clearLink: { color: obColors.goldDeep, fontSize: 13, fontWeight: '700' },
-  groupLabel: { fontSize: 11.5, fontWeight: '700', color: obColors.textMut, marginLeft: 2 },
+  title: { fontSize: 16, fontFamily: 'PlusJakartaSans_800ExtraBold', color: obColors.navy },
+  clearLink: { color: obColors.goldDeep, fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold' },
+  groupLabel: { fontSize: 13, fontFamily: 'PlusJakartaSans_700Bold', color: obColors.textMut, marginLeft: 2 },
   primaryBtn: {
     minHeight: 50,
     borderRadius: obRadii.btn,
-    borderTopRightRadius: obRadii.btnCut,
     backgroundColor: obColors.gold,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
-  primaryBtnText: { fontFamily: 'Raleway_800ExtraBold', fontSize: 14, color: obColors.navyPress },
+  primaryBtnText: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 16, color: obColors.navyPress },
 });

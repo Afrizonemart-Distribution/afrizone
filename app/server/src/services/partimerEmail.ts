@@ -15,6 +15,8 @@ import { prisma } from "../prisma";
 import { email, isRealEmail } from "./email";
 
 const PORTAL = "https://portal.parttime.afrizonemart.com";
+/** The reversed lockup, served by the landing site (app/web-landing/brand). */
+const LOCKUP = "https://parttime.afrizonemart.com/brand/lockup-reversed@2x.png";
 const TIMEOUT_MS = 6000;
 
 export interface PartimerEmail {
@@ -29,19 +31,23 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 export function renderPartimerEmail(name: string, m: PartimerEmail): { text: string; html: string } {
   const first = (name || "there").split(" ")[0];
-  const cta = m.cta ?? { label: "Open AfriZone Part Time", url: PORTAL };
-  const text = [`Hi ${first},`, "", ...m.paragraphs.flatMap((p) => [p, ""]), `${cta.label}: ${cta.url}`, "", "AfriZone Part Time"].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#f6f4ef;font-family:Raleway,Arial,sans-serif;color:#1d1d3a">
+  const cta = m.cta ?? { label: "Open AZM Part Time", url: PORTAL };
+  const text = [`Hi ${first},`, "", ...m.paragraphs.flatMap((p) => [p, ""]), `${cta.label}: ${cta.url}`, "", "AZM Part Time · an AfriZoneMart service"].join("\n");
+  // Brand book v0.1: Paper ground, Shift Navy header carrying the reversed
+  // lockup (§19 "the header uses the reversed lockup"), Plus Jakarta Sans with
+  // safe fallbacks, 16px body (§11), Graphite for the footer, and the
+  // endorsement line in Raleway, the master brand's face (§08).
+  const html = `<!doctype html><html><body style="margin:0;background:#F7F5EF;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#14143A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#000066;padding:18px 24px;color:#FBAC34;font-weight:700;font-size:16px">AfriZone Part Time</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="background:#000066;padding:20px 24px"><img src="${LOCKUP}" height="24" alt="AZM Part Time" style="display:block;height:24px;width:auto;border:0;color:#F7F5EF;font-weight:700;font-size:16px"></td></tr>
 <tr><td style="padding:24px">
-<h1 style="font-size:20px;margin:0 0 14px;color:#000066">${esc(m.heading)}</h1>
-<p style="margin:0 0 12px;font-size:15px;line-height:1.5">Hi ${esc(first)},</p>
-${m.paragraphs.map((p) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(p)}</p>`).join("\n")}
-<p style="margin:20px 0 4px"><a href="${esc(cta.url)}" style="display:inline-block;background:#FBAC34;color:#000066;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px">${esc(cta.label)}</a></p>
+<h1 style="font-size:22px;margin:0 0 14px;color:#000066">${esc(m.heading)}</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.5">Hi ${esc(first)},</p>
+${m.paragraphs.map((p) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5">${esc(p)}</p>`).join("\n")}
+<p style="margin:20px 0 4px"><a href="${esc(cta.url)}" style="display:inline-block;background:#FBAC34;color:#000066;text-decoration:none;font-weight:700;font-size:16px;padding:13px 20px;border-radius:16px">${esc(cta.label)}</a></p>
 </td></tr>
-<tr><td style="padding:14px 24px;font-size:12px;color:#6b6b80;border-top:1px solid #eee">You are getting this because you have an AfriZone Part Time account. Need help? Use Support in the app.</td></tr>
+<tr><td style="padding:16px 24px;font-size:13px;line-height:1.5;color:#3B4257;border-top:1px solid #E4E0D3">You are getting this because you have an AZM Part Time account. Need help? Use Support in the app.<br><span style="font-family:Raleway,Arial,sans-serif;font-weight:600">AZM Part Time · an AfriZoneMart service</span></td></tr>
 </table></td></tr></table></body></html>`;
   return { text, html };
 }
@@ -80,8 +86,8 @@ export async function sendWelcomeIfDue(userId: string): Promise<void> {
     });
     if (claimed.count === 0) return;
     const went = await emailPartimer(userId, {
-      subject: "Welcome to AfriZone Part Time",
-      heading: "Welcome to AfriZone Part Time",
+      subject: "Welcome to AZM Part Time",
+      heading: "Welcome to AZM Part Time",
       paragraphs: [
         "Your account is set up. Here is how it works from here.",
         "1. Verify your identity in the app. A person checks it, usually within a working day.",
@@ -113,7 +119,7 @@ export const partimerEmails = {
     subject: `${naira(net)} added to your wallet`,
     heading: "Payment released 💰",
     paragraphs: [
-      `${naira(net)} has been added to your AfriZone Part Time wallet${taskTitle ? ` for "${taskTitle}"` : ""}, after withholding tax.`,
+      `${naira(net)} has been added to your AZM Part Time wallet${taskTitle ? ` for "${taskTitle}"` : ""}, after withholding tax.`,
       "You can withdraw it to your bank account from the Wallet tab.",
     ],
   }),

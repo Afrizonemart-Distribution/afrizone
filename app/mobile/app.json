@@ -1,28 +1,43 @@
 {
   "expo": {
-    "name": "AfriZone PartTime",
+    "name": "AZM Part Time",
     "slug": "afrizone-part-time",
-    "owner": "afrizone",
+    "owner": "azm-team",
     "scheme": "afrizone",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F7F7F7",
+    "backgroundColor": "#F7F5EF",
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "work.afrizone.parttime"
+      "bundleIdentifier": "work.afrizone.parttime",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
     },
     "android": {
       "package": "work.afrizone.parttime",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000066"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",
+      "favicon": "./assets/favicon.png",
       "output": "single"
     },
     "plugins": [
@@ -32,15 +47,17 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AfriZone PartTime uses your location to check you in on site and to show where your proof-of-work photos were taken.",
-          "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
+          "locationWhenInUsePermission": "AZM Part Time uses your location to check you in on site, to show where your proof-of-work photos were taken, and to record your route during tasks that ask for it.",
+          "locationAlwaysAndWhenInUsePermission": "On tasks that record a route, AZM Part Time records where you go from Start task until you tap Finish, even with your phone locked. Nothing is recorded outside a task.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo-mark-reversed.png",
+          "image": "./assets/splash-mark.png",
+          "imageWidth": 120,
           "backgroundColor": "#000066",
           "resizeMode": "contain"
         }
@@ -51,7 +68,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "107eeac3-119c-4eba-ab6c-134a5b6c5e4c"
+        "projectId": "4dce19f8-74cf-4920-9ac2-1ae5f17d4601"
       },
       "googleWebClientId": "",
       "googleIosClientId": "",

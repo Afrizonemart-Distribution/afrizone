@@ -23,6 +23,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/tasks', label: 'Tasks', icon: 'tasks' },
       { to: '/applications', label: 'Applications', icon: 'file' },
       { to: '/timesheets', label: 'Timesheets', icon: 'clock' },
+      { to: '/routes', label: 'Routes', icon: 'pin' },
       { to: '/payments', label: 'Payments', icon: 'card' },
       { to: '/withdrawals', label: 'Withdrawals', icon: 'lock' },
       { to: '/disputes', label: 'Disputes', icon: 'alert' },
@@ -62,7 +63,7 @@ export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigat
   return (
     <aside className={`side ${open ? 'open' : ''}`}>
       <div className="brand">
-        <Logo size={38} tone="dark" tagline overlap />
+        <Logo size={22} ground="dark" />
       </div>
 
       <nav aria-label="Primary">
