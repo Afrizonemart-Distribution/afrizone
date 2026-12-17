@@ -353,6 +353,15 @@ export const api = {
     });
   },
 
+  /** POST /api/auth/password/reset {email, code, password}: a Partimer's 6-digit code from the email. */
+  passwordResetWithCode(email: string, code: string, password: string): Promise<PasswordResetResponse> {
+    return request<PasswordResetResponse>('/auth/password/reset', {
+      method: 'POST',
+      body: { email, code, password },
+      auth: false,
+    });
+  },
+
   /** POST /api/auth/password/reset: set a new password from a reset token. */
   passwordReset(token: string, password: string): Promise<PasswordResetResponse> {
     return request<PasswordResetResponse>('/auth/password/reset', {

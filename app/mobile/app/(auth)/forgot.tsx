@@ -7,15 +7,12 @@ import { useAuth } from '../../src/auth/AuthContext';
 const emailValid = (e: string) => /^\S+@\S+\.\S+$/.test(e.trim());
 
 /**
- * Forgot password. Enter an email → neutral confirmation (no account
- * enumeration). In sim/dev a `devToken` is returned; we surface it with a
- * link to the reset screen so the flow is testable end-to-end.
+ * Forgot password. A Partimer gets a 6-digit code by email and goes straight
+ * to the reset screen to type it with the new password (server:
+ * routes/verifyContact.ts sendResetCode). Staff get a link to the admin
+ * console instead, so for them this only confirms the email went.
  *
- * Field stays "Email", not the reference's "Phone number": the real
- * password-reset endpoint (POST /api/auth/password/forgot) takes an email
- * and issues a reset token, not an OTP to a phone - relabeling the field
- * without changing what it actually does would just be a broken form with a
- * matching coat of paint.
+ * The answer is the same whether or not the email has an account.
  */
 export default function ForgotScreen() {
   const router = useRouter();
@@ -23,8 +20,7 @@ export default function ForgotScreen() {
 
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [devToken, setDevToken] = useState<string | null>(null);
+  const [staffSent, setStaffSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit() {
@@ -33,10 +29,14 @@ export default function ForgotScreen() {
     setError(null);
     try {
       const res = await passwordForgot(email);
-      setSent(true);
-      setDevToken(res.devToken ?? null);
+      if (res.method !== 'link') {
+        // Unknown emails land here too, so nobody can tell which emails have accounts.
+        router.replace({ pathname: '/(auth)/reset', params: { email: email.trim(), devCode: res.devCode ?? '' } });
+      } else {
+        setStaffSent(true);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send a reset link.');
+      setError(e instanceof Error ? e.message : 'Could not send a reset code.');
     } finally {
       setBusy(false);
     }
@@ -45,25 +45,24 @@ export default function ForgotScreen() {
   return (
     <ObScreen
       onBack={() => router.back()}
-      title="Forgot Password"
-      subtitle="Enter the email on your account and we'll send you a link to reset your password."
-      primaryLabel="Send"
+      title="Forgot password"
+      subtitle="Enter the email on your account. We'll send you a 6-digit code to set a new password."
+      primaryLabel="Send code"
       onPrimary={onSubmit}
       primaryDisabled={!emailValid(email) || busy}
       primaryLoading={busy}
     >
       {error ? <Banner tone="danger" icon="alert" title="Couldn't continue" message={error} /> : null}
-      {devToken ? <Banner tone="indigo" icon="key" title="Dev / sim mode" message={`Reset token: ${devToken}`} /> : null}
 
       <ObField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" autoFocus onSubmitEditing={onSubmit} returnKeyType="go" />
 
       <ObSuccessModal
-        visible={sent}
+        visible={staffSent}
         title="Check your email"
-        message="If an account exists for that email, we've sent a password reset link."
-        actionLabel="Enter reset token"
-        onAction={() => router.replace({ pathname: '/(auth)/reset', params: { token: devToken ?? '' } })}
-        onClose={() => setSent(false)}
+        message="This is a staff account, so we've emailed a link. Open it to reset your password on the admin console."
+        actionLabel="Back to sign in"
+        onAction={() => router.replace('/(auth)/login')}
+        onClose={() => setStaffSent(false)}
       />
     </ObScreen>
   );
