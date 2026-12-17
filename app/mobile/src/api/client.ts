@@ -219,6 +219,16 @@ export const api = {
     return request<{ verified: true; phoneLast4: string }>('/me/phone/verify', { method: 'POST', body: { phone, code } });
   },
 
+  /** POST /api/me/kyc/identity: save the NIN and date of birth on their own. */
+  saveKycIdentity(input: { nin: string; dateOfBirth: string; state?: string }) {
+    return request<User>('/me/kyc/identity', { method: 'POST', body: input });
+  },
+
+  /** POST /api/me/kyc/id-type: which ID the uploaded photo shows. */
+  saveKycIdType(idType: string) {
+    return request<User>('/me/kyc/id-type', { method: 'POST', body: { idType } });
+  },
+
   /** GET /api/me/verification: the green / red checklist. */
   getVerification(signal?: AbortSignal) {
     return request<VerificationChecklist>('/me/verification', { signal });

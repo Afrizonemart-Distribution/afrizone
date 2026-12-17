@@ -231,6 +231,7 @@ export default function RootLayout() {
               <Stack.Screen name="payment/[id]" options={{ presentation: 'card' }} />
               <Stack.Screen name="verification" options={{ presentation: 'card' }} />
               <Stack.Screen name="verify-phone" options={{ presentation: 'card' }} />
+              <Stack.Screen name="kyc/[part]" options={{ presentation: 'card' }} />
               <Stack.Screen name="task-chat/[id]" options={{ presentation: 'card' }} />
             </Stack>
           </AuthGate>

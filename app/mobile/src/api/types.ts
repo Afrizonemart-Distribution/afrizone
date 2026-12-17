@@ -807,7 +807,7 @@ export interface RegisterResult {
 export type CheckState = 'verified' | 'in_review' | 'added' | 'not_verified' | 'needs_fix';
 
 export interface VerificationItem {
-  key: 'email' | 'phone' | 'nin' | 'id' | 'selfie' | 'cv';
+  key: 'email' | 'phone' | 'nin' | 'id' | 'selfie' | 'cv' | 'student';
   label: string;
   detail: string;
   state: CheckState;
@@ -818,6 +818,9 @@ export interface VerificationChecklist {
   note: string | null;
   items: VerificationItem[];
   allVerified: boolean;
+  /** Everything is in and nothing is waiting on staff: show Send for checking. */
+  canSubmit: boolean;
+  doneCount: number;
 }
 
 /* ===== Task chat (server: services/taskChat.ts) ===== */

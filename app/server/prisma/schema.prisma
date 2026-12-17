@@ -77,6 +77,8 @@ model User {
   // when everything is in; null means "not verified" and staff cannot approve.
   dateOfBirth       DateTime?
   nin               String? // 11 digits. Staff only: never sent to the app in full.
+  /// Which ID the photo shows (services/smileIdentity.ts NG_ID_TYPES), saved with the photo.
+  idType            String?
   kycSubmittedAt    DateTime?
   location          String?
   /// Where the Partimer lives: ISO country code and state (services/places.ts).
