@@ -8,6 +8,7 @@ import { AppBackHeader, AppMetaItem, AppPrimaryButton, AppLoadingCards, AppError
 import { categoryIcon } from '../../src/appui/AppTaskCard';
 import { Icon } from '../../src/components/Icon';
 import { RequirementsCard } from '../../src/components/RequirementsCard';
+import { TaskChatButton } from '../../src/components/TaskChatButton';
 import { Banner } from '../../src/components/Feedback';
 import { obColors, obRadii } from '../../src/onboarding/onboardingTheme';
 import { api, ApiError } from '../../src/api/client';
@@ -104,6 +105,9 @@ export default function TaskDetailScreen() {
 
             <Text style={styles.section}>About this task</Text>
             <Text style={styles.desc}>{t.description}</Text>
+
+            {/* Only shows for the Partimer working on this task. */}
+            <TaskChatButton taskId={t.id} title={t.title} />
 
             <RequirementsCard requirements={t.requirements} eligibility={eligibility} />
           </>

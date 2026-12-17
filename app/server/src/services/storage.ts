@@ -95,6 +95,21 @@ export async function deleteTaskFile(key: string): Promise<void> {
   await env.BUCKET.delete(`${TASK_FILE_PREFIX}${key}`);
 }
 
+// ── Task chat photos (routes/taskChat.ts) ──
+const CHAT_PREFIX = "chat/";
+
+export async function putChatPhoto(key: string, bytes: ArrayBuffer | Uint8Array, contentType: string): Promise<void> {
+  await env.BUCKET.put(`${CHAT_PREFIX}${key}`, bytes, { httpMetadata: { contentType } });
+}
+
+export async function getChatPhotoStream(
+  key: string
+): Promise<{ body: ReadableStream; contentType: string | undefined } | null> {
+  const obj = await env.BUCKET.get(`${CHAT_PREFIX}${key}`);
+  if (!obj) return null;
+  return { body: obj.body, contentType: obj.httpMetadata?.contentType };
+}
+
 /** Relative URL the API's own authenticated route serves this file at. */
 export function resolveUrl(filename: string): string {
   return `/api/me/kyc/documents/file/${filename}`;

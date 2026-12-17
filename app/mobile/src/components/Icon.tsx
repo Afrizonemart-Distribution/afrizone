@@ -45,7 +45,9 @@ export type IconName =
   | 'cart'
   | 'eye'
   | 'eye-off'
-  | 'edit';
+  | 'edit'
+  | 'message'
+  | 'send';
 
 interface IconProps {
   name: IconName;
@@ -250,6 +252,10 @@ function renderGlyph(
       return <Path d="M7 5l12 7-12 7Z" {...c} />;
     case 'stop':
       return <Rect x="6" y="6" width="12" height="12" rx="2" {...c} />;
+    case 'message':
+      return <Path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" {...c} />;
+    case 'send':
+      return <Path d="M4 12 20 4l-6 16-3-7-7-1z" {...c} />;
     case 'mail':
       return (
         <>
