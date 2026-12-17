@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { SELF, env } from "cloudflare:test";
 import { prisma } from "../src/prisma";
-import { APK_KEY, downloadSource, isCountedRequest } from "../src/routes/appDownload";
+import { APK_KEY, LATEST_KEY, downloadSource, isCountedRequest, parseLatest } from "../src/routes/appDownload";
 
 const PHONE = "Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
 const APK = new Uint8Array(1000).map((_, i) => i % 251);
@@ -85,5 +85,41 @@ describe("download counting rules", () => {
     expect(isCountedRequest("GET", null, "")).toBe(false);
     expect(isCountedRequest("GET", null, "TelegramBot (like TwitterBot)")).toBe(false);
     expect(isCountedRequest("GET", null, "facebookexternalhit/1.1")).toBe(false);
+  });
+});
+
+describe("newest Android build for the in-app update prompt", () => {
+  const bucket = () => (env as unknown as { RELEASES: R2Bucket }).RELEASES;
+
+  it("answers 404 before any release note exists", async () => {
+    await bucket().delete(LATEST_KEY);
+    const res = await SELF.fetch("http://local.test/api/app/android");
+    expect(res.status).toBe(404);
+  });
+
+  it("returns the release with a counted download link", async () => {
+    await bucket().put(
+      LATEST_KEY,
+      JSON.stringify({ versionCode: 5, versionName: "1.0.3", minVersionCode: 3, notes: "Faster sign-in." })
+    );
+    const res = await SELF.fetch("http://local.test/api/app/android");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      versionCode: 5,
+      versionName: "1.0.3",
+      minVersionCode: 3,
+      notes: "Faster sign-in.",
+      url: "https://api.parttime.afrizonemart.com/download/android?src=update",
+    });
+  });
+
+  it("never asks for a minimum above the newest build, and rejects a broken note", () => {
+    expect(parseLatest({ versionCode: 4, minVersionCode: 9 })?.minVersionCode).toBe(4);
+    expect(parseLatest({ versionCode: "x" })).toBeNull();
+    expect(parseLatest(null)).toBeNull();
+  });
+
+  it("counts a download from the update prompt as 'update'", () => {
+    expect(downloadSource("update")).toBe("update");
   });
 });

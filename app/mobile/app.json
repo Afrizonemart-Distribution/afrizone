@@ -75,6 +75,14 @@
       "googleAndroidClientId": "",
       "googleExpoClientId": "",
       "router": {}
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4dce19f8-74cf-4920-9ac2-1ae5f17d4601",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

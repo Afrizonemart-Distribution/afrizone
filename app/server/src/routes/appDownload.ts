@@ -24,10 +24,13 @@ import { prisma } from "../prisma";
  */
 
 export const APK_KEY = "android/azm-part-time.apk";
+/** Written next to the APK on every release: see scripts/release-apk.sh. */
+export const LATEST_KEY = "android/latest.json";
+const DOWNLOAD_URL = "https://api.parttime.afrizonemart.com/download/android";
 const APK_TYPE = "application/vnd.android.package-archive";
 const FILE_NAME = "AZM-Part-Time.apk";
 
-const SOURCES = new Set(["hero", "cta", "dock", "qr", "app-page", "nav", "footer"]);
+const SOURCES = new Set(["hero", "cta", "dock", "qr", "app-page", "nav", "footer", "update"]);
 
 // Link-preview fetchers and crawlers. Matched case-insensitively.
 const BOT_UA =
@@ -130,6 +133,60 @@ export async function handleAndroidDownload(
   }
   headers.set("Content-Length", String(obj.size));
   return new Response(body, { status: 200, headers });
+}
+
+export interface LatestAndroid {
+  /** Android versionCode of the APK in the bucket. The app compares its own to this. */
+  versionCode: number;
+  /** What people see, e.g. "1.0.3". */
+  versionName: string;
+  /** Builds below this can't keep working: the app blocks until updated. */
+  minVersionCode: number;
+  /** One or two plain sentences on what changed. */
+  notes: string;
+  url: string;
+}
+
+/** Turn the stored release note into a safe answer, or null if it's missing or broken. */
+export function parseLatest(raw: unknown): LatestAndroid | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const versionCode = Number(r.versionCode);
+  if (!Number.isInteger(versionCode) || versionCode < 1) return null;
+  const min = Number(r.minVersionCode);
+  return {
+    versionCode,
+    versionName: typeof r.versionName === "string" ? r.versionName.slice(0, 40) : String(versionCode),
+    minVersionCode: Number.isInteger(min) && min > 0 ? Math.min(min, versionCode) : 1,
+    notes: typeof r.notes === "string" ? r.notes.slice(0, 500) : "",
+    url: `${DOWNLOAD_URL}?src=update`,
+  };
+}
+
+/**
+ * GET /api/app/android - the newest Android build, so the app can offer the
+ * update. Public: it holds nothing but version numbers and a note. Before the
+ * first release note is uploaded it answers 404, and the app says nothing.
+ */
+export async function handleLatestAndroid(): Promise<Response> {
+  const bucket = (env as { RELEASES?: R2Bucket }).RELEASES;
+  const obj = bucket ? await bucket.get(LATEST_KEY) : null;
+  let latest: LatestAndroid | null = null;
+  if (obj) {
+    try {
+      latest = parseLatest(await obj.json());
+    } catch {
+      latest = null;
+    }
+  }
+  return new Response(JSON.stringify(latest ?? { error: "No release yet" }), {
+    status: latest ? 200 : 404,
+    headers: {
+      "Content-Type": "application/json",
+      // Short, so a release reaches phones within minutes.
+      "Cache-Control": "public, max-age=300",
+    },
+  });
 }
 
 /** Counts for the admin dashboard. */

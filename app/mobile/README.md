@@ -75,3 +75,29 @@ Each is marked with a `TODO(backend)` pointing at the route to build:
 - **Tokens/brand** live in `src/theme.ts`, matched to the web admin palette + logo.
 - No binary icon/splash assets are bundled; `app.json` brands the splash/adaptive
   icon with brand colors. Add `assets/icon.png` + `assets/splash.png` before a store build.
+
+## Shipping updates (Android APK from the website)
+
+Until the app is on Google Play, Android users get it from parttime.afrizonemart.com, and updates reach them in two ways.
+
+**1. Small changes: screens, text and fixes (JavaScript only).** Phones pick these up on their own, with no reinstall:
+
+```
+npx eas-cli update --channel preview --message "what changed"
+```
+
+The app downloads the update in the background and uses it the next time it is opened. An update only reaches APKs built from the same native code: `runtimeVersion` uses the `fingerprint` policy, so a change that needs a new APK can't be sent to an old one by mistake.
+
+**2. A new APK: new permissions, new native libraries, an Expo SDK upgrade, a new icon or splash.**
+
+```
+npx eas-cli build --platform android --profile preview
+# when it finishes, from app/server:
+scripts/release-apk.sh <build-id> "One or two plain sentences on what changed."
+```
+
+The script puts the APK behind the website's Download for Android buttons and updates `android/latest.json`. Installed apps check `GET /api/app/android` when they open, and at most every 6 hours after that, then offer **Update available**. "Later" holds that version off for 3 days. Android installs the new APK over the old one, so people stay signed in.
+
+Add a third argument, `scripts/release-apk.sh <build-id> "<notes>" <versionCode>`, only when older builds can no longer work. Every build below that versionCode is then blocked until it updates.
+
+Every APK must be signed with the same key, which EAS keeps for the `azm-team` project. Otherwise Android refuses to install it over the old one.

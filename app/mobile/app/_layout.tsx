@@ -27,6 +27,7 @@ import {
   subscribeToTokenRefresh,
 } from '../src/lib/notifications';
 import { OutboxSync } from '../src/components/OfflineStatus';
+import UpdatePrompt from '../src/components/UpdatePrompt';
 
 // Configure foreground notification display before any component mounts.
 configureNotificationHandler();
@@ -206,6 +207,7 @@ export default function RootLayout() {
           <NotificationHandler />
           <OutboxSync />
           <DeepLinkHandler />
+          <UpdatePrompt />
           <AuthGate>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: obColors.bg } }}>
               <Stack.Screen name="(auth)" />
