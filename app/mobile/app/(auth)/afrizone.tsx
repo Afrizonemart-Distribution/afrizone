@@ -38,7 +38,7 @@ export default function AfrizoneSignInScreen() {
     if (res.kind === '2fa') {
       router.replace({ pathname: '/(auth)/twofactor', params: { challenge: res.challenge } });
     } else {
-      router.replace(res.isNewUser ? '/(auth)/personal-details' : '/(tabs)/home');
+      router.replace('/(tabs)/home');
     }
   }
 

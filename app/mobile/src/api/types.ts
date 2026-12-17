@@ -790,3 +790,29 @@ export interface TalentProfile {
 }
 
 export type ProfileSection = 'experience' | 'education' | 'portfolio';
+
+/* ===== Sign-up and account checks (server: routes/verifyContact.ts) ===== */
+export interface RegisterResult {
+  verifyEmail: true;
+  email: string;
+  isNewUser: boolean;
+  referral?: { referredBy: string } | { error: string } | null;
+  /** Dev builds only. */
+  devCode?: string;
+}
+
+export type CheckState = 'verified' | 'in_review' | 'added' | 'not_verified' | 'needs_fix';
+
+export interface VerificationItem {
+  key: 'email' | 'phone' | 'nin' | 'id' | 'selfie' | 'cv';
+  label: string;
+  detail: string;
+  state: CheckState;
+}
+
+export interface VerificationChecklist {
+  review: 'NOT_STARTED' | 'IN_REVIEW' | 'VERIFIED' | 'NEEDS_FIX';
+  note: string | null;
+  items: VerificationItem[];
+  allVerified: boolean;
+}

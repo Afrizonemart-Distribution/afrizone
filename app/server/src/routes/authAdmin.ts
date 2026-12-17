@@ -180,16 +180,19 @@ router.post("/google", async (req, res) => {
         role: "WORKER",
         tiers: "",
         kycStatus: "PENDING",
+        // Google has already confirmed this address.
+        emailVerifiedAt: new Date(),
       },
     });
     await sendWelcomeIfDue(user.id);
   }
 
   // Link the googleId on first SSO sign-in (matched-by-email case).
-  if (user.googleId !== verified.sub) {
+  if (user.googleId !== verified.sub || !user.emailVerifiedAt) {
     user = await prisma.user.update({
       where: { id: user.id },
-      data: { googleId: verified.sub },
+      // Signing in with Google proves the address, so it counts as confirmed.
+      data: { googleId: verified.sub, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
     });
   }
   // Staff with TOTP on must pass it here too, exactly like password login:

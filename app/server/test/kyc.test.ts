@@ -3,6 +3,11 @@ import { apiGet, apiPost } from "./http";
 import { createUserWithToken, testPrisma } from "./helpers";
 
 /** Puts files on record as if the app had uploaded them. */
+/** The identity check needs a confirmed phone first (routes/verifyContact.ts). */
+async function withPhone(userId: string) {
+  await testPrisma().user.update({ where: { id: userId }, data: { phone: `+23480${String(Date.now()).slice(-8)}${Math.floor(Math.random() * 10)}`, phoneVerifiedAt: new Date() } });
+}
+
 async function handIn(userId: string, ...types: string[]) {
   for (const docType of types) {
     await testPrisma().kycDocument.create({
@@ -26,6 +31,7 @@ const FULL = {
 describe("worker KYC submission", () => {
   it("is not verified until the whole check is handed in", async () => {
     const { token, user } = await createUserWithToken("WORKER");
+    await withPhone(user.id);
     expect((await apiGet("/api/me", token)).body.verification).toBe("NOT_STARTED");
 
     // Each missing piece is named, and nothing is saved.
@@ -59,6 +65,7 @@ describe("worker KYC submission", () => {
 
   it("refuses anyone under 18", async () => {
     const { token, user } = await createUserWithToken("WORKER");
+    await withPhone(user.id);
     await handIn(user.id, "ID", "SELFIE", "CV");
     const year = new Date().getUTCFullYear() - 17;
     const res = await apiPost("/api/me/kyc/submit", { ...FULL, dateOfBirth: `${year}-01-01` }, token);
@@ -68,6 +75,7 @@ describe("worker KYC submission", () => {
 
   it("asks a student for proof of enrolment", async () => {
     const { token, user } = await createUserWithToken("WORKER");
+    await withPhone(user.id);
     await handIn(user.id, "ID", "SELFIE", "CV");
     const res = await apiPost("/api/me/kyc/submit", { ...FULL, tier: "STUDENT" }, token);
     expect(res.status).toBe(400);
@@ -82,6 +90,7 @@ describe("worker KYC submission", () => {
   // whatever a task required and apply to it.
   it("rejects a tier that is not in the known tier list", async () => {
     const { token, user } = await createUserWithToken("WORKER");
+    await withPhone(user.id);
 
     const res = await apiPost("/api/me/kyc/submit", { ...FULL, tier: "SOURCING_RIDER" }, token);
 

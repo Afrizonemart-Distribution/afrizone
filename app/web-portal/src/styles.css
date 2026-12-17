@@ -64,3 +64,28 @@ button { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Sign-up email code (pages/Auth.tsx). */
+.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--gold-ink);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkish:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.okNote {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--money-soft);
+  color: var(--money-ink);
+  font-weight: 600;
+}

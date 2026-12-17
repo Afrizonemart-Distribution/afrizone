@@ -173,8 +173,7 @@ export default function ProfileScreen() {
           ) : null}
           <Pressable
             style={{ marginTop: 9 }}
-            disabled={user?.verification !== 'NOT_STARTED' && user?.verification !== 'NEEDS_FIX'}
-            onPress={() => router.push('/(auth)/kyc')}
+            onPress={() => router.push('/verification')}
             accessibilityRole="button"
             accessibilityLabel={`${kycPill.label}. Verify now`}
           >
@@ -223,9 +222,9 @@ export default function ProfileScreen() {
         <AppListCard>
           <AppListRow
             icon="shield"
-            title="Verification & KYC"
-            subtitle="ID, selfie, tier documents"
-            onPress={kyc === 'PENDING' || kyc === 'VERIFIED' ? undefined : () => router.push('/(auth)/kyc')}
+            title="Verification"
+            subtitle="Phone, NIN, ID, selfie and CV"
+            onPress={() => router.push('/verification')}
           />
           <AppListRow icon="briefcase" title="Work profile" subtitle="Your CV, work history and share link" onPress={() => router.push('/profile/talent')} />
           <AppListRow icon="id" title="Documents" subtitle="Licences, certificates and your CV" onPress={() => router.push('/profile/credentials')} />

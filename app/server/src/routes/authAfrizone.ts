@@ -140,6 +140,8 @@ router.post("/afrizone", async (req, res) => {
       email: claims.email_verified && claims.email ? claims.email : placeholderEmail(claims.sub),
       passwordHash: null,
       afrizoneUserId: claims.sub,
+      // AfriZone vouches for the address (or it is a placeholder nobody signs in with).
+      emailVerifiedAt: new Date(),
       role: "WORKER",
       tiers: "",
       kycStatus: "PENDING",

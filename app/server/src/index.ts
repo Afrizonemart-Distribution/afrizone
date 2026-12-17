@@ -31,6 +31,7 @@ import martRouter, { adminRouter as adminMartRouter } from "./routes/martIntegra
 import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
 import { handleAndroidDownload, handleLatestAndroid } from "./routes/appDownload";
+import { authRouter as verifyAuthRouter, meRouter as verifyMeRouter } from "./routes/verifyContact";
 import kycDocumentsRouter, { handleKycUpload, handleKycFileGet } from "./routes/kycDocuments";
 import meTalentRouter from "./routes/meTalent";
 import meProfileRouter from "./routes/meProfile";
@@ -230,6 +231,8 @@ app.use("/api/reference", referenceRouter);
 app.use("/api/credentials", credentialsRouter);
 // Proof-of-work photos. Upload and file reads are intercepted before Express,
 // like KYC documents - see the fetch handler below.
+app.use("/api/auth", verifyAuthRouter);
+app.use("/api/me", verifyMeRouter);
 app.use("/api/me/evidence", evidenceRouter);
 app.use("/api/admin/evidence", adminEvidenceRouter);
 app.use("/api/admin/referrals", adminReferralsRouter);

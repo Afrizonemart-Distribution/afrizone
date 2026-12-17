@@ -156,7 +156,7 @@ describe("a Partimer referral", () => {
     const code = await codeOf(referrer);
     const email = `ref-${Date.now()}@afrizone.work`;
     const ok = await apiPost("/api/auth/register", { acceptTerms: true, name: "Ngozi A", email, password: "longenough123", referralCode: code });
-    expect(ok.status).toBe(200);
+    expect(ok.status).toBe(201);
     expect(ok.body.referral).toEqual({ referredBy: referrer.user.name });
 
     const bad = await apiPost("/api/auth/register", { acceptTerms: true,
@@ -165,7 +165,7 @@ describe("a Partimer referral", () => {
       password: "longenough123",
       referralCode: "NOPE99",
     });
-    expect(bad.status).toBe(200);
+    expect(bad.status).toBe(201);
     expect(bad.body.referral.error).toMatch(/not found/);
   });
 });

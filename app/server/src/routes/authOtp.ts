@@ -18,13 +18,15 @@ import { AccountType, Role } from "../types";
 import { sms } from "../services/sms";
 import { devAuthShortcutsEnabled } from "../env";
 import { acceptedNow, ticked } from "../services/terms";
+import { placeProblem } from "../services/places";
+import { sendEmailCode } from "./verifyContact";
 
 const router = Router();
 
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const REQUEST_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const MAX_REQUESTS_PER_WINDOW = 5;
-const MAX_ATTEMPTS = 5;
+export const MAX_ATTEMPTS = 5;
 const MASTER_CODE = "123456";
 
 // Fail closed: a bypass must be opted into, never left on because a variable
@@ -76,11 +78,11 @@ function otpPepper(): string {
 }
 
 /** 16 random bytes, hex. Stored per row in OtpCode.codeSalt. */
-function newSalt(): string {
+export function newSalt(): string {
   return (crypto.randomBytes(16) as any).toString("hex");
 }
 
-function hashCode(code: string, salt: string, phone: string, purpose: string): string {
+export function hashCode(code: string, salt: string, phone: string, purpose: string): string {
   return crypto
     .createHmac("sha256", otpPepper())
     .update(`${salt}:${phone}:${purpose}:${code}`)
@@ -88,7 +90,7 @@ function hashCode(code: string, salt: string, phone: string, purpose: string): s
 }
 
 /** Constant-time digest compare, mirroring services/paystack.ts. */
-function digestsEqual(a: string, b: string): boolean {
+export function digestsEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
   const bb = Buffer.from(b);
   return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
@@ -104,7 +106,7 @@ function digestsEqual(a: string, b: string): boolean {
  * uniform (a bare modulo over a 32-bit draw is biased), and the full
  * 000000-999999 range is used rather than the old 100000-999999.
  */
-function generateOtpCode(): string {
+export function generateOtpCode(): string {
   const RANGE = 1_000_000;
   const LIMIT = 4_294_967_296 - (4_294_967_296 % RANGE);
   // The module-scope `import crypto from "crypto"` shadows the global, so reach
@@ -120,13 +122,14 @@ function generateOtpCode(): string {
 }
 
 // Loose E.164 normalisation: strip spaces/dashes, keep leading +.
-function normalisePhone(raw: string): string {
+export function normalisePhone(raw: string): string {
   return String(raw).trim().replace(/[\s-]/g, "");
 }
 
 /**
  * POST /api/auth/register: email/password self-serve signup. Creates a WORKER
- * (kycStatus PENDING) and returns a normal token. 409 if the email is taken.
+ * (kycStatus PENDING) and emails a code to confirm the address; no token until
+ * the code is entered and they sign in. 409 if the email is taken.
  *
  * Every account is INDIVIDUAL: store and courier accounts went with those
  * features (2026-12-02), and a client-sent accountType is ignored.
@@ -157,6 +160,15 @@ router.post("/register", async (req, res) => {
   if (String(password).length < 8) {
     return res.status(400).json({ error: "Password must be at least 8 characters" });
   }
+  // Where they live: a live country and their city. Old app builds don't send
+  // these; they get Nigeria and fill the city in later.
+  const country = req.body?.country ? String(req.body.country).trim().toUpperCase() : "NG";
+  const city = req.body?.city ? String(req.body.city).trim().slice(0, 80) : "";
+  if (req.body?.country !== undefined) {
+    const problem = await placeProblem(country, "");
+    if (problem) return res.status(400).json({ error: problem, field: "country" });
+    if (city.length < 2) return res.status(400).json({ error: "Enter your city", field: "city" });
+  }
   const normEmail = String(email).trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(normEmail)) {
     return res.status(400).json({ error: "Please enter a valid email address" });
@@ -177,6 +189,8 @@ router.post("/register", async (req, res) => {
       accountType,
       tiers: "",
       kycStatus: "PENDING",
+      country,
+      location: city || null,
       ...acceptedNow(),
     },
   });
@@ -187,9 +201,16 @@ router.post("/register", async (req, res) => {
     referral = r.ok ? { referredBy: r.referrerName } : { error: r.error };
   }
 
-  await sendWelcomeIfDue(user.id);
-  const token = signToken({ sub: user.id, role: user.role as Role, email: user.email });
-  return res.json({ token, user: publicUser(user), isNewUser: true, referral });
+  // No session yet: the email has to be confirmed first (routes/verifyContact.ts).
+  // They enter the code, then sign in. The welcome email goes once it's confirmed.
+  const devCode = await sendEmailCode(user.email);
+  return res.status(201).json({
+    verifyEmail: true,
+    email: user.email,
+    isNewUser: true,
+    referral,
+    ...(devCode ? { devCode } : {}),
+  });
 });
 
 // POST /api/auth/otp/request

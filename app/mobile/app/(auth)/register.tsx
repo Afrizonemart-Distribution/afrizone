@@ -1,60 +1,51 @@
 import React, { useState } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { GoogleButton } from '../../src/components/GoogleButton';
 import { Banner } from '../../src/components/Feedback';
+import { CountryPicker } from '../../src/components/CountryPicker';
+import { TermsTick } from '../../src/components/TermsTick';
 import { ObScreen, ObField, ObPasswordField } from '../../src/onboarding/ObUI';
 import { obColors } from '../../src/onboarding/onboardingTheme';
 import { useAuth } from '../../src/auth/AuthContext';
-import { useOnboarding } from '../../src/onboarding/OnboardingContext';
-import { ACCOUNT_COPY, readAccountType } from '../../src/lib/accountType';
 
 const MIN_PASSWORD = 8;
 const emailValid = (e: string) => /^\S+@\S+\.\S+$/.test(e.trim());
 
 /**
- * Worker sign-up: Google, or name + email + password + confirm → register →
- * creates a WORKER (isNewUser:true) and routes to onboarding.
+ * Sign-up, kept short: name, email, password, country and city. The account is
+ * created and a code is emailed (server: routes/verifyContact.ts). They
+ * confirm the email on the next screen, then sign in. Everything else (phone,
+ * NIN, ID, selfie, CV) is the identity check, done from the banner on Home.
  *
- * Not one of the 12 screens in afrizone-onboarding-screens.html (it has no
- * password step - only the phone+OTP path is shown), but restyled to match
- * everything around it.
+ * Google sign-up skips the email code: Google has already confirmed the address.
  */
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
-  const { update } = useOnboarding();
-  // Chosen at the front door. Falls back to INDIVIDUAL when this screen is
-  // reached directly - a deep link or a back-navigation should not leave the
-  // account type undefined.
-  const accountType = readAccountType(useLocalSearchParams().accountType);
-  const copy = ACCOUNT_COPY[accountType];
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [country, setCountry] = useState('NG');
+  const [city, setCity] = useState('');
+  const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const nameOk = name.trim().length >= 2;
   const emailOk = emailValid(email);
   const passOk = password.length >= MIN_PASSWORD;
-  const matchOk = confirm.length > 0 && confirm === password;
-  const canSubmit = nameOk && emailOk && passOk && matchOk;
-
-  function routeAfterAuth(isNewUser: boolean) {
-    update({ accountType });
-    router.replace(isNewUser ? '/(auth)/personal-details' : '/(tabs)/home');
-  }
+  const cityOk = city.trim().length >= 2;
+  const canSubmit = nameOk && emailOk && passOk && cityOk && terms;
 
   async function onSubmit() {
     if (!canSubmit || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const isNewUser = await register(name, email, password, accountType);
-      routeAfterAuth(isNewUser);
+      const res = await register({ name, email, password, country, city });
+      router.replace({ pathname: '/(auth)/verify-email', params: { email: res.email, devCode: res.devCode ?? '' } });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create your account.');
     } finally {
@@ -65,40 +56,42 @@ export default function RegisterScreen() {
   return (
     <ObScreen
       onBack={() => router.back()}
-      title={copy.registerTitle}
-      subtitle={copy.registerSubtitle}
+      title="Create your account"
+      subtitle="It takes a minute. You'll confirm your identity later, from the app."
       primaryLabel="Create account"
       onPrimary={onSubmit}
       primaryDisabled={!canSubmit || busy}
       primaryLoading={busy}
       footnote={
         <Text style={styles.footnoteText}>
-          Have an account? <Text style={styles.footnoteLink} onPress={() => router.back()}>Sign in</Text>
+          Have an account?{' '}
+          <Text style={styles.footnoteLink} onPress={() => router.replace('/(auth)/login')}>
+            Sign in
+          </Text>
         </Text>
       }
     >
       {error ? <Banner tone="danger" icon="alert" title="Couldn't sign up" message={error} /> : null}
 
-      <GoogleButton onSuccess={routeAfterAuth} onError={setError} />
+      <ObField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" placeholder="Amaka Obi" autoFocus />
+      <ObField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" />
+      <ObPasswordField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Create a password"
+        hint={`At least ${MIN_PASSWORD} characters.`}
+      />
+      <CountryPicker value={country} onChange={setCountry} />
+      <ObField label="City" value={city} onChangeText={setCity} autoCapitalize="words" autoComplete="postal-address-locality" placeholder="Kano" onSubmitEditing={onSubmit} returnKeyType="go" />
+      <TermsTick checked={terms} onChange={setTerms} />
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>or sign up with email</Text>
+        <Text style={styles.dividerText}>or</Text>
         <View style={styles.dividerLine} />
       </View>
-
-      <ObField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" placeholder="Amaka Obi" autoFocus />
-      <ObField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" />
-      <ObPasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Create a password" hint={`At least ${MIN_PASSWORD} characters.`} />
-      <ObPasswordField
-        label="Confirm password"
-        value={confirm}
-        onChangeText={setConfirm}
-        placeholder="Re-enter your password"
-        error={confirm.length > 0 && !matchOk ? "Passwords don't match." : undefined}
-        onSubmitEditing={onSubmit}
-        returnKeyType="go"
-      />
+      <GoogleButton onSuccess={() => router.replace('/(tabs)/home')} onError={setError} />
     </ObScreen>
   );
 }

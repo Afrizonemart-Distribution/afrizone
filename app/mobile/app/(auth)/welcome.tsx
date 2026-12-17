@@ -29,14 +29,14 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Pressable onPress={() => router.push('/(auth)/login')} style={styles.primaryBtn}>
-          <Text style={styles.primaryBtnText}>Have an account? Sign in</Text>
+        <Pressable onPress={() => router.push('/(auth)/register')} style={styles.primaryBtn} accessibilityRole="button">
+          <Text style={styles.primaryBtnText}>Create account</Text>
         </Pressable>
-        <Text style={styles.forgot} onPress={() => router.push('/(auth)/forgot')}>Forgot password?</Text>
         <Text style={styles.footnote}>
-          Don't have an account?{' '}
-          <Text style={styles.footnoteLink} onPress={() => router.push({ pathname: '/(auth)/phone', params: { accountType: 'INDIVIDUAL' } })}>Create account</Text>
+          Have an account?{' '}
+          <Text style={styles.footnoteLink} onPress={() => router.push('/(auth)/login')}>Sign in</Text>
         </Text>
+        <Text style={styles.forgot} onPress={() => router.push('/(auth)/forgot')}>Forgot password?</Text>
       </View>
     </View>
   );

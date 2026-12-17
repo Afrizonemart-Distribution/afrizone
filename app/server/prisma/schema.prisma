@@ -38,6 +38,12 @@ model User {
   email             String   @unique
   phone             String?  @unique // worker OTP login (E.164, e.g. +2348030000001)
   passwordHash      String? // nullable: workers are passwordless (phone OTP)
+  /// Set when the sign-up code sent by email is entered (routes/verifyContact.ts),
+  /// or at once for Google and AfriZone sign-ins, which vouch for the address.
+  /// A WORKER cannot sign in with a password until it is set.
+  emailVerifiedAt   DateTime?
+  /// Set when the text code sent to `phone` is entered, in the identity check.
+  phoneVerifiedAt   DateTime?
   totpSecret        String? // pending or active TOTP secret (RFC 6238)
   totpEnabled       Boolean  @default(false)
   googleId          String?  @unique // Google SSO subject (admin)

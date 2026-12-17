@@ -262,15 +262,15 @@ export default function HomeScreen() {
 
         {kycRejected ? (
           <View style={{ marginBottom: 16 }}>
-            <AppBanner icon="shield" title="Verification rejected" message="Re-submit with a clear ID and matching selfie." onPress={() => router.push('/(auth)/kyc')} />
+            <AppBanner icon="shield" title="Verification needs fixing" message="See what needs fixing, then send it again." onPress={() => router.push('/verification')} />
           </View>
         ) : kycInReview ? (
           <View style={{ marginBottom: 16 }}>
-            <AppBanner icon="shield" title="Verification in review" message="Applying unlocks once your tier is approved." />
+            <AppBanner icon="shield" title="Verification in review" message="We are checking your details. Tap to see where it is." onPress={() => router.push('/verification')} />
           </View>
         ) : kycIncomplete ? (
           <View style={{ marginBottom: 16 }}>
-            <AppBanner icon="shield" title="Your account is not verified" message="Add your NIN, ID, a selfie and your CV to start taking paid tasks." onPress={() => router.push('/(auth)/kyc')} />
+            <AppBanner icon="shield" title="Complete your verification" message="Confirm your phone, NIN, ID, a selfie and your CV to start taking paid tasks." onPress={() => router.push('/verification')} />
           </View>
         ) : null}
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { apiGet, apiPost } from "./http";
-import { createUserWithToken, testPrisma } from "./helpers";
+import { createUserWithToken, registerConfirmed, testPrisma } from "./helpers";
 import { TERMS_VERSION } from "../src/services/terms";
 
 describe("accepting the Part Time terms", () => {
@@ -14,16 +14,16 @@ describe("accepting the Part Time terms", () => {
   });
 
   it("records when and which version an email sign-up accepted", async () => {
-    const res = await apiPost("/api/auth/register", {
+    const { reg, user } = await registerConfirmed({
       acceptTerms: true,
       name: "Ticked Box",
       email: `ticked-${Date.now()}@afrizone.work`,
       password: "password123",
     });
-    expect(res.status).toBe(200);
-    expect(res.body.user.termsCurrent).toBe(true);
-    expect(res.body.user.termsVersion).toBe(TERMS_VERSION);
-    expect(res.body.user.termsAcceptedAt).toBeTruthy();
+    expect(reg.status).toBe(201);
+    expect(user.termsCurrent).toBe(true);
+    expect(user.termsVersion).toBe(TERMS_VERSION);
+    expect(user.termsAcceptedAt).toBeTruthy();
   });
 
   it("lets a phone sign-up from an old app through, then asks in the app", async () => {
