@@ -43,8 +43,15 @@ const SCREEN_ROUTES: Record<string, string> = {
   crew: '/crew',
 };
 
+/** Destinations that carry an id: a task chat opens on its own task. */
+function routeFor(screen: string, data: Record<string, unknown> | null | undefined): string | undefined {
+  if (screen === 'task-chat') return typeof data?.id === 'string' ? `/task-chat/${data.id}` : undefined;
+  return SCREEN_ROUTES[screen];
+}
+
 /** Icon per destination, so the list is scannable without reading every line. */
-const SCREEN_ICONS: Record<string, 'list' | 'wallet' | 'id' | 'alert' | 'briefcase'> = {
+const SCREEN_ICONS: Record<string, 'list' | 'wallet' | 'id' | 'alert' | 'briefcase' | 'message'> = {
+  'task-chat': 'message',
   tasks: 'list',
   crew: 'briefcase',
   wallet: 'wallet',
@@ -55,7 +62,7 @@ const SCREEN_ICONS: Record<string, 'list' | 'wallet' | 'id' | 'alert' | 'briefca
 function NotificationRow({ item, onPress, last }: { item: Notification; onPress: (item: Notification) => void; last: boolean }) {
   const screen = item.data?.screen;
   const icon = (screen && SCREEN_ICONS[screen]) || 'bell';
-  const target = screen ? SCREEN_ROUTES[screen] : undefined;
+  const target = screen ? routeFor(screen, item.data) : undefined;
 
   return (
     <Pressable
@@ -119,7 +126,7 @@ export default function NotificationsScreen() {
         });
       }
       const screen = item.data?.screen;
-      const target = screen ? SCREEN_ROUTES[screen] : undefined;
+      const target = screen ? routeFor(screen, item.data) : undefined;
       if (target) router.push(target as any);
     },
     [router]

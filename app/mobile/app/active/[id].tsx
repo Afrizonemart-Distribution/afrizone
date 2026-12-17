@@ -18,6 +18,7 @@ import { newClientId, sendOrQueue, useOutbox } from '../../src/lib/outbox';
 import { OfflineNote, OutboxBanner } from '../../src/components/OfflineStatus';
 import { TaskFiles } from '../../src/components/TaskFiles';
 import { RouteCard } from '../../src/components/RouteCard';
+import { TaskChatButton } from '../../src/components/TaskChatButton';
 
 /**
  * Restyled onto the navy/gold palette. Every piece of behaviour below - the
@@ -350,6 +351,7 @@ export default function ActiveTaskScreen() {
 
         {t?.attachments?.length ? <TaskFiles files={t.attachments} /> : null}
         {t?.trackRoute && id ? <RouteCard taskId={id} /> : null}
+        {id ? <TaskChatButton taskId={id} title={t?.title} /> : null}
 
         {/* Timer */}
         <View style={styles.timerWrap}>

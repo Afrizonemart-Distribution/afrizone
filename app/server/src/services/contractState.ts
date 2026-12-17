@@ -97,6 +97,9 @@ export const TRANSITIONS: Record<ContractState, ContractState[]> = {
 };
 
 /** States after which no further work happens. */
+/** Kept equal to services/taskChat.ts LIVE_STATES (not imported, to keep this file dependency-free). */
+const CHAT_LIVE: string[] = ["CLAIMED", "IN_PROGRESS", "SUBMITTED", "REWORK"];
+
 export const TERMINAL_STATES: ContractState[] = ["CLOSED", "CANCELLED"];
 
 export function isTerminal(state: string): boolean {
@@ -164,6 +167,12 @@ export async function transitionContract(
 
   const ops: Prisma.PrismaPromise<unknown>[] = [
     prisma.contract.update({ where: { id: contractId }, data: { status: to } }),
+    // The task chat closes when the work stops being live (services/taskChat.ts),
+    // and opens again if it comes back (rework after approval is undone).
+    prisma.taskChat.updateMany({
+      where: { taskId: contract.taskId, workerId: contract.workerId },
+      data: { closedAt: CHAT_LIVE.includes(to) ? null : new Date() },
+    }),
     prisma.auditLog.create({
       data: auditData(actor, "contract.state.changed", "Contract", contractId, {
         from,

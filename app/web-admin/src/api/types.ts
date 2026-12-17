@@ -805,3 +805,58 @@ export interface RouteTrip {
   points?: { lat: number; lng: number; accuracyM: number | null; mocked: boolean; recordedAt: string }[]
   stops?: { lat: number; lng: number; arrivedAt: string; leftAt: string; minutes: number }[]
 }
+
+/* ===== Task chat (server: services/taskChat.ts) ===== */
+export interface TaskChatThread {
+  id: string
+  taskId: string
+  taskTitle: string
+  workerId: string
+  workerName: string
+  state: 'open' | 'ended'
+  closedAt: string | null
+  lastMessageAt: string
+  lastMessage: { body: string; fromStaff: boolean } | null
+  /** The Partimer wrote since a staff member last opened it. */
+  unread: boolean
+  /** The Partimer's last message has no staff reply yet. */
+  awaiting: boolean
+  /** "Need help now", not yet answered. */
+  urgent: boolean
+}
+
+export interface TaskChatMessage {
+  id: string
+  fromStaff: boolean
+  kind: 'TEXT' | 'QUICK' | 'PHOTO' | 'ANNOUNCE'
+  body: string
+  quickKey: string | null
+  urgent: boolean
+  /** Behind auth: load with fetchAuthedObjectUrl / AuthedImage. */
+  photoUrl: string | null
+  senderName: string | null
+  createdAt: string
+}
+
+export interface TaskChatDetail {
+  task: { id: string; title: string } | null
+  worker: { id: string; name: string; phone: string | null } | null
+  contractStatus: string
+  canWrite: boolean
+  closedAt: string | null
+  urgent: boolean
+  messages: TaskChatMessage[]
+}
+
+export interface TaskChatSummary {
+  unread: number
+  awaiting: number
+  urgent: number
+}
+
+export interface TaskChatsForTask {
+  task: { id: string; title: string }
+  threads: TaskChatThread[]
+  notStarted: { workerId: string; workerName: string }[]
+  liveCount: number
+}

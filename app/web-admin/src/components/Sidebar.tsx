@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { api } from '../api/client'
 import Icon, { type IconName } from './Icon'
 import Logo from './Logo'
 import { useAuth } from '../auth/AuthContext'
@@ -26,6 +28,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/routes', label: 'Routes', icon: 'pin' },
       { to: '/payments', label: 'Payments', icon: 'card' },
       { to: '/withdrawals', label: 'Withdrawals', icon: 'lock' },
+      { to: '/messages', label: 'Messages', icon: 'mail' },
       { to: '/disputes', label: 'Disputes', icon: 'alert' },
       { to: '/mart', label: 'Mart', icon: 'inbox' },
     ],
@@ -57,8 +60,30 @@ const ROLE_LABEL: Record<string, string> = {
   WORKER: 'Partimer',
 }
 
+/** Task chats waiting on a staff reply, for the Messages badge. Checked every 30 seconds. */
+function useWaitingMessages(enabled: boolean): number {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let live = true
+    const check = () =>
+      api
+        .taskChatSummary()
+        .then((s) => live && setN(s.awaiting))
+        .catch(() => undefined)
+    void check()
+    const t = setInterval(check, 30_000)
+    return () => {
+      live = false
+      clearInterval(t)
+    }
+  }, [enabled])
+  return n
+}
+
 export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const { user } = useAuth()
+  const waitingMessages = useWaitingMessages(!!user)
 
   return (
     <aside className={`side ${open ? 'open' : ''}`}>
@@ -80,7 +105,9 @@ export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigat
               >
                 <Icon name={item.icon} />
                 {item.label}
-                {item.badge ? <span className="badge">{item.badge}</span> : null}
+                {(item.to === '/messages' ? waitingMessages : item.badge) ? (
+                  <span className="badge">{item.to === '/messages' ? waitingMessages : item.badge}</span>
+                ) : null}
               </NavLink>
             ))}
           </div>
