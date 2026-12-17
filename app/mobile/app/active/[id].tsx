@@ -16,6 +16,7 @@ import EvidencePanel, { capturePhoto } from '../../src/components/EvidencePanel'
 import { cachedCall } from '../../src/lib/offlineCache';
 import { newClientId, sendOrQueue, useOutbox } from '../../src/lib/outbox';
 import { OfflineNote, OutboxBanner } from '../../src/components/OfflineStatus';
+import { TaskFiles } from '../../src/components/TaskFiles';
 import { RouteCard } from '../../src/components/RouteCard';
 
 /**
@@ -347,6 +348,7 @@ export default function ActiveTaskScreen() {
           </View>
         ) : null}
 
+        {t?.attachments?.length ? <TaskFiles files={t.attachments} /> : null}
         {t?.trackRoute && id ? <RouteCard taskId={id} /> : null}
 
         {/* Timer */}

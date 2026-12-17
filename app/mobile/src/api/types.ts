@@ -97,6 +97,15 @@ export interface TaskQuestion {
   options?: string[];
 }
 
+/** A file staff attached to a task, e.g. the order invoice (server/src/routes/taskAttachments.ts). */
+export interface TaskAttachment {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  url: string;
+}
+
 export type RouteOutcome = 'GOT_ALL' | 'GOT_SOME' | 'GOT_NONE';
 
 /** A recorded route (server/src/services/routeTrips.ts). */
@@ -119,6 +128,8 @@ export interface RouteTrip {
 
 export interface Task {
   id: string;
+  /** Only sent to staff and the Partimer accepted for the task. */
+  attachments?: TaskAttachment[];
   /** Records the route from Start task to Finish. */
   trackRoute?: boolean;
   title: string;

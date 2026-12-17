@@ -6,6 +6,7 @@
 import type {
   RouteTrip,
   AdminReferrals,
+  TaskAttachment,
   Application,
   AppStatus,
   AuthSuccess,
@@ -51,7 +52,6 @@ import type {
   CredentialCorrections,
   MartEventsResponse,
   MartEventStatus,
-  MartRules,
   TierRow,
   CountryRow,
   Places,
@@ -177,6 +177,22 @@ export async function fetchAuthedObjectUrl(
   return { url: URL.createObjectURL(blob), type: blob.type }
 }
 
+/** Sends one file to a task as multipart form data (photo or PDF, up to 10 MB). */
+async function uploadTaskFile(taskId: string, file: File): Promise<TaskAttachment> {
+  const headers: Record<string, string> = {}
+  const token = getToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  const form = new FormData()
+  form.set('file', file)
+  const res = await fetch(`${API_BASE}/tasks/${taskId}/attachments`, { method: 'POST', headers, body: form })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    const msg = data && typeof data === 'object' && 'error' in data ? String(data.error) : null
+    throw new ApiError(msg ?? `Could not upload ${file.name} (${res.status})`, res.status, data)
+  }
+  return data as TaskAttachment
+}
+
 // ===== typed endpoint helpers =====
 export const api = {
   // Auth
@@ -260,7 +276,13 @@ export const api = {
     signal?: AbortSignal,
   ) => request<QualifyingCount>('/tasks/qualifying-count', { method: 'POST', body, signal }),
   task: (id: string, signal?: AbortSignal) =>
-    request<Task & { applications: Application[] }>(`/tasks/${id}`, { signal }),
+    request<Task & { applications: Application[]; attachments: TaskAttachment[]; attachmentCount: number }>(
+      `/tasks/${id}`,
+      { signal },
+    ),
+  uploadTaskAttachment: (taskId: string, file: File) => uploadTaskFile(taskId, file),
+  deleteTaskAttachment: (taskId: string, attachmentId: string) =>
+    request<void>(`/tasks/${taskId}/attachments/${attachmentId}`, { method: 'DELETE' }),
 
   // Applications
   applications: (status?: AppStatus, signal?: AbortSignal) =>
@@ -447,18 +469,8 @@ export const api = {
     const qs = q.toString()
     return request<MartEventsResponse>(`/admin/mart/events${qs ? `?${qs}` : ''}`, { signal })
   },
-  martRules: (signal?: AbortSignal) => request<MartRules>('/admin/mart/rules', { signal }),
-
-  // Generation rules are Settings rows, so they are written through the same
-  // endpoint every other setting uses rather than a second write path.
   // ===== Referrals (server services/referrals.ts) =====
   referrals: (signal?: AbortSignal) => request<AdminReferrals>('/admin/referrals', { signal }),
   voidReferral: (id: string) =>
     request<{ id: string; status: string }>(`/admin/referrals/${id}/void`, { method: 'POST', body: {} }),
-
-  putRule: (kind: string, param: string, value: string) =>
-    request<Template>(`/settings/templates/${encodeURIComponent(`rules.${kind}.${param}`)}`, {
-      method: 'PUT',
-      body: { value },
-    }),
 }

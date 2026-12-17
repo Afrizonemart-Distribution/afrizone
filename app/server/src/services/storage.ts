@@ -75,6 +75,26 @@ export async function deleteEvidence(keys: string[]): Promise<void> {
   await env.BUCKET.delete(keys.map((k) => `${EVIDENCE_PREFIX}${k}`));
 }
 
+// ── Task files (routes/taskAttachments.ts) ──
+// Their own prefix, for the same reason as evidence.
+const TASK_FILE_PREFIX = "task-files/";
+
+export async function putTaskFile(key: string, bytes: ArrayBuffer | Buffer, contentType: string): Promise<void> {
+  await env.BUCKET.put(`${TASK_FILE_PREFIX}${key}`, bytes, { httpMetadata: { contentType } });
+}
+
+export async function getTaskFileStream(
+  key: string
+): Promise<{ body: ReadableStream; contentType: string | undefined } | null> {
+  const obj = await env.BUCKET.get(`${TASK_FILE_PREFIX}${key}`);
+  if (!obj) return null;
+  return { body: obj.body, contentType: obj.httpMetadata?.contentType };
+}
+
+export async function deleteTaskFile(key: string): Promise<void> {
+  await env.BUCKET.delete(`${TASK_FILE_PREFIX}${key}`);
+}
+
 /** Relative URL the API's own authenticated route serves this file at. */
 export function resolveUrl(filename: string): string {
   return `/api/me/kyc/documents/file/${filename}`;

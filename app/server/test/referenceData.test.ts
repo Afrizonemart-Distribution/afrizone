@@ -14,7 +14,6 @@ import {
   SKILLS,
   TAX_RATES,
 } from "../prisma/reference";
-import { DEFAULT_TASK_RULES } from "../src/services/taskRules";
 
 describe("the catalogue is internally consistent", () => {
   it("has no duplicate slugs", () => {
@@ -37,30 +36,3 @@ describe("the catalogue is internally consistent", () => {
   });
 });
 
-describe("slugs that code looks up by hand exist in the catalogue", () => {
-  // Each of these is a string written in a source file and resolved against the
-  // database at runtime. A rename in one place and not the other fails silently:
-  // the lookup returns null and the feature quietly does nothing.
-  const slugs = () => new Set(CREDENTIAL_TYPES.map((c) => c.slug));
-
-  it("covers every credential slug the task generators require", () => {
-    for (const [kind, rule] of Object.entries(DEFAULT_TASK_RULES)) {
-      if (!rule.credentialSlug) continue;
-      expect(
-        slugs().has(rule.credentialSlug),
-        `rules.${kind}.credentialSlug is "${rule.credentialSlug}", which no credential type has`
-      ).toBe(true);
-    }
-  });
-});
-
-describe("categories cover what the generators write", () => {
-  it("has a category for every kind of generated task", () => {
-    // services/taskGenerator.ts sets these as free-text categories. One the
-    // admin filter does not list is a task that appears to belong nowhere.
-    const names = new Set(CATEGORIES.map((c) => c.name));
-    for (const generated of ["Sourcing", "Media"]) {
-      expect(names.has(generated), `no category named "${generated}"`).toBe(true);
-    }
-  });
-});

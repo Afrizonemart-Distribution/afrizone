@@ -4,6 +4,12 @@ import { useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import { useApi } from '../lib/useApi'
 import EvidenceButton from '../components/EvidenceButton'
+import TaskFilesButton, {
+  MAX_TASK_FILES,
+  TASK_FILE_ACCEPT,
+  formatBytes,
+  taskFileProblem,
+} from '../components/TaskFilesButton'
 import {
   formatDate,
   taskPay,
@@ -101,6 +107,7 @@ function TaskCard({ task, delay }: { task: Task; delay: string }) {
         </span>
         {/* Every job's proof photos are reviewed from here. */}
         {filled > 0 && <EvidenceButton taskId={task.id} />}
+        <TaskFilesButton taskId={task.id} />
         <StatusPill variant={pill.variant} label={pill.label} />
       </div>
     </div>
@@ -510,7 +517,7 @@ function NewTaskModal({
 }: {
   open: boolean
   onClose: () => void
-  onCreated: (t: Task) => void
+  onCreated: (t: Task, warning?: string) => void
 }) {
   const tiers = useTiers()
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
@@ -523,6 +530,9 @@ function NewTaskModal({
   const [templateId, setTemplateId] = useState('')
   const [saveAsTemplate, setSaveAsTemplate] = useState(false)
   const [templateName, setTemplateName] = useState('')
+  // Files to attach once the task exists, such as the order invoice. Not part
+  // of FormState: templates never carry them.
+  const [files, setFiles] = useState<File[]>([])
 
   const skills = useApi((signal) => api.skills(false, signal))
   const credTypes = useApi((signal) => api.credentialTypes(false, signal))
@@ -590,6 +600,7 @@ function NewTaskModal({
     setTemplateId('')
     setSaveAsTemplate(false)
     setTemplateName('')
+    setFiles([])
     onClose()
   }
 
@@ -640,7 +651,18 @@ function NewTaskModal({
     }
     try {
       const created = await api.createTask(body)
-      onCreated(created)
+      // The task is out; a file that fails to upload must not undo that. The
+      // page says which ones to add again from the card's Files button.
+      const failed: string[] = []
+      for (const f of files) {
+        await api.uploadTaskAttachment(created.id, f).catch(() => failed.push(f.name))
+      }
+      onCreated(
+        created,
+        failed.length
+          ? `The task is posted, but ${failed.join(', ')} did not upload. Add ${failed.length === 1 ? 'it' : 'them'} again from the task's Files button.`
+          : undefined,
+      )
       // The task is out; a template that fails to save must not undo that.
       if (saveAsTemplate && templateName.trim()) {
         await api
@@ -716,6 +738,48 @@ function NewTaskModal({
               onChange={(e) => set('description', e.target.value)}
               placeholder="What the Partimer will do…"
             />
+          </div>
+          <div className="field span2">
+            <Label htmlFor="t-files">Order invoice</Label>
+            <div className="taskfiles-pick">
+              <input
+                id="t-files"
+                type="file"
+                accept={TASK_FILE_ACCEPT}
+                multiple
+                onChange={(e) => {
+                  const chosen = [...(e.target.files ?? [])]
+                  e.target.value = ''
+                  const problem = chosen.map(taskFileProblem).find(Boolean)
+                  if (problem) return setError(problem)
+                  if (files.length + chosen.length > MAX_TASK_FILES) {
+                    return setError(`A task can have at most ${MAX_TASK_FILES} files`)
+                  }
+                  setError(null)
+                  setFiles((prev) => [...prev, ...chosen])
+                }}
+              />
+              {files.map((f, i) => (
+                <div key={`${f.name}-${i}`} className="taskfile">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="taskfile-name">{f.name}</div>
+                    <div className="taskfile-meta">{formatBytes(f.size)}</div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="sm"
+                    onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
+              Optional. A photo or PDF of the order the Partimer is sourcing, up to 10 MB each. Only
+              the Partimer you accept can see it, because it may show the customer&apos;s details.
+            </div>
           </div>
           <div className="field">
             <Label htmlFor="t-cat">Category</Label>
@@ -1283,6 +1347,7 @@ export default function Tasks() {
   const { data, loading, error, reload, setData } = useApi((signal) => api.tasks(signal))
   const [params, setParams] = useSearchParams()
   const [modalOpen, setModalOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   // open modal if topbar linked here with ?new=1
   useEffect(() => {
@@ -1312,6 +1377,16 @@ export default function Tasks() {
           </Button>
         }
       />
+
+      {notice && (
+        <div className="login-error" role="alert" style={{ marginBottom: 16 }}>
+          <Icon name="alert" size={15} />
+          <span style={{ flex: 1 }}>{notice}</span>
+          <Button variant="glass" size="sm" onClick={() => setNotice(null)}>
+            Dismiss
+          </Button>
+        </div>
+      )}
 
       {loading ? (
         <LoadingState label="Loading tasks…" />
@@ -1354,7 +1429,10 @@ export default function Tasks() {
       <NewTaskModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onCreated={(t) => setData((prev) => [t, ...(prev ?? [])])}
+        onCreated={(t, warning) => {
+          setData((prev) => [t, ...(prev ?? [])])
+          setNotice(warning ?? null)
+        }}
       />
     </>
   )

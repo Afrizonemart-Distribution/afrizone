@@ -1,20 +1,14 @@
 import { useState } from 'react'
-import { useTiers } from '../lib/tiers'
-import { api, ApiError } from '../api/client'
+import { api } from '../api/client'
 import { useApi } from '../lib/useApi'
-import { useAuth } from '../auth/AuthContext'
-import { formatDateTime, formatNaira, martEventPill } from '../lib/format'
-import type { MartEventStatus, TaskRule } from '../api/types'
+import { formatDateTime, martEventPill } from '../lib/format'
+import type { MartEventStatus } from '../api/types'
 import PageHeader from '../components/PageHeader'
 import Glass from '../components/ui/Glass'
 import Button from '../components/ui/Button'
-import Input from '../components/ui/Input'
 import Select from '../components/ui/Select'
-import Switch from '../components/ui/Switch'
 import StatusPill from '../components/ui/StatusPill'
-import Icon from '../components/Icon'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/StateView'
-import { Label } from '@/components/shadcn/label'
 import {
   Table,
   TableBody,
@@ -26,8 +20,8 @@ import {
 import './Mart.css'
 
 /**
- * What AfriZoneMart has told us, and what the generators will do with the next
- * thing it tells us (Blueprint §5).
+ * What AfriZoneMart has told us (Blueprint §5). Since 2026-12-14 no event
+ * creates a task; they are logged as "No new work".
  *
  * This is the screen somebody opens when a task they expected does not exist.
  * The whole value of it is separating three answers that look identical from
@@ -53,7 +47,7 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
 const STATUS_MEANING: Record<MartEventStatus, string> = {
   PROCESSED: 'A task was created',
   DEFERRED: 'Old delivery orders, from before Part Time stopped doing deliveries',
-  IGNORED: 'A duplicate, or no rule matched',
+  IGNORED: 'Logged only. Tasks are posted by hand',
   FAILED: 'Could not be processed — these need a person',
 }
 
@@ -63,20 +57,7 @@ const EVENT_TYPES: { key: string; label: string; makes: string }[] = [
   { key: 'listing.needs_media', label: 'listing.needs_media', makes: 'Photography' },
 ]
 
-/**
- * The rules, in the order an operator thinks about them: by the Mart event that
- * triggers each one. GENERAL is last because nothing from Mart uses it — it is
- * the fallback for a kind of work with no rule of its own.
- */
-const RULE_KINDS: { kind: string; label: string; from: string }[] = [
-  { kind: 'SOURCING', label: 'Sourcing', from: 'stock.low' },
-  { kind: 'MEDIA', label: 'Photography', from: 'listing.needs_media' },
-  { kind: 'GENERAL', label: 'General', from: 'fallback' },
-]
-
 export default function Mart() {
-  const { user } = useAuth()
-  const canEdit = user?.role === 'SUPER_ADMIN'
 
   const [status, setStatus] = useState<StatusFilter>('ALL')
   const [type, setType] = useState<string>('ALL')
@@ -85,7 +66,6 @@ export default function Mart() {
     (signal) => api.martEvents({ status, type }, signal),
     [status, type],
   )
-  const rules = useApi((signal) => api.martRules(signal))
 
   const events = data?.events ?? []
   const counts = data?.counts ?? {}
@@ -97,7 +77,7 @@ export default function Mart() {
       <PageHeader
         crumb="Operations / Mart"
         title="AfriZoneMart integration"
-        sub="Mart sends facts. These are the facts it sent, what each one created, and the rules that decide what the next one creates."
+        sub="What AfriZoneMart has sent. Events no longer create tasks: every task is posted by hand from Tasks."
         actions={
           <Button variant="glass" size="sm" icon="check" onClick={reload}>
             Refresh
@@ -233,194 +213,7 @@ export default function Mart() {
         </Glass>
       )}
 
-      <div style={{ marginTop: 28 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 4 }}>Generation rules</h2>
-        <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 16, maxWidth: 620 }}>
-          Mart sends facts, never task parameters — so raising a sourcing fee is a change here, not a
-          change to Mart&apos;s code. These apply to the next event of each kind; tasks already created
-          keep the terms they were created with.
-        </p>
-
-        {rules.loading ? (
-          <LoadingState label="Loading rules…" />
-        ) : rules.error ? (
-          <ErrorState message={rules.error} onRetry={rules.reload} />
-        ) : (
-          <div className="mart-rules">
-            {RULE_KINDS.map((k) => (
-              <RuleCard
-                key={k.kind}
-                kind={k.kind}
-                label={k.label}
-                from={k.from}
-                rule={rules.data!.kinds[k.kind]}
-                canEdit={canEdit}
-                onSaved={rules.reload}
-              />
-            ))}
-          </div>
-        )}
-      </div>
     </>
   )
 }
 
-function RuleCard({
-  kind,
-  label,
-  from,
-  rule,
-  canEdit,
-  onSaved,
-}: {
-  kind: string
-  label: string
-  from: string
-  rule?: TaskRule
-  canEdit: boolean
-  onSaved: () => void
-}) {
-  const tiers = useTiers()
-  const [draft, setDraft] = useState<TaskRule | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  if (!rule) return null
-  const value = draft ?? rule
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(rule)
-
-  function set<K extends keyof TaskRule>(key: K, v: TaskRule[K]) {
-    setDraft({ ...value, [key]: v })
-  }
-
-  async function save() {
-    if (!draft) return
-    setBusy(true)
-    setErr(null)
-    try {
-      // Only what actually changed is written. A rule left alone must keep
-      // falling back to its code default rather than being frozen into a
-      // Setting row by the act of saving a neighbouring field.
-      const writes: Promise<unknown>[] = []
-      if (draft.fee !== rule!.fee) writes.push(api.putRule(kind, 'fee', String(draft.fee)))
-      if (draft.tier !== rule!.tier) writes.push(api.putRule(kind, 'tier', draft.tier))
-      if (draft.credentialSlug !== rule!.credentialSlug)
-        writes.push(api.putRule(kind, 'credentialSlug', draft.credentialSlug))
-      if (draft.windowDays !== rule!.windowDays)
-        writes.push(api.putRule(kind, 'windowDays', String(draft.windowDays)))
-      if (draft.requiresIdentityVerified !== rule!.requiresIdentityVerified)
-        writes.push(
-          api.putRule(kind, 'requiresIdentityVerified', String(draft.requiresIdentityVerified)),
-        )
-      await Promise.all(writes)
-      setDraft(null)
-      onSaved()
-    } catch (e) {
-      setErr(e instanceof ApiError ? e.message : 'Could not save')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Glass reveal className="mart-rule">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-        <h3 style={{ fontSize: 15, margin: 0 }}>{label}</h3>
-        <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>{from}</span>
-      </div>
-
-      <div style={{ display: 'grid', gap: 12, marginTop: 14 }}>
-        <div>
-          <Label htmlFor={`${kind}-fee`}>Fee</Label>
-          <Input
-            id={`${kind}-fee`}
-            type="number"
-            min={0}
-            value={String(value.fee)}
-            disabled={!canEdit}
-            onChange={(ev) => set('fee', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {formatNaira(value.fee)} per task
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor={`${kind}-tier`}>Tier</Label>
-          <Select
-            id={`${kind}-tier`}
-            value={value.tier}
-            onChange={(v) => set('tier', v)}
-            options={tiers.active.map((t) => ({ value: t.key, label: t.label }))}
-            disabled={!canEdit}
-            ariaLabel={`${label} tier`}
-          />
-        </div>
-
-        <div>
-          <Label htmlFor={`${kind}-cred`}>Required credential</Label>
-          <Input
-            id={`${kind}-cred`}
-            value={value.credentialSlug}
-            placeholder="none"
-            disabled={!canEdit}
-            onChange={(ev) => set('credentialSlug', ev.target.value.trim())}
-          />
-          {/* Empty is a real answer, not a missing one: it is how the gate is
-              turned off. Saying so stops it reading as unconfigured. */}
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {value.credentialSlug ? `Slug: ${value.credentialSlug}` : 'No credential gate'}
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor={`${kind}-window`}>Deadline</Label>
-          <Input
-            id={`${kind}-window`}
-            type="number"
-            min={1}
-            value={String(value.windowDays)}
-            disabled={!canEdit}
-            onChange={(ev) => set('windowDays', Number(ev.target.value))}
-          />
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
-            {value.windowDays} day{value.windowDays === 1 ? '' : 's'} from creation
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Switch
-            checked={value.requiresIdentityVerified}
-            onChange={(v) => set('requiresIdentityVerified', v)}
-            disabled={!canEdit}
-            label={`${label}: require verified identity`}
-          />
-          <span style={{ fontSize: 13 }}>Require verified identity</span>
-        </div>
-      </div>
-
-      {err && (
-        <div style={{ color: 'var(--danger)', fontSize: 12, marginTop: 10 }}>
-          <Icon name="alert" size={14} /> {err}
-        </div>
-      )}
-
-      {canEdit ? (
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <Button variant="primary" size="sm" onClick={save} loading={busy} disabled={!dirty}>
-            Save
-          </Button>
-          {dirty && (
-            <Button variant="glass" size="sm" onClick={() => setDraft(null)} disabled={busy}>
-              Discard
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 14 }}>
-          Only a super admin can change these.
-        </div>
-      )}
-    </Glass>
-  )
-}
