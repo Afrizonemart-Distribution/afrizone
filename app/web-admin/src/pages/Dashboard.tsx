@@ -83,6 +83,7 @@ const DOWNLOAD_SOURCE: Record<string, string> = {
   dock: 'Phone bar on the website',
   qr: 'QR code',
   'app-page': 'Get the app page',
+  update: 'Update prompt in the app',
   other: 'Shared link',
 }
 

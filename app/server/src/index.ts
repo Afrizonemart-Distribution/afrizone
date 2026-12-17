@@ -30,7 +30,7 @@ import disputesRouter, { adminRouter as adminDisputesRouter } from "./routes/dis
 import martRouter, { adminRouter as adminMartRouter } from "./routes/martIntegration";
 import ratingsRouter from "./routes/ratings";
 import webhooksRouter from "./routes/webhooks";
-import { handleAndroidDownload } from "./routes/appDownload";
+import { handleAndroidDownload, handleLatestAndroid } from "./routes/appDownload";
 import kycDocumentsRouter, { handleKycUpload, handleKycFileGet } from "./routes/kycDocuments";
 import meTalentRouter from "./routes/meTalent";
 import meProfileRouter from "./routes/meProfile";
@@ -297,6 +297,10 @@ export default {
     // The Android app from the website, counted per download. See routes/appDownload.ts.
     if (url.pathname === "/download/android" || url.pathname === "/api/download/android") {
       return handleAndroidDownload(request, (p) => ctx.waitUntil(p));
+    }
+    // What the app checks to offer an update. See routes/appDownload.ts.
+    if (url.pathname === "/api/app/android" && request.method === "GET") {
+      return handleLatestAndroid();
     }
     if (url.pathname === "/api/me/kyc/documents" && request.method === "POST") {
       return handleKycUpload(request);
