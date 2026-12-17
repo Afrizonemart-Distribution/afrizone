@@ -34,6 +34,7 @@ import { totp } from "../services/totp";
 import { google } from "../services/google";
 import { devAuthShortcutsEnabled } from "../env";
 import { email as mailer } from "../services/email";
+import { userActor, writeAudit } from "../util/audit";
 
 const router = Router();
 
@@ -240,7 +241,17 @@ router.post("/password/forgot", async (req, res) => {
   if (!email) return res.status(400).json({ error: "email is required" });
 
   const user = await prisma.user.findUnique({ where: { email: String(email).toLowerCase() } });
-  const payload: { sent: true; devToken?: string } = { sent: true };
+  // Unknown emails answer like a Partimer's, so nobody can tell which emails have accounts.
+  const payload: { sent: true; method: "code" | "link"; devToken?: string } = { sent: true, method: user && user.role !== "WORKER" ? "link" : "code" };
+
+  // Partimers get a 6-digit code to type into the app (routes/verifyContact.ts);
+  // staff keep the admin-console link below.
+  if (user && user.role === "WORKER") {
+    const { sendResetCode } = await import("./verifyContact");
+    console.log(`[auth] password reset code requested for user ${user.id}`);
+    const devCode = await sendResetCode(user);
+    return res.json({ sent: true, method: "code", ...(devCode ? { devCode } : {}) });
+  }
 
   if (user) {
     // See webhooks.ts for why this cast: worker-configuration.d.ts's global
@@ -273,6 +284,27 @@ router.post("/password/forgot", async (req, res) => {
 // POST /api/auth/password/reset: validate token, set new password, single-use.
 router.post("/password/reset", async (req, res) => {
   const { token, password } = req.body || {};
+  // A Partimer's 6-digit code: {email, code, password}.
+  if (req.body?.code && req.body?.email) {
+    const email = String(req.body.email).trim().toLowerCase();
+    const code = String(req.body.code).trim();
+    if (String(password || "").length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters" });
+    }
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user || user.role !== "WORKER") return res.status(400).json({ error: "That code is wrong or has expired. Ask for a new one." });
+    const { checkCode, RESET_PURPOSE } = await import("./verifyContact");
+    const check = await checkCode(email, RESET_PURPOSE, code);
+    if (!check.ok) return res.status(check.status).json({ error: check.error });
+    const passwordHash = await hashPassword(String(password));
+    await prisma.user.update({
+      where: { id: user.id },
+      // The code came to this email, so the address is theirs.
+      data: { passwordHash, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
+    });
+    await writeAudit(userActor(user.id), "auth.password.reset", "User", user.id, { via: "email_code" });
+    return res.json({ ok: true });
+  }
   if (!token || !password) {
     return res.status(400).json({ error: "token and password are required" });
   }

@@ -45,11 +45,11 @@ export function toE164(raw: unknown): string {
   return s.startsWith("+") ? `+${digits}` : `+${digits}`;
 }
 
-async function recentSends(target: string, purpose: string): Promise<number> {
+export async function recentSends(target: string, purpose: string): Promise<number> {
   return prisma.otpCode.count({ where: { phone: target, purpose, createdAt: { gte: new Date(Date.now() - WINDOW_MS) } } });
 }
 
-async function issueCode(target: string, purpose: string, ttlMs: number): Promise<string> {
+export async function issueCode(target: string, purpose: string, ttlMs: number): Promise<string> {
   const code = generateOtpCode();
   const salt = newSalt();
   await prisma.otpCode.create({
@@ -58,9 +58,9 @@ async function issueCode(target: string, purpose: string, ttlMs: number): Promis
   return code;
 }
 
-type CheckResult = { ok: true } | { ok: false; status: 400 | 429; error: string };
+export type CheckResult = { ok: true } | { ok: false; status: 400 | 429; error: string };
 
-async function checkCode(target: string, purpose: string, code: string): Promise<CheckResult> {
+export async function checkCode(target: string, purpose: string, code: string): Promise<CheckResult> {
   const otp = await prisma.otpCode.findFirst({
     where: { phone: target, purpose, consumedAt: null },
     orderBy: { createdAt: "desc" },
@@ -73,6 +73,39 @@ async function checkCode(target: string, purpose: string, code: string): Promise
   }
   await prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
   return { ok: true };
+}
+
+export const RESET_PURPOSE = "reset_password";
+const RESET_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * A Partimer's password reset: a 6-digit code by email, typed into the app
+ * with the new password (POST /api/auth/password/reset {email, code, password}).
+ * Staff keep the admin-console link (routes/authAdmin.ts). Quietly does
+ * nothing for an unknown or rate-limited address. Returns the code only where
+ * dev shortcuts are on.
+ */
+export async function sendResetCode(user: { id: string; name: string; email: string }): Promise<string | null> {
+  const address = user.email.trim().toLowerCase();
+  if ((await recentSends(address, RESET_PURPOSE)) >= MAX_SENDS) return null;
+  const code = await issueCode(address, RESET_PURPOSE, RESET_TTL_MS);
+  const subject = `${code} is your AZM Part Time reset code`;
+  const { text, html } = renderPartimerEmail(user.name, {
+    subject,
+    heading: "Reset your password",
+    paragraphs: [
+      `Your code is ${code}.`,
+      "Enter it in the app with your new password. It works for 30 minutes, once.",
+      "If you didn't ask to reset your password, ignore this email. Your password stays as it is.",
+    ],
+  });
+  try {
+    const went = await mailer.sendBatch([{ to: user.email, subject, text, html }]);
+    if (!went) console.error("[reset] code not sent: RESEND_API_KEY is not set");
+  } catch (e) {
+    console.error(`[reset] code email failed for user ${user.id}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return isDev() ? code : null;
 }
 
 /**

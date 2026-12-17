@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { apiGet, apiPost } from "./http";
-import { registerConfirmed } from "./helpers";
+import { createUserWithToken, registerConfirmed } from "./helpers";
 
 describe("POST /api/auth/register", () => {
   it("creates a WORKER account, then signs in once the email is confirmed", async () => {
@@ -74,16 +74,20 @@ describe("worker phone OTP", () => {
 });
 
 describe("password forgot/reset", () => {
-  it("resets the password via a devToken and invalidates the old one", async () => {
+  it("resets a Partimer's password with a 6-digit code from the email", async () => {
     const email = `reset-${Date.now()}@afrizone.work`;
     await registerConfirmed({ acceptTerms: true, name: "Reset User", email, password: "password123" });
 
     const forgot = await apiPost("/api/auth/password/forgot", { email });
     expect(forgot.status).toBe(200);
-    expect(forgot.body.devToken).toBeDefined();
+    expect(forgot.body).toMatchObject({ sent: true, method: "code" });
+    expect(forgot.body.devCode).toMatch(/^\d{6}$/);
+    expect(forgot.body.devToken).toBeUndefined();
 
+    expect((await apiPost("/api/auth/password/reset", { email, code: "000000", password: "newpassword456" })).status).toBe(400);
     const reset = await apiPost("/api/auth/password/reset", {
-      token: forgot.body.devToken,
+      email,
+      code: forgot.body.devCode,
       password: "newpassword456",
     });
     expect(reset.status).toBe(200);
@@ -96,9 +100,21 @@ describe("password forgot/reset", () => {
     expect(loginNew.status).toBe(200);
   });
 
+  it("gives staff a link token, not a code", async () => {
+    const { user } = await createUserWithToken("TASK_MANAGER");
+    const forgot = await apiPost("/api/auth/password/forgot", { email: user.email });
+    expect(forgot.body.method).toBe("link");
+    expect(forgot.body.devToken).toBeDefined();
+  });
+
+  it("answers an unknown email like a Partimer's", async () => {
+    const res = await apiPost("/api/auth/password/forgot", { email: `nobody-${Date.now()}@afrizone.work` });
+    expect(res.body).toEqual({ sent: true, method: "code" });
+  });
+
   it("never writes the reset token to the log", async () => {
-    const email = `reset-log-${Date.now()}@afrizone.work`;
-    await apiPost("/api/auth/register", { acceptTerms: true, name: "Reset Log", email, password: "password123" });
+    const { user } = await createUserWithToken("TASK_MANAGER");
+    const email = user.email;
     const lines: string[] = [];
     const spies = (["log", "error", "warn", "info"] as const).map((k) =>
       vi.spyOn(console, k).mockImplementation((...args: unknown[]) => {

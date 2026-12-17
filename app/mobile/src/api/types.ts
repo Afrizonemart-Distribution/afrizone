@@ -371,8 +371,11 @@ export interface TwoFactorStatus {
 /** POST /api/auth/password/forgot: never enumerates accounts. */
 export interface PasswordForgotResponse {
   sent: true;
+  /** 'code': a 6-digit code was emailed (Partimers, and unknown emails). 'link': a staff account; the email has an admin-console link. */
+  method?: 'code' | 'link';
   /** only present in sim/dev mode */
   devToken?: string;
+  devCode?: string;
 }
 
 /** POST /api/auth/password/reset. */
