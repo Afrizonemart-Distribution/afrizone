@@ -22,6 +22,46 @@ function config() {
   };
 }
 
+/**
+ * Termii wants the number in international form with no "+", e.g.
+ * 2348031234567. The app sends +2348031234567, and people type 08031234567:
+ * both are turned into the form Termii accepts. Anything else is passed
+ * through without the "+".
+ */
+export function termiiNumber(raw: string): string {
+  const digits = String(raw).replace(/\D/g, "");
+  if (/^0\d{10}$/.test(digits)) return `234${digits.slice(1)}`;
+  if (/^2340\d{10}$/.test(digits)) return `234${digits.slice(4)}`;
+  return digits;
+}
+
+/**
+ * Which Termii routes to try, in order. "dnd" reaches numbers with
+ * Do-Not-Disturb on (common in Nigeria, and OTP codes need it); "generic" is
+ * the fallback for accounts whose DND route isn't switched on yet.
+ * TERMII_CHANNEL overrides the first choice.
+ */
+export function termiiChannels(): string[] {
+  const first = (process.env.TERMII_CHANNEL || "dnd").trim().toLowerCase();
+  return Array.from(new Set([first, "generic"]));
+}
+
+/**
+ * Sender names to try, in order: TERMII_FROM, then TERMII_FROM_FALLBACK.
+ * A new name only works once Termii has approved it, so the old approved one
+ * stays behind it and codes keep arriving meanwhile. Networks allow at most
+ * 11 characters.
+ */
+export function termiiSenders(): string[] {
+  const list = [process.env.TERMII_FROM || "AZMPartTime", process.env.TERMII_FROM_FALLBACK || "Afrizone"];
+  return Array.from(new Set(list.map((x) => x.trim()).filter(Boolean)));
+}
+
+/** Last 4 digits only: logs must not hold whole phone numbers. */
+function tail(n: string): string {
+  return `…${n.slice(-4)}`;
+}
+
 export const sms = {
   /** True when a real SMS provider is configured. False = simulated (devCode). */
   get enabled(): boolean {
@@ -35,7 +75,7 @@ export const sms = {
 
   /** Send a 6-digit OTP to `phone`. In sim mode just logs it. */
   async sendOtp(phone: string, code: string): Promise<void> {
-    const text = `Your Afrizone verification code is ${code}. It expires in 10 minutes.`;
+    const text = `Your AZM Part Time code is ${code}. It expires in 10 minutes. Never share it with anyone.`;
     if (!this.enabled) {
       console.log(`[sms:sim] OTP for ${phone}: ${code}`);
       return;
@@ -86,7 +126,7 @@ export const sms = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        to: phone,
+        to: termiiNumber(phone),
         from: process.env.TERMII_WHATSAPP_FROM,
         sms: text,
         type: "plain",
@@ -99,24 +139,32 @@ export const sms = {
     return true;
   },
 
+  /**
+   * Termii answers 200 with { code: "ok", message_id } when it accepted the
+   * message. Anything else is a refusal, and its reason is logged (without
+   * the number) so a code that never arrives can be traced.
+   */
   async sendTermii(phone: string, text: string): Promise<void> {
     const { termiiBase, termiiApiKey } = config();
-    const res = await fetch(`${termiiBase}/api/sms/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        to: phone,
-        from: process.env.TERMII_FROM || "Afrizone",
-        sms: text,
-        type: "plain",
-        channel: "generic",
-        api_key: termiiApiKey,
-      }),
-    });
-    const json = (await res.json().catch(() => ({}))) as any;
-    if (!res.ok) {
-      throw new Error(json.message || `Termii send failed (${res.status})`);
+    const to = termiiNumber(phone);
+    let lastError = "Termii send failed";
+    for (const from of termiiSenders())
+    for (const channel of termiiChannels()) {
+      const res = await fetch(`${termiiBase}/api/sms/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to, from, sms: text, type: "plain", channel, api_key: termiiApiKey }),
+      });
+      const json = (await res.json().catch(() => ({}))) as any;
+      const accepted = res.ok && (json.code === "ok" || !!json.message_id);
+      if (accepted) {
+        console.log(`[sms] termii accepted from ${from} on ${channel} to ${tail(to)}: id ${json.message_id ?? "?"}, balance ${json.balance ?? "?"}`);
+        return;
+      }
+      lastError = json.message || json.error || `Termii send failed (${res.status})`;
+      console.error(`[sms] termii refused from ${from} on ${channel} to ${tail(to)}: ${res.status} ${lastError}`);
     }
+    throw new Error(lastError);
   },
 
   async sendTwilio(phone: string, text: string): Promise<void> {
