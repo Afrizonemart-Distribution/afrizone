@@ -35,7 +35,25 @@ read -r STATUS PLATFORM VERSION_CODE VERSION_NAME URL < <(node -e '
 case "$URL" in *.apk) ;; *) echo "Not an APK (use the preview profile): $URL"; exit 1;; esac
 
 echo "Downloading $VERSION_NAME ($VERSION_CODE)..."
-curl -sfL -o "$TMP/app.apk" "$URL"
+# A slow or patchy connection cuts the download short without an error, and a
+# cut-short APK on the website is "package appears to be invalid" on every
+# phone. Resume until the file is a complete, valid APK, or give up.
+apk_ok() {
+  node -e '
+    const fs = require("fs"); const b = fs.readFileSync(process.argv[1]);
+    // A complete zip ends with its end-of-central-directory record; an APK also carries a signing block.
+    const eocd = b.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    const ok = eocd > 0 && eocd > b.length - 70000 && b.includes(Buffer.from("APK Sig Block 42"));
+    process.exit(ok ? 0 : 1);
+  ' "$1"
+}
+for i in $(seq 1 15); do
+  curl -sL --retry 3 -C - -o "$TMP/app.apk" "$URL" || true
+  if apk_ok "$TMP/app.apk"; then break; fi
+  echo "  download incomplete ($(wc -c < "$TMP/app.apk") bytes), resuming..."
+  [ "$i" = 15 ] && { echo "Could not download a complete APK. Nothing was uploaded."; exit 1; }
+done
+echo "Downloaded $(wc -c < "$TMP/app.apk") bytes, complete."
 
 node -e '
   const [code, name, min, notes, out] = process.argv.slice(1);
